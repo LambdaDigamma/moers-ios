@@ -46,6 +46,7 @@ final class EventDetailPresentationTests: XCTestCase {
         imageURL = nil
         Container.shared.eventRepository.reset()
         Container.shared.pageRepository.reset()
+        Container.shared.favoriteEventsStore.reset()
         try await super.tearDown()
     }
 
@@ -101,10 +102,18 @@ final class EventDetailPresentationTests: XCTestCase {
         scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: false)
         await settle(window)
         XCTAssertNil(navigationItem.title)
+
+        scroll.setContentOffset(CGPoint(x: 0, y: bodyOffset), animated: false)
+        await settle(window)
+        XCTAssertEqual(navigationItem.title, model.event?.name)
+
+        model.header = nil
+        await settle(window)
+        XCTAssertNil(navigationItem.title, "Removing the artwork must clear the scrolled title.")
     }
 
-    func testMissingArtworkKeepsNativeTitleAndObservesEventChanges() async {
-        let navigationItem = UINavigationItem()
+    func testMissingArtworkKeepsNativeTitleHiddenAfterEventChanges() async {
+        let navigationItem = UINavigationItem(title: "Previous event")
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter(),
             updateNavigationTitle: { navigationItem.title = $0 }
@@ -112,11 +121,11 @@ final class EventDetailPresentationTests: XCTestCase {
         let window = mount(hosted)
         defer { window.isHidden = true }
         await settle(window)
-        XCTAssertEqual(navigationItem.title, model.event?.name)
+        XCTAssertNil(navigationItem.title)
 
         model.event?.name = "Updated event"
         await settle(window)
-        XCTAssertEqual(navigationItem.title, "Updated event")
+        XCTAssertNil(navigationItem.title)
     }
 
     func testPullStretchesArtworkAndExtensionWithoutChangingLayout() async throws {
@@ -329,5 +338,78 @@ final class EventDetailPresentationTests: XCTestCase {
 
     private func descendants(of view: UIView) -> [UIView] {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
+}
+
+extension EventDetailPresentationTests {
+    func testTapsMarkAndUnmarkFavoriteAndKeepTheSameBarItem() async throws {
+        let (controller, favorites) = try await makeFavoriteDetail()
+        let button = try XCTUnwrap(controller.navigationItem.rightBarButtonItems?.first)
+        await waitForFavorite(false, button: button, store: favorites)
+
+        try tap(button)
+        XCTAssertTrue(button.accessibilityTraits.contains(.selected))
+        await waitForFavorite(true, button: button, store: favorites)
+
+        try tap(button)
+        XCTAssertFalse(button.accessibilityTraits.contains(.selected))
+        await waitForFavorite(false, button: button, store: favorites)
+        XCTAssertTrue(controller.navigationItem.rightBarButtonItems?.first === button)
+        XCTAssertEqual(button.accessibilityIdentifier, "EventDetail.Favorite")
+        XCTAssertFalse(try XCTUnwrap(button.accessibilityLabel).isEmpty)
+    }
+
+    func testButtonRestoresSavedFavoriteAndObservesExternalChanges() async throws {
+        let (controller, favorites) = try await makeFavoriteDetail(isFavorite: true)
+        let button = try XCTUnwrap(controller.navigationItem.rightBarButtonItems?.first)
+        await waitForFavorite(true, button: button, store: favorites)
+
+        try await favorites.deleteFavoriteEvent(eventID: 10)
+        await waitForFavorite(false, button: button, store: favorites)
+
+        try await favorites.createFavoriteEvent(eventID: 10)
+        await waitForFavorite(true, button: button, store: favorites)
+        XCTAssertTrue(controller.navigationItem.rightBarButtonItems?.first === button)
+    }
+
+    private func makeFavoriteDetail(
+        isFavorite: Bool = false
+    ) async throws -> (ModernEventDetailViewController, FavoriteEventsStore) {
+        let queue = try DatabaseQueue()
+        _ = try AppDatabase(queue)
+        let store = EventStore(writer: queue, reader: queue)
+        try await store.deleteAllAndInsert([Event(id: 10, name: "Favorite fixture").toRecord()])
+        let repository = EventRepository(
+            store: store, service: StaticEventService(events: .success([])), pageStore: nil
+        )
+        let favorites = FavoriteEventsStore(writer: queue, reader: queue)
+        if isFavorite {
+            try await favorites.createFavoriteEvent(eventID: 10)
+        }
+        Container.shared.eventRepository.register { repository }
+        Container.shared.favoriteEventsStore.register { favorites }
+        let controller = ModernEventDetailViewController(eventID: 10)
+        controller.loadViewIfNeeded()
+        return (controller, favorites)
+    }
+
+    private func tap(_ button: UIBarButtonItem) throws {
+        let action = try XCTUnwrap(button.action)
+        XCTAssertTrue(UIApplication.shared.sendAction(action, to: button.target, from: button, for: nil))
+    }
+
+    private func waitForFavorite(_ expected: Bool, button: UIBarButtonItem, store: FavoriteEventsStore) async {
+        do {
+            for _ in 0..<100 {
+                let saved = try await store.isFavorite(eventID: 10)
+                if saved == expected && button.accessibilityTraits.contains(.selected) == expected {
+                    return
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTFail("The saved favorite and the button selection did not reach \(expected).")
+        } catch {
+            XCTFail("Could not read the favorite: \(error)")
+        }
     }
 }

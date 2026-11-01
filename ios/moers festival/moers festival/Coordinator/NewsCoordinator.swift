@@ -37,8 +37,8 @@ public class NewsCoordinator: Coordinator {
         self.navigationController.coordinator = self
         self.navigationController.menuItem = makeMenuItem()
         
-        let newsViewController = PostsViewController(feedID: 3) { (postID: Post.ID) in
-            self.showPost(postID: postID)
+        let newsViewController = PostsViewController(feedID: 3) { [weak self] (postID: Post.ID) in
+            self?.showPost(postID: postID)
         }
         
         newsViewController.title = self.navigationController.menuItem?.title

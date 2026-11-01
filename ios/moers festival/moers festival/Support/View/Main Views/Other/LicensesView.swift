@@ -37,6 +37,8 @@ class LicensesView: UIView {
         
         self.textView.isSelectable = false
         self.textView.isEditable = false
+        self.textView.font = .preferredFont(forTextStyle: .body)
+        self.textView.adjustsFontForContentSizeCategory = true
         
     }
     

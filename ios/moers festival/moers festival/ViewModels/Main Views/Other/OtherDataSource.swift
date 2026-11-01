@@ -46,13 +46,9 @@ class OtherDataSource: NSObject {
                 )
             )
             cell.accessories = []
-            cell.separatorLayoutGuide.leadingAnchor.constraint(
-                equalTo: cell.contentView.leadingAnchor,
-                constant: cell.contentView.bounds.width
-            ).isActive = true
         }
 
-        let cellRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, Row> { cell, indexPath, row in
+        let cellRegistration = UICollectionView.CellRegistration<FestivalInfoRowCell, Row> { cell, _, row in
             let icon = row.symbolName.flatMap { symbolName in
                 row.iconStyle.map {
                     SettingsRowContentConfiguration.Icon(
@@ -70,11 +66,7 @@ class OtherDataSource: NSObject {
             cell.contentConfiguration = content
             cell.accessories = row.style == .hero ? [] : [.disclosureIndicator()]
             cell.accessibilityIdentifier = "InfoCell-\(row.title.replacingOccurrences(of: " ", with: "_"))"
-            let separatorInset: CGFloat = row.symbolName == nil ? 16 : 58
-            cell.separatorLayoutGuide.leadingAnchor.constraint(
-                equalTo: cell.contentView.leadingAnchor,
-                constant: separatorInset
-            ).isActive = true
+            cell.separatorInset = row.symbolName == nil ? 16 : 58
         }
         
         let headerRegistration = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] supplementaryView, string, indexPath in
@@ -197,7 +189,11 @@ private final class FestivalInfoHeroContentView: UIView, UIContentView {
         iconImageView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 28, weight: .semibold)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.font = .boldSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .title2).pointSize)
+        let titleFont = UIFont.preferredFont(forTextStyle: .title2)
+        titleLabel.font = UIFont(
+            descriptor: titleFont.fontDescriptor.withSymbolicTraits(.traitBold) ?? titleFont.fontDescriptor,
+            size: 0
+        )
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textColor = .label
         titleLabel.numberOfLines = 0

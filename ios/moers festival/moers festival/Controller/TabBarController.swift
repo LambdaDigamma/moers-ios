@@ -253,6 +253,7 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
     // MARK: - Private Methods -
 
     private func configureDisplayMode() {
+        // The idiom selects iPad tab chrome. Content sizes use bounds and size classes.
         guard #available(iOS 18.0, *), traitCollection.userInterfaceIdiom == .pad else {
             return
         }

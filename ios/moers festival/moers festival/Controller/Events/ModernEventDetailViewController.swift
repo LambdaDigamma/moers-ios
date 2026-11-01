@@ -39,11 +39,16 @@ public class ModernEventDetailViewController: DefaultHostingController {
     
     private let logger: Logger = Logger(.coreAppLifecycle)
     
-    private var internalLikeState: Bool = false {
-        didSet {
-            showIsLiked(isLiked: internalLikeState)
+    private var internalLikeState: Bool = false
+
+#if os(iOS)
+    private lazy var favoriteFeedbackGenerator: UIImpactFeedbackGenerator = {
+        if #available(iOS 17.5, *) {
+            return UIImpactFeedbackGenerator(style: .light, view: view)
         }
-    }
+        return UIImpactFeedbackGenerator(style: .light)
+    }()
+#endif
     
     // MARK: - Init -
     
@@ -109,6 +114,7 @@ public class ModernEventDetailViewController: DefaultHostingController {
             action: #selector(toggleLike)
         )
         likeBarButtonItem?.accessibilityIdentifier = "EventDetail.Favorite"
+        likeBarButtonItem?.accessibilityLabel = String(localized: "Favorites")
         
         rightBarButtonsItems.append(likeBarButtonItem!)
 
@@ -155,13 +161,19 @@ public class ModernEventDetailViewController: DefaultHostingController {
     }
     
     @objc private func toggleLike() {
-        
-        internalLikeState.toggle()
+
+#if os(iOS)
+        favoriteFeedbackGenerator.prepare()
+#endif
+        showIsLiked(isLiked: !internalLikeState, animated: true)
+#if os(iOS)
+        favoriteFeedbackGenerator.impactOccurred(intensity: internalLikeState ? 0.8 : 0.5)
+#endif
         
         Task {
             do {
-                self.internalLikeState = try await favoriteEventsStore?
-                    .toggleFavoriteEvent(eventID: eventID) ?? false
+                let isLiked = try await favoriteEventsStore?.toggleFavoriteEvent(eventID: eventID) ?? false
+                self.showIsLiked(isLiked: isLiked)
             } catch {
                 self.logger.error("\(error.debugDescription)")
             }
@@ -193,7 +205,7 @@ public class ModernEventDetailViewController: DefaultHostingController {
                     
                 } receiveValue: { [weak self] (isLiked: Bool) in
                     
-                    self?.internalLikeState = isLiked
+                    self?.showIsLiked(isLiked: isLiked)
                     
                 }
                 .store(in: &cancellables)
@@ -202,11 +214,24 @@ public class ModernEventDetailViewController: DefaultHostingController {
         
     }
     
-    private func showIsLiked(isLiked: Bool) {
+    private func showIsLiked(isLiked: Bool, animated: Bool = false) {
+
+        guard internalLikeState != isLiked else { return }
+        internalLikeState = isLiked
 
         let imageName = isLiked ? "heart.fill" : "heart"
+        if let image = UIImage(systemName: imageName), let likeBarButtonItem {
+            if animated && !UIAccessibility.isReduceMotionEnabled {
+                if #available(iOS 18, tvOS 18, *) {
+                    likeBarButtonItem.setSymbolImage(image, contentTransition: .replace.magic(fallback: .replace))
+                } else {
+                    likeBarButtonItem.setSymbolImage(image, contentTransition: .replace)
+                }
+            } else {
+                likeBarButtonItem.image = image
+            }
+        }
 
-        self.likeBarButtonItem?.image = UIImage(systemName: imageName)
         if isLiked {
             self.likeBarButtonItem?.accessibilityTraits.insert(.selected)
         } else {

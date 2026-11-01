@@ -39,6 +39,7 @@ class OtherView: UIView {
             var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
             configuration.backgroundColor = Self.listBackgroundColor
             configuration.headerMode = sectionIndex == 0 ? .none : .supplementary
+            configuration.showsSeparators = sectionIndex != 0
 
             let section = NSCollectionLayoutSection.list(
                 using: configuration,
@@ -99,3 +100,20 @@ class OtherView: UIView {
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 }
+
+#if DEBUG
+#Preview("Festival information, narrow", traits: .fixedLayout(width: 390, height: 844)) {
+    OtherView(viewModel: OtherViewModel(
+        hero: OtherHeroContent(
+            title: "Info for your festival visit",
+            subtitle: "Tickets, travel and access information.",
+            symbolName: "info.circle.fill",
+            iconStyle: .indigo
+        ),
+        sections: [Section(title: "Information", rows: [
+            Row(title: "Tickets", symbolName: "ticket.fill", iconStyle: .orange),
+            Row(title: "Licenses", symbolName: "curlybraces.square.fill", iconStyle: .gray)
+        ])]
+    ))
+}
+#endif
