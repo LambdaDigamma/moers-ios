@@ -135,10 +135,20 @@ public final class TimetableDayPageCell: UICollectionViewCell, UICollectionViewD
             .margins(.horizontal, isImages ? 16 : 20)
             .margins(.vertical, isImages ? 8 : 12)
 
-            if #available(iOS 18.0, *) {
-                cell.backgroundConfiguration = .listCell()
-            } else {
-                cell.backgroundConfiguration = .listPlainCell()
+            cell.configurationUpdateHandler = { cell, state in
+                var background: UIBackgroundConfiguration
+                if #available(iOS 18.0, *) {
+                    background = .listCell()
+                } else {
+                    background = .listPlainCell()
+                }
+                background = background.updated(for: state)
+                if state.isSelected || state.isHighlighted {
+                    // Hosted event text uses primary and secondary semantic colors.
+                    background.backgroundColor = .tertiarySystemFill
+                    background.backgroundColorTransformer = nil
+                }
+                cell.backgroundConfiguration = background
             }
             cell.accessibilityIdentifier = "Event-Row-\(viewModel.eventID ?? 0)"
         }
