@@ -17,6 +17,9 @@ class TabSheetTransitioningDelegate: NSObject, UIViewControllerTransitioningDele
     weak var sheetDelegate: UISheetPresentationControllerDelegate?
     var selectedDetentIdentifier: UISheetPresentationController.Detent.Identifier = .mapSearch
     var compactHeight: (() -> CGFloat)?
+    /// A place has no collapsed state; the sheet it covers keeps that.
+    var includesCompactDetent = true
+    var usesPresentationContext = true
     
     func presentationController(
         forPresented presented: UIViewController,
@@ -29,18 +32,16 @@ class TabSheetTransitioningDelegate: NSObject, UIViewControllerTransitioningDele
             presenting: presenting
         )
         
+        sheet.usesPresentationContext = usesPresentationContext
         // Like Apple Maps: glass while the map stays visible, grouped background once the list fills the screen.
         let large = UISheetPresentationController.Detent.large()
         if #available(iOS 27, *) {
             large.backgroundEffect = UIColorEffect(color: .systemGroupedBackground)
         }
-        sheet.detents = [
-            .custom(identifier: .mapSearch) { [weak self] context in
-                min(context.maximumDetentValue, self?.compactHeight?() ?? 180)
-            },
-            .medium(),
-            large
-        ]
+        let compact = UISheetPresentationController.Detent.custom(identifier: .mapSearch) { [weak self] context in
+            min(context.maximumDetentValue, self?.compactHeight?() ?? 180)
+        }
+        sheet.detents = includesCompactDetent ? [compact, .medium(), large] : [.medium(), large]
         sheet.selectedDetentIdentifier = selectedDetentIdentifier
         sheet.largestUndimmedDetentIdentifier = .large
         sheet.prefersGrabberVisible = true

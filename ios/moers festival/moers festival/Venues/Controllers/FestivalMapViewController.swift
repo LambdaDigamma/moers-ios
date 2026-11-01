@@ -44,8 +44,8 @@ public class FestivalMapViewController: UIViewController {
     private var placesByID: [Place.ID: Place] = [:]
     private var overlayPanelController: MapPanelContainerController?
     private var sheetTransitioningDelegate: TabSheetTransitioningDelegate?
+    private var detailTransitioningDelegate: TabSheetTransitioningDelegate?
     private var venueDetailNavigationController: UINavigationController?
-    private var venueDetailController: VenueDetailController?
     private var pendingVenueID: Place.ID?
     private var drawerDetent: UISheetPresentationController.Detent.Identifier = .mapSearch
     private var drawerTransitionIsInProgress = false
@@ -405,7 +405,6 @@ extension FestivalMapViewController {
         let overlay = MapPanelContainerController()
         overlay.onDetailClose = { [weak self] in
             self?.venueDetailNavigationController = nil
-            self?.venueDetailController = nil
             self?.clearVenueSelection()
         }
         overlayPanelController = overlay
@@ -430,9 +429,6 @@ extension FestivalMapViewController {
     private func removeOverlayPanels() {
         guard let overlay = overlayPanelController else { return }
         attachMap(to: view)
-        // The venue moves onto the sheet's navigation stack, so it must leave the panel's own stack first.
-        venueDetailNavigationController?.setViewControllers([], animated: false)
-        venueDetailNavigationController = nil
         overlay.releasePanels()
         overlay.willMove(toParent: nil)
         overlay.view.removeFromSuperview()
@@ -453,6 +449,11 @@ extension FestivalMapViewController {
         saveDrawerDetent()
         if let completion { suspensionCompletions.append(completion) }
         guard !drawerTransitionIsInProgress else { return }
+        if let detail = venueDetailNavigationController, detail.presentingViewController != nil {
+            drawerTransitionIsInProgress = true
+            detail.dismiss(animated: false) { [weak self] in self?.finishDrawerTransition() }
+            return
+        }
         guard let drawer = drawerNavigationController, drawer.presentingViewController != nil else {
             let completions = suspensionCompletions
             suspensionCompletions.removeAll()
@@ -489,18 +490,17 @@ extension FestivalMapViewController {
         if let tabBarController, tabBarController.selectedViewController !== self { return }
         let drawer = ensureDrawer()
         guard let navigation = drawerNavigationController else { return }
+        let detail = venueDetailNavigationController
 
-        guard !hasUnrelatedPresentation(drawer: navigation),
-              !waitForPresentationTransition(drawer: navigation) else { return }
+        guard !hasUnrelatedPresentation(drawer: navigation, detail: detail),
+              !waitForPresentationTransition(drawer: navigation, detail: detail) else { return }
 
         if usesOverlayPanels {
-            if navigation.presentingViewController != nil {
+            if let detail, detail.presentingViewController != nil {
+                drawerTransitionIsInProgress = true
+                detail.dismiss(animated: false) { [weak self] in self?.finishDrawerTransition() }
+            } else if navigation.presentingViewController != nil {
                 saveDrawerDetent()
-                if let venue = venueDetailController {
-                    // The panel shows the venue in its own navigation controller.
-                    navigation.setViewControllers([drawer], animated: false)
-                    venueDetailNavigationController = UINavigationController(rootViewController: venue)
-                }
                 drawerTransitionIsInProgress = true
                 navigation.dismiss(animated: false) { [weak self] in
                     guard let self else { return }
@@ -512,22 +512,25 @@ extension FestivalMapViewController {
             return
         }
 
-        presentCompactDrawerIfNeeded(drawer)
+        presentCompactDrawerIfNeeded(drawer, detail: detail)
     }
 
-    private func hasUnrelatedPresentation(drawer: UINavigationController) -> Bool {
+    private func hasUnrelatedPresentation(drawer: UIViewController, detail: UINavigationController?) -> Bool {
         var ancestor: UIViewController? = self
         while let controller = ancestor {
-            if let presented = controller.presentedViewController, presented !== drawer { return true }
+            if let presented = controller.presentedViewController,
+               presented !== drawer, presented !== detail { return true }
             ancestor = controller.parent
         }
-        // Anything shown from the sheet, like a web page or an event, has to finish first.
-        return drawer.presentedViewController != nil
+        if detail?.presentedViewController != nil || detail?.topViewController?.presentedViewController != nil { return true }
+        if let presented = drawer.presentedViewController, presented !== detail { return true }
+        return false
     }
 
-    private func waitForPresentationTransition(drawer: UIViewController) -> Bool {
-        // Presenting, dismissing and pushing a venue all have to finish before the layout changes again.
-        guard let transition = drawer.transitionCoordinator else { return false }
+    private func waitForPresentationTransition(drawer: UIViewController, detail: UIViewController?) -> Bool {
+        guard let transition = detail?.transitionCoordinator ?? drawer.transitionCoordinator,
+              drawer.isBeingPresented || drawer.isBeingDismissed
+                || detail?.isBeingPresented == true || detail?.isBeingDismissed == true else { return false }
         drawerTransitionIsInProgress = true
         transition.animate(alongsideTransition: nil) { [weak self] _ in
             self?.finishDrawerTransition()
@@ -535,7 +538,7 @@ extension FestivalMapViewController {
         return true
     }
 
-    private func presentCompactDrawerIfNeeded(_ drawer: NewMapDrawerViewController) {
+    private func presentCompactDrawerIfNeeded(_ drawer: NewMapDrawerViewController, detail: UINavigationController?) {
         removeOverlayPanels()
         guard let navigation = drawerNavigationController else { return }
         if navigation.presentingViewController == nil {
@@ -550,29 +553,20 @@ extension FestivalMapViewController {
             navigation.modalPresentationStyle = .custom
             navigation.transitioningDelegate = transitionDelegate
             drawerTransitionIsInProgress = true
-            present(navigation, animated: false) { [weak self] in
-                self?.pushVenueIfNeeded(animated: false)
+            present(navigation, animated: false) { [weak self] in self?.finishDrawerTransition() }
+        } else if let detail, detail.presentingViewController == nil, navigation.presentedViewController == nil {
+            configureVenueNavigation()
+            drawerTransitionIsInProgress = true
+            navigation.present(detail, animated: true) { [weak self] in
+                detail.presentationController?.delegate = self
                 self?.finishDrawerTransition()
             }
-        } else {
-            pushVenueIfNeeded(animated: true)
         }
-    }
-
-    /// Like Apple Maps, a place slides over the current sheet content instead of opening another sheet.
-    private func pushVenueIfNeeded(animated: Bool) {
-        guard let venue = venueDetailController, let drawer = drawerViewController,
-              let navigation = drawerNavigationController, navigation.presentingViewController != nil,
-              navigation.viewControllers != [drawer, venue] else { return }
-        if let sheet = navigation.presentationController as? UISheetPresentationController,
-           sheet.selectedDetentIdentifier == .mapSearch {
-            sheet.animateChanges { sheet.selectedDetentIdentifier = .medium }
-        }
-        navigation.setViewControllers([drawer, venue], animated: animated)
     }
 
     private func configureVenueNavigation() {
-        guard let venue = venueDetailController else { return }
+        guard let navigationController = venueDetailNavigationController,
+              let venue = navigationController.viewControllers.first as? VenueDetailController else { return }
         venue.mapToolbarItems = usesOverlayPanels ? makeMapToolbarItems() : []
         venue.showCloseButton = true
         venue.configureNavigationBar()
@@ -587,31 +581,54 @@ extension FestivalMapViewController {
         }
         drawerViewController?.resignSearch()
         let venue = VenueDetailController(placeID: placeID, initialPlace: placesByID[placeID])
+        venue.mapToolbarItems = makeMapToolbarItems()
         venue.coordinator = coordinator
         venue.userLocation = { [weak self] in self?.mapView.userLocation.location }
         venue.onClose = { [weak self] in self?.closePlaceDetail() }
         venue.onDidAppear = { [weak self] in self?.updateDrawerPresentation() }
-        venueDetailController = venue
-        configureVenueNavigation()
+        let detail = UINavigationController(rootViewController: venue)
+        // Like Apple Maps, a place opens as its own sheet on top of the search sheet.
+        let detailTransition = TabSheetTransitioningDelegate()
+        detailTransition.sheetDelegate = self
+        detailTransition.selectedDetentIdentifier = .medium
+        detailTransition.includesCompactDetent = false
+        detailTransition.usesPresentationContext = false
+        detailTransitioningDelegate = detailTransition
+        detail.modalPresentationStyle = .custom
+        detail.transitioningDelegate = detailTransition
+        let existing = venueDetailNavigationController
+        venueDetailNavigationController = detail
+        if let existing, existing.presentingViewController != nil {
+            drawerTransitionIsInProgress = true
+            existing.dismiss(animated: false) { [weak self] in
+                guard let self else { return }
+                self.finishDrawerTransition()
+            }
+            return
+        }
         if let overlay = overlayPanelController {
-            let detail = UINavigationController(rootViewController: venue)
-            venueDetailNavigationController = detail
+            configureVenueNavigation()
             overlay.showDetailPanel(with: detail, animated: true)
         } else {
             updateDrawerPresentation()
-            pushVenueIfNeeded(animated: true)
         }
     }
 
     private func closePlaceDetail() {
-        guard let venue = venueDetailController else { return }
+        guard let detail = venueDetailNavigationController else { return }
         clearVenueSelection()
-        venueDetailController = nil
         if let overlay = overlayPanelController {
             venueDetailNavigationController = nil
             overlay.dismissDetailPanel()
-        } else if let navigation = drawerNavigationController, navigation.viewControllers.contains(venue) {
-            navigation.popToRootViewController(animated: true)
+        } else {
+            drawerTransitionIsInProgress = true
+            detail.dismiss(animated: true) { [weak self] in
+                guard let self else { return }
+                if self.venueDetailNavigationController === detail {
+                    self.venueDetailNavigationController = nil
+                }
+                self.finishDrawerTransition()
+            }
         }
     }
 
@@ -752,6 +769,10 @@ extension FestivalMapViewController: MKMapViewDelegate {
 extension FestivalMapViewController: UISheetPresentationControllerDelegate {
 
     public func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        if presentationController.presentedViewController === venueDetailNavigationController {
+            venueDetailNavigationController = nil
+            clearVenueSelection()
+        }
         updateDrawerPresentation()
     }
     
@@ -796,6 +817,12 @@ extension FestivalMapViewController: FestivalMapDrawerDelegate {
             return
         }
 
+        if let sheet = (drawerNavigationController?.presentationController as? UISheetPresentationController) {
+            sheet.animateChanges {
+                sheet.selectedDetentIdentifier = .mapSearch
+            }
+        }
+        
         showPlaceDetail(placeID: venue.id)
     }
     
