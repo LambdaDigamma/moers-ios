@@ -31,22 +31,25 @@ final class NewMapDrawerViewController: UIViewController {
     private var boothsByID: [UUID: DorfFeature] = [:]
     private(set) var selectedFilter: FestivalMapFilter = .all
     let categoriesView = FestivalMapCategoriesView()
-    private var palette: UIView?
-    private var paletteHeight: CGFloat = 0
-    var onHeaderHeightChange: (() -> Void)?
     var mapToolbarItems: [UIBarButtonItem] = []
     private var usesSidebar = false
     var onDidAppear: (() -> Void)?
+    var onCompactSheetHeightChange: (() -> Void)?
 
     let searchBar = UISearchBar()
     var searchField: UISearchTextField { searchBar.searchTextField }
 
+    /// Apple Maps keeps the field 16 points below the sheet's top edge, which is this inset plus the search bar's own 10 points of padding.
+    private static let headerTopInset: CGFloat = 6
+    private let header = UIStackView()
+    private var headerTop: NSLayoutConstraint?
+
     var compactSheetHeight: CGFloat {
         // Like the collapsed Apple Maps sheet: only the search field, the filter pills stay below the fold.
-        let barHeight = navigationController?.navigationBar.sizeThatFits(CGSize(width: view.bounds.width, height: 0)).height ?? 44
-        // The navigation bar's fitting height already includes its palette.
-        let searchHeight = palette == nil ? barHeight : barHeight - paletteHeight
-        return searchHeight + view.safeAreaInsets.bottom + 8
+        let searchHeight = max(56, searchBar.sizeThatFits(CGSize(width: view.bounds.width, height: 0)).height)
+        // The sheet is resolved before it is laid out, so read the inset from the screen the map is on.
+        let bottomInset = navigationController?.presentingViewController?.view.safeAreaInsets.bottom ?? view.safeAreaInsets.bottom
+        return Self.headerTopInset + searchHeight + bottomInset + 8
     }
 
     private lazy var collectionView: UICollectionView = {
@@ -74,39 +77,36 @@ final class NewMapDrawerViewController: UIViewController {
         searchField.font = .preferredFont(forTextStyle: .body)
         searchField.accessibilityIdentifier = "FestivalMapSearch"
         searchField.addAction(UIAction { [weak self] _ in self?.reloadDataSource() }, for: .editingChanged)
-        navigationItem.titleView = searchBar
-        navigationItem.largeTitleDisplayMode = .never
-        if #available(iOS 27, *) {
-            navigationItem.navigationBarMinimization.minimizationBehavior = .never
-        }
         categoriesView.onSelect = { [weak self] filter in
             guard let self else { return }
             self.selectFilter(filter)
             self.delegate?.drawerDidSelectCategory()
         }
-        palette = NavigationBarPalette.make(contentView: categoriesView, preferredHeight: categoriesView.intrinsicContentSize.height)
-        navigationItem.timetableBottomPalette = palette
+        // Like Apple Maps, the header is a plain view instead of navigation bar content, so its spacing is ours to set.
+        header.translatesAutoresizingMaskIntoConstraints = false
+        header.axis = .vertical
+        header.addArrangedSubview(searchBar)
+        header.addArrangedSubview(categoriesView)
+        view.addSubview(header)
         view.addSubview(collectionView)
-        let topAnchor: NSLayoutYAxisAnchor
-        if palette == nil {
-            categoriesView.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(categoriesView)
-            NSLayoutConstraint.activate([
-                categoriesView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-                categoriesView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                categoriesView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
-            ])
-            topAnchor = categoriesView.bottomAnchor
-        } else {
-            topAnchor = view.topAnchor
-        }
+        // The collapsed sheet is shorter than the header, so the list must not squeeze the header to fit.
+        let headerTop = header.topAnchor.constraint(equalTo: view.topAnchor, constant: Self.headerTopInset)
+        self.headerTop = headerTop
+        let collectionBottom = collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        collectionBottom.priority = UILayoutPriority(500)
         NSLayoutConstraint.activate([
+            collectionBottom,
+            headerTop,
+            header.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor),
+            header.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            collectionView.topAnchor.constraint(equalTo: topAnchor),
-            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            collectionView.topAnchor.constraint(equalTo: header.bottomAnchor)
         ])
-        setContentScrollView(collectionView)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: NewMapDrawerViewController, _) in
+            self.onCompactSheetHeightChange?()
+        }
         setupDataSource()
         observePlaces()
     }
@@ -118,8 +118,20 @@ final class NewMapDrawerViewController: UIViewController {
 
     func configureMapControls(usesSidebar: Bool) {
         self.usesSidebar = usesSidebar
-        navigationItem.leftBarButtonItem = nil
-        navigationItem.rightBarButtonItem = nil
+        // The sidebar sits under the floating tab bar, which only the navigation bar lays out around.
+        // The sheet has no such bar, so its search field is part of the header.
+        navigationController?.setNavigationBarHidden(!usesSidebar, animated: false)
+        if usesSidebar {
+            header.removeArrangedSubview(searchBar)
+            searchBar.removeFromSuperview()
+            navigationItem.titleView = searchBar
+            navigationItem.largeTitleDisplayMode = .never
+            if #available(iOS 27, *) { navigationItem.navigationBarMinimization.minimizationBehavior = .never }
+        } else {
+            navigationItem.titleView = nil
+            if searchBar.superview !== header { header.insertArrangedSubview(searchBar, at: 0) }
+        }
+        headerTop?.constant = usesSidebar ? 0 : Self.headerTopInset
         setToolbarItems(usesSidebar ? mapToolbarItems : [], animated: false)
         navigationController?.setToolbarHidden(!usesSidebar || mapToolbarItems.isEmpty, animated: false)
     }
@@ -132,14 +144,11 @@ final class NewMapDrawerViewController: UIViewController {
             isCollapsed = sheet?.selectedDetentIdentifier == .mapSearch
         }
         collectionView.isHidden = isCollapsed
-        // Otherwise the pills show through the floating tab bar below the collapsed sheet.
-        categoriesView.isHidden = isCollapsed
-        let height = categoriesView.intrinsicContentSize.height
-        if let palette, abs(height - paletteHeight) > 0.5 {
-            paletteHeight = height
-            NavigationBarPalette.setPreferredHeight(height, of: palette)
-            onHeaderHeightChange?()
+        if usesSidebar, let bar = navigationController?.navigationBar, !bar.isHidden {
+            headerTop?.constant = max(0, view.convert(bar.bounds, from: bar).maxY)
         }
+        // Hiding the pills would change the header's height during layout. Without this they show through the tab bar below the collapsed sheet.
+        categoriesView.alpha = isCollapsed ? 0 : 1
     }
 
     override func viewDidAppear(_ animated: Bool) {

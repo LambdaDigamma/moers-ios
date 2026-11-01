@@ -372,8 +372,12 @@ extension FestivalMapViewController {
             drawer.updateBooths(dorf)
         }
         drawer.mapToolbarItems = makeMapToolbarItems()
-        drawer.onHeaderHeightChange = { [weak self] in
-            (self?.drawerNavigationController?.presentationController as? UISheetPresentationController)?.invalidateDetents()
+        drawer.onCompactSheetHeightChange = { [weak self] in
+            guard let sheet = self?.drawerNavigationController?.presentationController as? UISheetPresentationController else { return }
+            let selected = sheet.selectedDetentIdentifier
+            sheet.invalidateDetents()
+            // Resolving the detents again must not move the sheet.
+            if sheet.selectedDetentIdentifier != selected { sheet.selectedDetentIdentifier = selected }
         }
         drawerNavigationController = UINavigationController(rootViewController: drawer)
         drawerViewController = drawer
@@ -775,6 +779,7 @@ extension FestivalMapViewController: UISheetPresentationControllerDelegate {
         if let detent = sheetPresentationController.selectedDetentIdentifier {
             drawerDetent = detent
         }
+        drawerViewController?.view.setNeedsLayout()
     }
     
 }
