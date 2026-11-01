@@ -9,16 +9,14 @@
 import UIKit
 
 extension UISheetPresentationController.Detent.Identifier {
-    
-    static let small = UISheetPresentationController.Detent.Identifier("small")
-    static let nearFull = UISheetPresentationController.Detent.Identifier("nearFull")
-    
+    static let mapSearch = UISheetPresentationController.Detent.Identifier("mapSearch")
 }
 
 class TabSheetTransitioningDelegate: NSObject, UIViewControllerTransitioningDelegate {
     
     weak var sheetDelegate: UISheetPresentationControllerDelegate?
-    var selectedDetentIdentifier: UISheetPresentationController.Detent.Identifier = .small
+    var selectedDetentIdentifier: UISheetPresentationController.Detent.Identifier = .mapSearch
+    var compactHeight: (() -> CGFloat)?
     
     func presentationController(
         forPresented presented: UIViewController,
@@ -31,22 +29,25 @@ class TabSheetTransitioningDelegate: NSObject, UIViewControllerTransitioningDele
             presenting: presenting
         )
         
+        // Like Apple Maps: glass while the map stays visible, grouped background once the list fills the screen.
+        let large = UISheetPresentationController.Detent.large()
+        if #available(iOS 27, *) {
+            large.backgroundEffect = UIColorEffect(color: .systemGroupedBackground)
+        }
         sheet.detents = [
-            .custom(identifier: .small) { _ in
-                return 105
+            .custom(identifier: .mapSearch) { [weak self] context in
+                min(context.maximumDetentValue, self?.compactHeight?() ?? 180)
             },
             .medium(),
-            .custom(identifier: .nearFull, resolver: { context in
-                context.maximumDetentValue
-//                source.view.bounds.height * 0.9
-            })
+            large
         ]
-        
         sheet.selectedDetentIdentifier = selectedDetentIdentifier
-        sheet.largestUndimmedDetentIdentifier = .nearFull
+        sheet.largestUndimmedDetentIdentifier = .large
         sheet.prefersGrabberVisible = true
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = false
-        
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+        sheet.prefersEdgeAttachedInCompactHeight = true
+        sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
+
         if let sheetDelegate {
             sheet.delegate = sheetDelegate
         }

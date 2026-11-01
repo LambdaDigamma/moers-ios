@@ -7,16 +7,9 @@
 //
 
 import Foundation
-
-nonisolated public enum DrawerFestivalMapSection: Hashable, Sendable {
-    case main
-    case booths
-}
+import Events
 
 nonisolated enum DrawerItem: Hashable, Sendable {
-
-    case venue(FestivalPlaceRowUi)
-
-    case booth(DorfFeature)
-
+    case venue(Place.ID)
+    case booth(UUID)
 }
