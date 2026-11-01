@@ -122,6 +122,47 @@ final class PostsViewControllerTests: XCTestCase {
         XCTAssertTrue(labels(in: originalCell).contains { $0.text == "Updated summary" })
     }
 
+    func testRepeatedLayoutAtTheSameWidthDoesNotInvalidateTheFeed() async throws {
+        final class CountingFlowLayout: UICollectionViewFlowLayout {
+            var invalidationCount = 0
+
+            override func invalidateLayout() {
+                invalidationCount += 1
+                super.invalidateLayout()
+            }
+
+            nonisolated deinit {}
+        }
+
+        let controller = PostsViewController(
+            feedID: 27,
+            repository: try PostRepositoryTestFactory.make(service: ControlledPostService()),
+            onShowPost: { _ in }
+        )
+        controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        let collection = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UICollectionView }.first)
+        let layout = CountingFlowLayout()
+        collection.setCollectionViewLayout(layout, animated: false)
+        controller.view.layoutIfNeeded()
+        controller.viewDidLayoutSubviews()
+        let compactItemWidth = layout.estimatedItemSize.width
+
+        layout.invalidationCount = 0
+        for _ in 0..<3 { controller.viewDidLayoutSubviews() }
+        XCTAssertEqual(layout.invalidationCount, 0)
+
+        controller.view.frame.size.width = 844
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        controller.viewDidLayoutSubviews()
+        XCTAssertGreaterThan(layout.invalidationCount, 0)
+        XCTAssertNotEqual(layout.estimatedItemSize.width, compactItemWidth)
+
+        layout.invalidationCount = 0
+        for _ in 0..<3 { controller.viewDidLayoutSubviews() }
+        XCTAssertEqual(layout.invalidationCount, 0)
+    }
+
     private func labels(in view: UIView) -> [UILabel] {
         (view as? UILabel).map { [$0] } ?? view.subviews.flatMap { labels(in: $0) }
     }
