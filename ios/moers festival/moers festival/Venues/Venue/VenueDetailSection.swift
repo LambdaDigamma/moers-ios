@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum VenueDetailSection: Hashable, Sendable {
-    case summary
+    case header
     case program(String)
-    case information
+    case details
 }

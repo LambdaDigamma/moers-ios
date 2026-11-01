@@ -77,10 +77,11 @@ final class MapDrawerResizabilityTests: XCTestCase {
         map.traitOverrides.horizontalSizeClass = .compact
         await settle(tabs.view)
         XCTAssertNil(panel.parent)
-        XCTAssertNotNil(detail.presentingViewController)
-        XCTAssertTrue(controllers(in: tabs).contains { $0 === detail })
-        XCTAssertTrue(detail.viewControllers.first === venue)
-        XCTAssertFalse(detail.isNavigationBarHidden)
+        let sheetNavigation = try XCTUnwrap(drawer.navigationController)
+        XCTAssertNotNil(sheetNavigation.presentingViewController)
+        XCTAssertTrue(sheetNavigation.viewControllers == [drawer, venue])
+        XCTAssertTrue(detail.viewControllers.isEmpty)
+        XCTAssertFalse(sheetNavigation.isNavigationBarHidden)
         XCTAssertEqual((drawer.navigationController?.presentationController as? UISheetPresentationController)?.selectedDetentIdentifier, .medium)
         XCTAssertEqual(drawer.searchField.text, "Resize fixture")
         let originalCenter = CLLocation(latitude: camera.centerCoordinate.latitude, longitude: camera.centerCoordinate.longitude)
@@ -91,6 +92,35 @@ final class MapDrawerResizabilityTests: XCTestCase {
         XCTAssertEqual(mapView.camera.centerCoordinateDistance, camera.centerCoordinateDistance, accuracy: camera.centerCoordinateDistance * 0.15)
         XCTAssertEqual(mapView.camera.heading, camera.heading, accuracy: 0.5)
         try await closeVenueAndReturnToRegular(venue, map: map, tabs: tabs, drawer: drawer)
+        map.suspendDrawerPresentation()
+        await settle(tabs.view)
+    }
+
+    func testVenueSlidesOverTheSheetAndExpandsACollapsedSheet() async throws {
+        let map = FestivalMapViewController()
+        let tabs = UITabBarController()
+        tabs.viewControllers = [map]
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1_000, height: 800))
+        map.traitOverrides.horizontalSizeClass = .compact
+        window.rootViewController = tabs
+        window.isHidden = false
+        defer { window.isHidden = true }
+        await settle(tabs.view)
+        let drawer = try XCTUnwrap(controllers(in: tabs).compactMap { $0 as? NewMapDrawerViewController }.first)
+        let navigation = try XCTUnwrap(drawer.navigationController)
+        let sheet = try XCTUnwrap(navigation.presentationController as? UISheetPresentationController)
+        XCTAssertEqual(sheet.selectedDetentIdentifier, .mapSearch)
+        map.drawerDidSelectVenue(FestivalPlaceRowUi(id: -101, name: "Pushed venue", description: "", timeInformation: nil))
+        await settle(tabs.view)
+        let venue = try XCTUnwrap(navigation.topViewController as? VenueDetailController)
+        XCTAssertTrue(navigation.viewControllers == [drawer, venue])
+        XCTAssertTrue(venue.parent === navigation)
+        XCTAssertEqual(sheet.selectedDetentIdentifier, .medium)
+        XCTAssertNotNil(venue.navigationItem.leftBarButtonItem)
+        XCTAssertNotNil(venue.navigationItem.rightBarButtonItem)
+        venue.onClose?()
+        await settle(tabs.view)
+        XCTAssertTrue(navigation.topViewController === drawer)
         map.suspendDrawerPresentation()
         await settle(tabs.view)
     }
@@ -207,7 +237,8 @@ final class MapDrawerResizabilityTests: XCTestCase {
     }
 
     private func settle(_ view: UIView) async {
-        for _ in 0..<12 {
+        // Pushing and popping a venue animates for a moment before the next change can start.
+        for _ in 0..<40 {
             view.setNeedsLayout()
             view.layoutIfNeeded()
             try? await Task.sleep(for: .milliseconds(20))

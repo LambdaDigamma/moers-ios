@@ -31,6 +31,9 @@ public class VenueDetailViewModel: StandardViewModel {
     
     var pageID: Page.ID?
     
+    var phone: String?
+    var website: URL?
+    
     var mapItem: MKMapItem?
     
     var events: [EventListItemViewModel] = []
@@ -58,6 +61,8 @@ public class VenueDetailViewModel: StandardViewModel {
         }
         point = Point(latitude: place.lat, longitude: place.lng)
         pageID = place.pageID
+        phone = place.phone.nilIfEmpty
+        website = place.url.flatMap { URL(string: $0) }.flatMap { ($0.scheme == "http" || $0.scheme == "https") ? $0 : nil }
         refreshMapKitEnrichment()
         onChange?()
     }

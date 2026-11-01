@@ -1,8 +1,12 @@
 import Events
 
 nonisolated enum VenueDetailItem: Hashable, Sendable {
-    case summary
-    case directions
+    case actions
+    case ribbon
     case event(Event.ID)
-    case information
+    case address
+    case coordinates
+    case phone
+    case website
+    case openInMaps
 }
