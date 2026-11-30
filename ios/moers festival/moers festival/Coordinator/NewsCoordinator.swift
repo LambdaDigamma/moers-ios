@@ -7,77 +7,76 @@
 //
 
 import UIKit
-import SwiftUI
+import AVKit
 import AppScaffold
-import ModernNetworking
-import Cache
-import Pages
-import Feeds
-import SafariServices
-import Combine
-import FactoryKit
 
 public class NewsCoordinator: Coordinator {
-    
-    @LazyInjected(\.feedService) private var feedService
-    @LazyInjected(\.pageRepository) private var repository
-    
+
     public var navigationController: CoordinatedNavigationController
     public var rootViewController: UIViewController { navigationController }
     public var tabBarItem: UITabBarItem? { rootViewController.tabBarItem }
-    private var cancellables = Set<AnyCancellable>()
-    
+
     // MARK: - Setup
-    
+
     public init(navigationController: CoordinatedNavigationController = CoordinatedNavigationController()) {
-        
+
         self.navigationController = navigationController
-        
+
         self.navigationController.navigationBar.prefersLargeTitles = true
         self.navigationController.coordinator = self
         self.navigationController.menuItem = makeMenuItem()
-        
-        let newsViewController = PostsViewController(feedID: 3) { (postID: Post.ID) in
-            self.showPost(postID: postID)
+
+        let feedViewController = NewsFeedViewController { [weak self] item in
+            self?.show(item)
         }
-        
-        newsViewController.title = self.navigationController.menuItem?.title
-        
-        self.navigationController.viewControllers = [newsViewController]
-        
+
+        feedViewController.title = self.navigationController.menuItem?.title
+
+        self.navigationController.viewControllers = [feedViewController]
+
     }
-    
+
     private func makeMenuItem() -> MenuItem {
-        
+
         return MenuItem(
             title: AppStrings.News.title,
             image: UIImage(systemName: "newspaper"),
             accessibilityIdentifier: AccessibilityIdentifiers.Menu.news
         )
-        
+
     }
-    
+
     // MARK: - Navigation Actions
-    
-    public func showNews() {
-        
-//        navigationController.pushViewController(PageViewController(), animated: true)
-        
-    }
-    
-    public func showPost(postID: Post.ID, animated: Bool = true) {
-        
-        let postDetailViewController = PostDetailViewController(postID: postID)
-        self.navigationController.pushViewController(postDetailViewController, animated: animated)
-        
-    }
-    
-    private func openLink(url: URL) {
 
-        let externalViewController = ExternalWebViewController(url: url)
-        externalViewController.navigationItem.largeTitleDisplayMode = .never
+    /// Opens a post by its identifier, as a link into the app does.
+    public func showPost(postID: Int, animated: Bool = true) {
 
-        self.navigationController.pushViewController(externalViewController, animated: true)
+        navigationController.pushViewController(NewsArticleViewController(itemID: postID), animated: animated)
+
+    }
+
+    private func show(_ item: NewsItem) {
+
+        // A clip without a story plays full screen, the way a reel does.
+        if item.kind == .video, let video = item.video {
+            let player = AVPlayerViewController()
+            player.player = AVPlayer(url: video.url)
+            navigationController.present(player, animated: true) {
+                player.player?.play()
+            }
+            return
+        }
+
+        let articleViewController = NewsArticleViewController(item: item)
+
+        if #available(iOS 18.0, *) {
+            let feedViewController = navigationController.viewControllers.first as? NewsFeedViewController
+            articleViewController.preferredTransition = .zoom { [weak feedViewController] _ in
+                feedViewController?.selectedThumbnailView
+            }
+        }
+
+        navigationController.pushViewController(articleViewController, animated: true)
 
     }
 

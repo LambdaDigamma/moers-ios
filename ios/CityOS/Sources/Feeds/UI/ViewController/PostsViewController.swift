@@ -210,7 +210,7 @@ public class PostsViewController: UIViewController {
         let needsUpdate =
             !didConfigureLayout ||
             abs(layout.sectionInset.left - sectionInset.left) > 0.5 ||
-            abs(layout.itemSize.width - estimatedSize.width) > 0.5
+            abs(layout.estimatedItemSize.width - estimatedSize.width) > 0.5
 
         guard needsUpdate else { return }
 

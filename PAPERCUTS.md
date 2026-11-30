@@ -234,6 +234,8 @@ Eight independent fixes are covered by the UIKit review PRs: Info URL parameters
 
 - **Festival selected Info row has an unreadable title in light appearance.** Impact: The selected topic cannot be identified by its visible title. Reproduction observed on 24 October 2026: On iPad Pro 13-inch (M5), iOS 27.2, open Info → Licenses in the wide layout. The selected overview row has a black background and an invisible title; its icon and chevron remain visible. The state remains after scrolling the license document and taking a second capture. The license text itself is readable after the safe-area constraint fix. Next step: Check selected-state text and background colours in the Info collection cells in light and dark appearance. Evidence: `/Users/lennart/.codex/visualizations/2026/10/24/01a16f16-5279-7aa2-9925-c432f90a9417/licenses-wide-fixed.png` and `licenses-wide-scrolled.png`. Keep this row styling fix separate from license text layout.
 
+  Fixed on 25 October 2026: Info cells use a neutral semantic selection fill. Light and dark iPad checks confirm a readable selected Licenses row. Focused contrast and cell-reuse checks pass. The separator constraint is created once after the content configuration installs its content view.
+
 ## Parking area filter does not change the live grid
 
 - Observed: Source review on 24 October 2026 during branch cleanup.
@@ -293,3 +295,38 @@ Eight independent fixes are covered by the UIKit review PRs: Info URL parameters
 - Next step: Repair the DeviceHub input route or repeat the gesture check with a working native UI driver. Do not attribute this input failure to the app without that check.
 - Follow-up on 25 October 2026: Native scrolling in the compact event detail and Closed → Open resizing now work. A live split-divider check is still blocked: setting the splitter value left it at 34 percent, and the native drag retry returned `noWindowsAvailable`. The same event remained readable after opening Duo. Scene-based resize tests pass on Duo and iPad; repeat the divider drag with a working DeviceHub input route to complete that manual check.
 - Header layout follow-up on 25 October 2026: After replacing extension scaling with layout-based stretching, native scrolling and Closed → Open resizing work, with one 16-point text margin. Recorded native-drag and device-touch pull attempts in the open display left the artwork unchanged. The recordings are labelled `no-pull`; they cannot prove transient seam removal. Held rendered tests pass at 30-, 120-, and 240-point pulls with either side inset, including a full-width scan for displaced seams. Repeat live pull-and-release with a working touch input route to complete animation acceptance.
+
+## Festival selected timetable row has unreadable text in light appearance
+
+- Status: Fixed on 25 October 2026. Timetable and Favorites pages use a neutral semantic selected fill, with primary and secondary text contrast checks in both appearances. The selected concert remains readable on iPad in light and dark appearance.
+
+- Impact: The selected event's title and schedule are difficult to read because dark text appears on a black background.
+- Reproduction observed on 25 October 2026: On iPad (A16), iOS 27.2, in light appearance, open Schedule and select Futur2 (DE), event 584, on the first programme day. The selected row has a black background and dark text. Selecting WDR Big Band shows the same issue. Detail content remains readable.
+- Next step: Check selected-state text and background colours in timetable cells in light and dark appearance. Keep this fix separate from event-detail title visibility.
+- Evidence: `/Users/lennart/.codex/visualizations/2026/10/25/01a17357-5ece-7a20-b192-39c7f65e9f02/event-title-check/no-artwork-ipad.png` and `no-artwork-ipad-hierarchy.txt`.
+
+## Festival artwork pull test cannot find its image marker
+
+- Impact: The existing artwork pull test fails before it can check the pull geometry. This limits validation of the event header; it does not establish an app defect.
+- Reproduction observed on 25 October 2026: Run `EventDetailPresentationTests/testPullStretchesArtworkAndExtensionWithoutChangingLayout` with the festival `TestPlan` on iPhone 17, iOS 27.2. `assertArtworkPulls` fails to unwrap `firstRedRow(before, x: column)`. The console also reports `IOSurfaceClientSetSurfaceNotify failed e00002c7`.
+- Validation: The failure occurred in both workspace and project test runs. The project run used the original artwork test setup with separate data for the favorite button tests. Both favorite tests and the controller release test passed. The artwork test does not create the favorite button controller.
+- Next step: Inspect the `Artwork before pull` and `Artwork loaded` result attachments and the mounted window before changing the artwork layout or its assertions.
+- Evidence: `/private/tmp/moers-favorite-feedback-tests-20261025.log`; result bundle `/Users/lennart/Library/Developer/Xcode/DerivedData/moers_festival-ewawtzlwrodcmyhhutpdauxhxvev/Logs/Test/Test-moers festival-2026.10.25_15-11-07-+0100.xcresult`.
+
+## Festival cached Favorites pages retain old geometry after offscreen rotation
+
+- Observed: 25 October 2026 on closed iPhone Duo, iOS 27.2, during full-width day-picker validation.
+- Impact: Favorite event pages can retain the previous width, split rows across pages, and place rows behind the navigation title. The day picker still uses the correct safe resting positions.
+- Reproduction: With favorites on two days, open Favorites in portrait, switch to Timetable, rotate to landscape, then return to Favorites. The root view is 678 by 466 points, but cached event pages remain 466 points wide, with rows starting at y=34.3. This persisted across captures about ten seconds apart. Relaunching the app restored the list.
+- Source area: `ios/moers festival/moers festival/User Schedule/UserScheduleViewController.swift` page-size invalidation and active content-scroll-view registration, plus `TimetableDayPageCell`. The palette inset change does not modify these paths; the cause is not established.
+- Next step: Reproduce an offscreen tab resize in a mounted-controller test, then check page sizing and active list registration when Favorites becomes visible again. Keep this separate from day-picker content insets.
+- Evidence: `/Users/lennart/.codex/visualizations/2026/10/25/01a17324-2e34-78b3-9549-cd80baba7799/favorites-cached-resize-issue.png`.
+
+- Favorites resize follow-up, 25 October 2026: A scene-backed test with the adaptive split wrapper passed hidden-tab compact landscape, regular-width, and compact portrait changes on iPhone 17, iOS 27.2. It checks cached page widths, selected day and offset, active content scroll view, and top inset. The recorded Duo rotation failure did not reproduce; repeat the exact Duo flow before changing production resize logic.
+
+## Festival quick-action handler omits its completion callback
+
+- Impact: UIKit does not receive the result of a Home Screen quick action.
+- Reproduction: Invoke `SceneDelegate.windowScene(_:performActionFor:completionHandler:)` with a callback spy. The handler forwards the shortcut to the tab controller but never calls the completion handler, including when no application controller exists.
+- Source: `ios/moers festival/moers festival/SceneDelegate.swift`, quick-action handler.
+- Next step: Return whether the shortcut was handled from the routing code, call the completion handler on each path, and add focused recognized/unrecognized shortcut tests. This remains separate from the list presentation and lifetime changes.

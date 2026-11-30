@@ -167,6 +167,80 @@ final class UserScheduleDayNavigationTests: XCTestCase {
         }
     }
 
+    func testOffscreenResizeUpdatesCachedPagesAndRestoresSelectedScrollView() async throws {
+        let (controller, _) = try await makeController(events: [
+            event(id: 1, startDate: date(day: 21, hour: 12)),
+            event(id: 2, startDate: date(day: 22, hour: 12))
+        ])
+        await waitUntil { controller.days.count == 2 }
+        controller.title = "Favorites"
+        let navigation = UINavigationController(rootViewController: controller)
+        navigation.navigationBar.prefersLargeTitles = true
+        let split = AdaptiveTabSplitViewController(overviewNavigationController: navigation) { UIViewController() }
+        split.traitOverrides.horizontalSizeClass = .compact
+        let otherNavigation = UINavigationController(rootViewController: UIViewController())
+        let tabs = UITabBarController()
+        tabs.viewControllers = [split, otherNavigation]
+        if #available(iOS 18.0, *) { tabs.mode = .tabBar }
+        let host = UIViewController()
+        host.addChild(tabs)
+        host.view.addSubview(tabs.view)
+        tabs.didMove(toParent: host)
+        tabs.view.autoresizingMask = []
+        tabs.view.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previousKeyWindow?.makeKey()
+        }
+        await settle(window)
+        controller.selectDay(.scheduled(date(day: 22)))
+        await settle(window)
+        XCTAssertEqual(controller.collectionView.contentOffset.x, controller.collectionView.bounds.width, accuracy: 1)
+
+        let configurations: [(CGSize, UIUserInterfaceSizeClass)] = [
+            (CGSize(width: 678, height: 466), .compact),
+            (CGSize(width: 1_000, height: 800), .regular),
+            (CGSize(width: 466, height: 678), .compact)
+        ]
+        for (size, sizeClass) in configurations {
+            tabs.selectedIndex = 1
+            await settle(window)
+            XCTAssertNil(controller.view.window)
+            tabs.view.frame.size = size
+            split.traitOverrides.horizontalSizeClass = sizeClass
+            await settle(window)
+            tabs.selectedIndex = 0
+            await settle(window)
+
+            let collection = controller.collectionView
+            let indexPath = IndexPath(item: 1, section: 0)
+            let page = try XCTUnwrap(collection.cellForItem(at: indexPath) as? TimetableDayPageCell)
+            XCTAssertEqual(tabs.view.bounds.size, size)
+            XCTAssertEqual(split.isCollapsed, sizeClass == .compact)
+            XCTAssertEqual(collection.bounds.width, controller.view.bounds.width, accuracy: 1)
+            XCTAssertEqual(page.bounds.width, collection.bounds.width, accuracy: 1)
+            XCTAssertEqual(page.listView.bounds.width, collection.bounds.width, accuracy: 1)
+            XCTAssertEqual(collection.contentOffset.x, collection.bounds.width, accuracy: 1)
+            XCTAssertEqual(controller.selectedDay, .scheduled(date(day: 22)))
+            XCTAssertTrue(controller.contentScrollView(for: .top) === page.listView)
+            XCTAssertEqual(page.listView.adjustedContentInset.top, controller.view.safeAreaInsets.top, accuracy: 1)
+        }
+    }
+
+    private func settle(_ view: UIView) async {
+        for _ in 0..<15 {
+            view.setNeedsLayout()
+            view.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
     private func makeController(events: [Event]) async throws -> (UserScheduleViewController, FavoriteEventsStore) {
         let queue = try DatabaseQueue()
         let database = try AppDatabase(queue)

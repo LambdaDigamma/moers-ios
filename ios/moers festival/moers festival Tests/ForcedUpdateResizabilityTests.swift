@@ -25,10 +25,10 @@ final class ForcedUpdateResizabilityTests: XCTestCase {
         await settle(tabs.view)
         let sheet = try XCTUnwrap(tabs.presentedViewController as? UIHostingController<AppUpdateSheetView>)
         XCTAssertFalse(sheet.isModalInPresentation)
-        XCTAssertFalse(map.presentedViewController is NewMapDrawerViewController)
+        XCTAssertFalse((map.presentedViewController as? UINavigationController)?.viewControllers.first is NewMapDrawerViewController)
         tabs.updateForcedUpdateSheet(nil)
         await settle(tabs.view)
-        XCTAssertNotNil(map.presentedViewController as? NewMapDrawerViewController)
+        XCTAssertTrue((map.presentedViewController as? UINavigationController)?.viewControllers.first is NewMapDrawerViewController)
         map.suspendDrawerPresentation()
         await settle(tabs.view)
     }
@@ -44,7 +44,7 @@ final class ForcedUpdateResizabilityTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         await settle(tabs.view)
-        let drawer = try XCTUnwrap(map.presentedViewController as? NewMapDrawerViewController)
+        let drawer = try XCTUnwrap(map.presentedViewController as? UINavigationController)
         map.drawerDidSelectVenue(FestivalPlaceRowUi(id: -101, name: "Venue", description: "", timeInformation: nil))
         tabs.updateForcedUpdateSheet(presentation(version: "Cancelled", allowsDismissal: false))
         map.resumeDrawerPresentation()

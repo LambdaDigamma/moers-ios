@@ -18,6 +18,7 @@ import Observation
 @Observable
 public class VenueDetailViewModel: StandardViewModel {
     
+    @ObservationIgnored var onChange: (() -> Void)?
     private let placeID: Place.ID
     
     var name: String
@@ -30,44 +31,40 @@ public class VenueDetailViewModel: StandardViewModel {
     
     var pageID: Page.ID?
     
+    var phone: String?
+    var website: URL?
+    
     var mapItem: MKMapItem?
     
-    var events: [EventListItemViewModel] = [
-        Event.stub(withID: 3)
-            .setting(\.name, to: "Gamo Singers + tba (ET, DE)")
-            .setting(\.startDate, to: Date(timeIntervalSinceNow: -25 * 60))
-            .setting(\.endDate, to: Date(timeIntervalSinceNow: 25 * 60))
-            .setting(\.place, to: Place.stub(withID: 1)),
-        Event
-            .stub(withID: 1)
-            .setting(\.name, to: "ANNEX 4")
-            .setting(\.startDate, to: .init(timeIntervalSinceNow: 60 * 5)),
-        Event
-            .stub(withID: 2)
-            .setting(\.name, to: "Kasper Agnas (SE)")
-            .setting(\.startDate, to: .init(timeIntervalSinceNow: 60 * 65)),
-        Event.stub(withID: 4),
-    ].map { (event: Event) in
-        return EventListItemViewModel(
-            title: event.name,
-            startDate: event.startDate,
-            endDate: event.endDate,
-            location: event.place?.name,
-            scheduleDisplayMode: event.scheduleDisplayMode
-        )
-    }
+    var events: [EventListItemViewModel] = []
     
     private let eventRepository: EventRepository
     @ObservationIgnored private var enrichmentTask: Task<Void, Never>?
     private var enrichmentSignature: String?
     
-    public init(placeID: Place.ID) {
+    public init(placeID: Place.ID, initialPlace: Place? = nil) {
         self.placeID = placeID
         self.name = ""
         self.subtitle = ""
         self.eventRepository = Container.shared.eventRepository()
         super.init()
         self.setupListener()
+        if let initialPlace { updatePlace(initialPlace) }
+    }
+
+    func updatePlace(_ place: Place) {
+        name = place.name
+        subtitle = [place.streetName, place.streetNumber].compactMap { $0 }.joined(separator: " ")
+        addressLine1 = place.streetName.map { _ in subtitle }
+        addressLine2 = place.postalTown.map { town in
+            [place.postalCode, town].compactMap { $0 }.joined(separator: " ")
+        }
+        point = Point(latitude: place.lat, longitude: place.lng)
+        pageID = place.pageID
+        phone = place.phone.nilIfEmpty
+        website = place.url.flatMap { URL(string: $0) }.flatMap { ($0.scheme == "http" || $0.scheme == "https") ? $0 : nil }
+        refreshMapKitEnrichment()
+        onChange?()
     }
     
     nonisolated deinit {
@@ -99,6 +96,7 @@ public class VenueDetailViewModel: StandardViewModel {
                     )
                 })
                 
+                self.onChange?()
             }
             .store(in: &cancellables)
         

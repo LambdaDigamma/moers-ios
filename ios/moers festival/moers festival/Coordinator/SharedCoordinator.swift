@@ -45,7 +45,7 @@ public class SharedCoordinator: Coordinator {
         
     }
     
-    public func showEventDetail(eventID: Event.ID) {
+    public func showEventDetail(eventID: Event.ID, from source: UIViewController? = nil) {
 
         let detailController = ModernEventDetailViewController(
             eventID: eventID
@@ -57,10 +57,11 @@ public class SharedCoordinator: Coordinator {
         let modalNavController = UINavigationController(rootViewController: detailController)
         modalNavController.modalPresentationStyle = .formSheet
 
-        var presenter: UIViewController = activeNavigationController
+        var presenter: UIViewController = source ?? activeNavigationController
         while let presented = presenter.presentedViewController {
             presenter = presented
         }
+        currentModalNavigationController = modalNavController
         presenter.present(modalNavController, animated: true)
 
     }

@@ -104,7 +104,7 @@ public struct ModernEventView: View {
     }
 
     private var showsNavigationTitle: Bool {
-        viewModel.header == nil || hasScrolledPastHeader
+        viewModel.header != nil && hasScrolledPastHeader
     }
 
     private var navigationTitle: String? {

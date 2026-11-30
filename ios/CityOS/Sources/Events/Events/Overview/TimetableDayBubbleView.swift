@@ -10,7 +10,7 @@
 import UIKit
 
 /// A horizontally scrolling strip of capsule buttons, one per programme day.
-public final class TimetableDayBubbleView: UIView {
+public final class TimetableDayBubbleView: UIView, UIScrollViewDelegate {
 
     public var onSelectDate: ((Date) -> Void)?
     public var onSelectUnscheduled: (() -> Void)?
@@ -25,6 +25,7 @@ public final class TimetableDayBubbleView: UIView {
     private var unscheduledButton: UIButton?
     private var lastViewportSize: CGSize = .zero
     private var lastContentSize: CGSize = .zero
+    private var needsSelectionLayout = true
     private lazy var feedbackGenerator: UISelectionFeedbackGenerator = {
         if #available(iOS 17.5, *) {
             return UISelectionFeedbackGenerator(view: self)
@@ -54,11 +55,17 @@ public final class TimetableDayBubbleView: UIView {
         super.layoutSubviews()
         scrollView.layoutIfNeeded()
 
-        if scrollView.bounds.size != lastViewportSize || scrollView.contentSize != lastContentSize {
+        if needsSelectionLayout || scrollView.bounds.size != lastViewportSize || scrollView.contentSize != lastContentSize {
+            needsSelectionLayout = false
             lastViewportSize = scrollView.bounds.size
             lastContentSize = scrollView.contentSize
             scrollToSelectedButton(animated: false)
         }
+    }
+
+    public func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
+        needsSelectionLayout = true
+        setNeedsLayout()
     }
 
     public func setDates(_ dates: [Date], selectedDate: Date?, includesUnscheduled: Bool = false) {
@@ -111,6 +118,9 @@ public final class TimetableDayBubbleView: UIView {
 
     private func setupScrollView() {
         scrollView.showsHorizontalScrollIndicator = false
+        // Include horizontal safe areas even when the day buttons fit without scrolling.
+        scrollView.contentInsetAdjustmentBehavior = .always
+        scrollView.delegate = self
         scrollView.clipsToBounds = true
         scrollView.translatesAutoresizingMaskIntoConstraints = false
 
@@ -208,12 +218,15 @@ public final class TimetableDayBubbleView: UIView {
         }
         guard let button = selectedButton else { return }
 
-        let visibleWidth = scrollView.bounds.width
+        let insets = scrollView.adjustedContentInset
+        let visibleWidth = scrollView.bounds.width - insets.left - insets.right
         let contentWidth = scrollView.contentSize.width
-        guard visibleWidth > 0, contentWidth > visibleWidth + 1 else { return }
+        guard visibleWidth > 0 else { return }
 
-        let centeredX = button.frame.midX - visibleWidth / 2
-        let clampedX = min(max(centeredX, 0), contentWidth - visibleWidth)
+        let centeredX = button.convert(button.bounds, to: scrollView).midX - insets.left - visibleWidth / 2
+        let minimumX = -insets.left
+        let maximumX = max(minimumX, contentWidth - scrollView.bounds.width + insets.right)
+        let clampedX = min(max(centeredX, minimumX), maximumX)
 
         scrollView.setContentOffset(CGPoint(x: clampedX, y: 0), animated: animated)
     }

@@ -19,9 +19,9 @@ The user approved all seven remaining proposals on 2 October 2026. Existing loca
 | Scene activation | `SceneDelegate.sceneDidBecomeActive` refreshes configuration and synchronizes authorized notification topics. All four obsolete AppDelegate callbacks are removed. App setup stays in AppDelegate. |
 | Readable text width | A mounted UIKit controller measures the current SwiftUI container's readable guide. Container size, local traits, safe area, and SwiftUI Dynamic Type update the measurement. Only the latest valid width is delivered after layout. The public modifier stays the same. |
 | Programme and saved programme | Every device uses the adaptive split controller. Column-style collapse/expand callbacks move the existing detail stack between primary and secondary navigation controllers. Nested venue pushes use the active content column. Search keeps its modal navigation path. |
-| Map drawer | Local horizontal size class selects a sheet or overlay panel. Transfers reuse the drawer, collection view, search text, venue navigation stack, and map. The saved sheet detent survives a round trip. A transition gate uses the latest size class, tab selection, and queued venue selection. UIKit owns the sheet container in the map's presentation context. Forced update requests use the latest publisher value and finish Map suspension before presentation. |
+| Map drawer | Local horizontal size class selects a system sheet or a native split-view sidebar. Transfers reuse the drawer, collection view, search text, venue navigation stack, and map. The saved sheet detent survives a round trip. A transition gate uses the latest size class, tab selection, and queued venue selection. UIKit owns the sheet container in the map's presentation context. Forced update requests use the latest publisher value and finish Map suspension before presentation. |
 | Countdown | Retained label constraints change their margins with the local horizontal size class: 16 points in compact width and 0 in regular width. |
-| Venue detail | Normal venue screens read their live SwiftUI horizontal size class. A map overlay explicitly requests the existing card layout through a retained observable layout state. Transfer back to a sheet restores automatic layout. The model, hosting controller, and expansion state stay in place. |
+| Venue detail | A UIKit collection-view list shows the address, directions, and programme. Native navigation controllers provide the title, Close button, and map toolbar. The model and navigation stack stay in place during size changes. More information opens in the system Safari view controller. |
 | Legacy event detail | UIKit supplies automatic scroll insets. Explicit bottom spacing is 16 points. A content-origin correction retains the image behind the bar and the no-image safe-top spacer. Text uses the visible viewport's separate horizontal safe areas. The legacy stretch offset is relative to the adjusted top inset. |
 
 ```mermaid
@@ -43,10 +43,9 @@ All detected festival targets are implemented or explicitly excluded below. Addi
 - [x] `ios/moers festival/moers festival/Coordinator/OtherCoordinator.swift`: adaptive Info & Tickets columns and local web navigation.
 - [x] `ios/moers festival/moers festival/Extensions/Extensions.swift`: replace legacy layout guides. Checks for versions below the supported deployment target were removed in the later availability cleanup.
 - [x] `ios/CityOS/Sources/Core/Extensions/ViewController+Extensions.swift`: replace legacy layout guides. Checks for versions below the supported deployment target were removed in the later availability cleanup.
-- [x] `ios/moers festival/moers festival/Venues/Controllers/NewMapViewController.swift`: dynamic containment, retained state, local safe area, and serialized presentation.
-- [x] `ios/moers festival/moers festival/Venues/Controllers/MapPanelContainerController.swift`: child transfer, panel safe areas, and reactive border display scale.
+- [x] `ios/moers festival/moers festival/Venues/Controllers/FestivalMapViewController.swift`: dynamic containment, retained state, local safe area, and serialized presentation.
+- [x] `ios/moers festival/moers festival/Venues/Controllers/MapPanelContainerController.swift`: native split-view primary and secondary columns with automatic sizing.
 - [x] `ios/moers festival/moers festival/Venues/Controllers/MapPanelState.swift`: separate panel-state type.
-- [x] `ios/moers festival/moers festival/Venues/Controllers/MapPanelPassthroughView.swift`: separate panel hit-test type.
 - [x] `ios/moers festival/moers festival/Venues/Drawer/TabSheetPresentationController.swift`: supported local-context presentation; UIKit owns container layout.
 - [x] `ios/moers festival/moers festival/Venues/Drawer/TabSheetTransitioningDelegate.swift`: restore the saved detent.
 - [x] The shared city map uses persistent UIKit sheets and a split view for wide windows. The custom drawer framework and its rendering workarounds were removed.
@@ -62,10 +61,8 @@ All detected festival targets are implemented or explicitly excluded below. Addi
 - [x] `ios/moers festival/moers festival/Coordinator/SharedCoordinator.swift`: active content navigation and automatic venue context; capture modal presenter before storing the new modal.
 - [x] `ios/moers festival/moers festival/Coordinator/MapCoordinator.swift`: automatic venue context.
 - [x] `ios/moers festival/moers festival/Controller/Live/CountdownViewController.swift`: dynamic label margins.
-- [x] `ios/moers festival/moers festival/Venues/Venue/VenueDetailController.swift`: retained layout state, clear host background, close and presentation-completion callbacks.
-- [x] `ios/moers festival/moers festival/Venues/Venue/VenueDetailScreen.swift`: live size class and preserved expansion state.
+- [x] `ios/moers festival/moers festival/Venues/Venue/VenueDetailController.swift`: native list, navigation bar, Close action, and presentation-completion callbacks.
 - [x] `ios/moers festival/moers festival/Venues/Venue/VenueDetailPresentationContext.swift`: separate context type; local size class in the compatibility helper.
-- [x] `ios/moers festival/moers festival/Venues/Venue/VenueDetailLayoutState.swift`: observable containment intent without replacing the SwiftUI root.
 - [x] `ios/moers festival/moers festival/AppDelegate.swift`: remove the four obsolete lifecycle callbacks together.
 - [x] `ios/moers festival/moers festival/SceneDelegate.swift`: run both activation calls in the owning scene callback.
 
@@ -75,17 +72,17 @@ The focused validation files are `FestivalResizabilityTests.swift`, `AdaptiveTab
 stateDiagram-v2
     [*] --> CompactSheet
     CompactSheet --> Transfer: Map becomes regular
-    RegularPanel --> Transfer: Map becomes compact
-    Transfer --> RegularPanel: Owned sheet dismissed and children attached
-    Transfer --> CompactSheet: Panel children detached and sheet presented
+    RegularSidebar --> Transfer: Map becomes compact
+    Transfer --> RegularSidebar: Sheet dismissed and navigation moved to split primary
+    Transfer --> CompactSheet: Navigation detached from split and sheet presented
     Transfer --> Inactive: Another tab selected
     CompactSheet --> Suspended: Another tab requested
     Suspended --> Inactive: Select latest requested tab
     Suspended --> CompactSheet: Latest requested tab is Map
     Inactive --> CompactSheet: Map selected with compact width
-    Inactive --> RegularPanel: Map selected with regular width
+    Inactive --> RegularSidebar: Map selected with regular width
     CompactSheet --> Suspended: Forced update requested
-    RegularPanel --> Suspended: Forced update requested
+    RegularSidebar --> Suspended: Forced update requested
     Suspended --> UpdateSheet: Present latest request after suspension
     Suspended --> Inactive: Request cancelled
     UpdateSheet --> Inactive: Update sheet dismissed
@@ -96,8 +93,44 @@ stateDiagram-v2
 - Camera orientation mask: preserve the permitted orientations. A mask is not a direct replacement for orientation locking.
 - Global review-scene helper and app-level activation/timer observers: outside the skill's AppDelegate migration. Record their impact in PAPERCUTS.
 - Full-bleed map, media, gradients and backgrounds: keep their edge constraints.
-- Map panel width already subtracts left and right insets separately and updates during layout.
 - Watch, tvOS, Android and external package code: outside this iOS app check.
+
+## Map glass layout — 25 October 2026
+
+The Map keeps the earlier compact glass-sheet design. A native `UISearchBar` fills the navigation item's title view. UIKit sizes its search field, which uses body text. There is no Map title or extra title row. Categories use the programme day selector's native glass capsules, spacing, and appearance-aware selection colors. A selection stays visible when the strip or text size changes. User category changes produce one selection tick; repeated taps and programmatic updates stay silent. Native inset-grouped list sections show venues and booths below the search controls.
+
+The category strip uses the existing Events `NavigationBarPalette` helper. That helper wraps a guarded private UIKit palette API. It owns the category area below the search field and lets the navigation bar adjust the list. If the palette is unavailable, the same native buttons appear above the list. There is no separate panel renderer, grabber, pan gesture, or safe-area correction.
+
+`UISheetPresentationController` provides a compact search detent, medium, and large. The compact detent uses the native bar and category content size, including Dynamic Type. Results are hidden at that detent so no clipped rows appear around the floating tabs. A category tap opens a collapsed drawer to medium so its results are visible. It keeps an already expanded drawer open. At regular width, `UISplitViewController` overlays the sidebar on the full-width map. UIKit chooses the sidebar width and draws its surface. The sidebar toolbar contains My location and Map style. Compact screens have no options menu beside search.
+
+```mermaid
+flowchart TD
+    W[Map window size class] --> C[Compact: system glass sheet]
+    W --> R[Regular: system split sidebar]
+    C --> N[Retained navigation controller]
+    R --> N
+    N --> S[Native search bar in title view]
+    N --> P[Existing Events palette helper]
+    P --> G[Native glass category buttons]
+    P --> L[Automatic list scroll adjustment]
+    G --> F[One selected category and filtered results]
+    F --> L
+    F --> M[Collapsed sheet opens to medium]
+    L --> V[Native venue details]
+    V --> E[Event detail in visible navigation stack]
+```
+
+Validation: fifteen focused Map, search, forced-update, venue-cache, navigation, and lifetime checks pass on iOS 18.6 and 27.2. The search checks also pass after the final compact-height change, including the largest text size. Device checks cover the compact glass layout, native overlay sidebar, initial festival camera, search and category state, venue Close, and map controls.
+
+Follow-up on 1 November 2026: the Map drawer uses a native search bar and inset-grouped place sections. Its category buttons match the programme selector's appearance and selection behavior. The compact options menu is removed. Eleven focused category, search, and Map-resizing checks pass on both iOS 18.6 and 27.2. They cover the largest text size, selection visibility after narrowing, hidden compact results, and restoration of the saved sheet position after sidebar resizing.
+
+Device checks on iOS 27.2 confirm the iPad sidebar and the iPhone compact-to-medium category action. The compact drawer has no clipped rows around the tabs. Its filter buttons have 13 points of visible space above the floating tab background. The expanded drawer shows native grouped venue rows and one selected category.
+
+Place rows follow Apple Maps' compact place-list layout: 32-point category badges, white symbols, a headline with a secondary address or description, and separators aligned by the native list. Venue rows have no disclosure chevron. All item rows expose the button accessibility trait. Native content and background configurations provide sizing, highlighting, and grouped corners.
+
+Three focused row/search checks pass on iOS 18.6 and 27.2, including the largest text size, button accessibility, and unambiguous cell layout.
+
+Venue rows and the tap/Close flow are verified on the iPhone 17 simulator. The installed app has no booth data, so isolated UIKit previews cover food and shopping rows with fixture data in light and dark appearance. The fixtures are preview-only. For a scrolling performance check, scroll the expanded list with Instruments' Animation Hitches template.
 
 ## Info & Tickets split layout
 
