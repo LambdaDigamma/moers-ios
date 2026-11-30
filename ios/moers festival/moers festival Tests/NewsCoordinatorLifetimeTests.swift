@@ -1,39 +1,47 @@
 import FactoryKit
-import Feeds
-import GRDB
+import ModernNetworking
 import UIKit
 import XCTest
 @testable import moers_festival
 
 @MainActor
 final class NewsCoordinatorLifetimeTests: XCTestCase {
-    func testPostSelectionCallbackDoesNotRetainCoordinator() async throws {
-        let queue = try DatabaseQueue()
-        let database = try AppDatabase(queue)
-        let repository = PostRepository(
-            service: MockPostService(result: .success(Post.stub(withID: 1)), results: .success([])),
-            store: PostStore(writer: database.dbWriter, reader: database.reader)
-        )
-        Container.shared.postRepository.register { repository }
-        defer { Container.shared.postRepository.reset() }
+    func testItemSelectionCallbackDoesNotRetainCoordinator() async throws {
+        Container.shared.newsService.register { StubNewsService() }
+        Container.shared.newsFeedCache.register { NewsFeedCache(fileURL: URL.temporaryDirectory.appending(path: UUID().uuidString)) }
+        defer {
+            Container.shared.newsService.reset()
+            Container.shared.newsFeedCache.reset()
+        }
 
         await withCheckedContinuation { continuation in
             DispatchQueue.main.async {
                 XCTAssertTrue(withUnsafeCurrentTask { $0 == nil })
                 weak var releasedCoordinator: NewsCoordinator?
-                var retainedPostsController: UIViewController?
+                var retainedFeedController: UIViewController?
                 autoreleasepool {
                     var coordinator: NewsCoordinator? = NewsCoordinator()
                     releasedCoordinator = coordinator
-                    retainedPostsController = coordinator?.navigationController.viewControllers.first
+                    retainedFeedController = coordinator?.navigationController.viewControllers.first
                     coordinator = nil
                 }
 
-                XCTAssertNotNil(retainedPostsController)
-                XCTAssertNil(releasedCoordinator, "The post-selection callback must not retain the coordinator.")
-                retainedPostsController = nil
+                XCTAssertNotNil(retainedFeedController)
+                XCTAssertNil(releasedCoordinator, "The item-selection callback must not retain the coordinator.")
+                retainedFeedController = nil
                 continuation.resume()
             }
         }
+    }
+}
+
+@MainActor
+final class StubNewsService: NewsService {
+    var feed = NewsFeed()
+
+    func feed(cacheMode: CacheMode) async throws -> NewsFeed { feed }
+
+    func article(id: NewsItem.ID, cacheMode: CacheMode) async throws -> NewsArticle {
+        NewsArticle(item: NewsItem(id: id, kind: .article, title: "Title"))
     }
 }
