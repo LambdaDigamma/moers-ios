@@ -92,7 +92,6 @@ fun TimetableContent(
                     Tab(
                         selected = selectedIndex == index,
                         onClick = {
-                            println("SELECTED SECTION: $index")
                             currentIndex.value = index
 //                        onIntent(TimetableIntent.SelectedSection(index))
 //                        coroutineScope.launch {

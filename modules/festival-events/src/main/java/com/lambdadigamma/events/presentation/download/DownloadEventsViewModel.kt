@@ -5,7 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import coil3.SingletonImageLoader
 import com.lambdadigamma.core.base.BaseViewModel
 import com.lambdadigamma.events.data.EventRepository
-import com.lambdadigamma.medialibrary.prefetchToDisk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map

@@ -1,4 +1,4 @@
-package com.lambdadigamma.medialibrary
+package com.lambdadigamma.events.presentation.download
 
 import android.content.Context
 import android.graphics.Color
@@ -9,7 +9,8 @@ import coil3.decode.Decoder
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 
-fun prefetchToDisk(
+/** Loads a picture into Coil's disk cache without decoding it. */
+internal fun prefetchToDisk(
     image: String,
     context: Context,
     imageLoader: ImageLoader
