@@ -29,7 +29,6 @@ public class VenueDetailViewModel: StandardViewModel {
     
     var point: Point?
     
-    var pageID: Page.ID?
     
     var phone: String?
     var website: URL?
@@ -60,7 +59,6 @@ public class VenueDetailViewModel: StandardViewModel {
             [place.postalCode, town].compactMap { $0 }.joined(separator: " ")
         }
         point = Point(latitude: place.lat, longitude: place.lng)
-        pageID = place.pageID
         phone = place.phone.nilIfEmpty
         website = place.url.flatMap { URL(string: $0) }.flatMap { ($0.scheme == "http" || $0.scheme == "https") ? $0 : nil }
         refreshMapKitEnrichment()

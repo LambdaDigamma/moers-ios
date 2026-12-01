@@ -15,7 +15,6 @@ import BLTNBoard
 import AppScaffold
 import Combine
 import Events
-import Feeds
 import FactoryKit
 
 class ApplicationController: NSObject, ApplicationControlling {
@@ -215,7 +214,7 @@ class ApplicationController: NSObject, ApplicationControlling {
         
     }
     
-    public func openPostDetail(postID: Post.ID, animated: Bool = false) {
+    public func openPostDetail(postID: NewsItem.ID, animated: Bool = false) {
         
         currentNews.navigationController.popToRootViewController(animated: false)
         currentNews.navigationController.dismiss(animated: false)

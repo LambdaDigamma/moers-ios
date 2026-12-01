@@ -26,8 +26,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
             NetworkingConfiguration(),
             APIFrameworkConfiguration(),
             EventsFrameworkConfiguration(),
-            FeedsFrameworkConfiguration(),
-            PagesFrameworkConfiguration(),
             ServiceConfiguration(),
             TwitterFramework(),
             FirebaseFrameworkConfiguration(messagingDelegate: self),

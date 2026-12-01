@@ -62,7 +62,7 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
                 store: EventStore(writer: database.dbWriter, reader: database.reader),
                 service: Container.shared.programService(),
                 placeStore: Container.shared.placeRepository().store,
-                pageStore: Container.shared.pageRepository().store
+                pageStore: nil
             )
         }
         
