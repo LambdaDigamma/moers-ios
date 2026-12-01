@@ -539,7 +539,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/Event/image`.
             public var image: Components.Schemas.Image?
-            /// The page of the event on the festival website.
+            /// Where to read more about the event: its own link, otherwise its page on the festival website.
             ///
             /// - Remark: Generated from `#/components/schemas/Event/url`.
             public var url: Swift.String?
@@ -557,7 +557,7 @@ extension Components {
             ///   - artists:
             ///   - venueId: Null until the event is scheduled.
             ///   - image: Left out when the event has no picture.
-            ///   - url: The page of the event on the festival website.
+            ///   - url: Where to read more about the event: its own link, otherwise its page on the festival website.
             ///   - body:
             public init(
                 id: Swift.Int,
