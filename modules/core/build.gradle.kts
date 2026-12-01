@@ -56,9 +56,8 @@ kotlin {
             implementation(libs.retrofit)
             implementation(libs.converter.simplexml)
             implementation(libs.converter.gson)
-            implementation(libs.kotlin.serialization)
-            implementation(libs.kotlin.serialization.converter)
-            implementation(libs.retrofit.mock)
+            // Unused in core's code, but it puts OkHttp 5 on the city app's classpath (Retrofit 3
+            // alone brings 4.12); removing it would change the OkHttp the city app ships.
             implementation(libs.okhttp.logging.interceptor)
 
             // Datastore

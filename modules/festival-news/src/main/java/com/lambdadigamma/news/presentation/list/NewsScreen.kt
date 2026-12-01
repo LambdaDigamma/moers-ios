@@ -31,8 +31,12 @@ import androidx.compose.ui.unit.dp
 import com.lambdadigamma.core.refresh.RefreshFailureMessageFormatter
 import com.lambdadigamma.core.ui.TopBar
 import com.lambdadigamma.news.R
-import com.lambdadigamma.news.presentation.PostDisplayable
-import com.lambdadigamma.news.presentation.PostType
+import com.lambdadigamma.news.domain.NewsKind
+import com.lambdadigamma.news.domain.NewsSection
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontWeight
 
 @Composable
 fun NewsScreen(
@@ -51,15 +55,15 @@ fun NewsScreen(
 
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
-            onRefresh = { onIntent(NewsListIntent.RefreshNews) },
+            onRefresh = { onIntent(NewsListIntent.RefreshNews(force = true)) },
             modifier = Modifier
                 .padding(top = paddingValues.calculateTopPadding())
                 .fillMaxSize()
         ) {
             when {
-                uiState.data.items.isNotEmpty() -> {
+                !uiState.feed.isEmpty -> {
                     NewsList(
-                        items = uiState.data.items,
+                        sections = uiState.feed.sections,
                         onIntent = onIntent,
                         bottomPadding = paddingValues.calculateBottomPadding(),
                     )
@@ -70,12 +74,12 @@ fun NewsScreen(
                 uiState.isError != null -> {
                     NewsErrorState(
                         throwable = uiState.isError,
-                        onRetry = { onIntent(NewsListIntent.RefreshNews) },
+                        onRetry = { onIntent(NewsListIntent.RefreshNews(force = true)) },
                     )
                 }
                 else -> {
                     NewsEmptyState(
-                        onRetry = { onIntent(NewsListIntent.RefreshNews) },
+                        onRetry = { onIntent(NewsListIntent.RefreshNews(force = true)) },
                     )
                 }
             }
@@ -85,7 +89,7 @@ fun NewsScreen(
 
 @Composable
 private fun NewsList(
-    items: List<PostDisplayable>,
+    sections: List<NewsSection>,
     onIntent: (NewsListIntent) -> Unit,
     bottomPadding: Dp,
 ) {
@@ -99,21 +103,47 @@ private fun NewsList(
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        items(items) { newsItem ->
-            val onClick = {
-                if (newsItem.type == PostType.INSTAGRAM && !newsItem.externalHref.isNullOrBlank()) {
-                    onIntent(NewsListIntent.OpenExternalPost(newsItem.externalHref))
-                } else {
-                    onIntent(NewsListIntent.ShowPost(newsItem.id))
+        sections.forEach { section ->
+            if (section.title != null || section.link != null) {
+                item(key = "section-${section.id}") {
+                    NewsSectionHeader(section = section, onIntent = onIntent)
                 }
             }
-
-            if (newsItem.type == PostType.INSTAGRAM) {
-                InstagramPostCard(newsItem, onClick = onClick)
-            } else {
-                DefaultPostCard(newsItem, onClick = onClick)
+            items(section.posts, key = { post -> "${section.id}-${post.id}" }) { post ->
+                NewsPostCard(
+                    post = post,
+                    onClick = {
+                        if (post.kind == NewsKind.Instagram) {
+                            onIntent(NewsListIntent.OpenExternalPost(post.url))
+                        } else {
+                            onIntent(NewsListIntent.ShowPost(post.id))
+                        }
+                    },
+                )
             }
+        }
+    }
+}
 
+@Composable
+private fun NewsSectionHeader(
+    section: NewsSection,
+    onIntent: (NewsListIntent) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = section.title.orEmpty(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        section.link?.let { link ->
+            TextButton(onClick = { onIntent(NewsListIntent.OpenExternalPost(link.url)) }) {
+                Text(text = link.title)
+            }
         }
     }
 }

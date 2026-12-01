@@ -1,9 +1,7 @@
 package com.lambdadigamma.news.presentation.di
 
 import com.lambdadigamma.core.navigation.NavigationFactory
-import com.lambdadigamma.events.presentation.timetable.EventsUiState
 import com.lambdadigamma.news.presentation.NewsNavigationFactory
-import com.lambdadigamma.news.presentation.detail.PostDetailEvents
 import com.lambdadigamma.news.presentation.detail.PostDetailUiState
 import com.lambdadigamma.news.presentation.list.NewsListUiState
 import dagger.Binds

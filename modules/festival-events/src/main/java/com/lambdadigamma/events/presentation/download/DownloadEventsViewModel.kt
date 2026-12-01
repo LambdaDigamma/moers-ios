@@ -1,13 +1,13 @@
 package com.lambdadigamma.events.presentation.download
 
 import android.content.Context
-import coil3.ImageLoader
 import androidx.lifecycle.SavedStateHandle
+import coil3.SingletonImageLoader
 import com.lambdadigamma.core.base.BaseViewModel
-import com.lambdadigamma.events.domain.usecase.DownloadContentUseCase
-import com.lambdadigamma.events.domain.usecase.GetEventsUseCase
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
-import com.lambdadigamma.medialibrary.prefetchToDisk
+import com.lambdadigamma.events.data.EventRepository
+import com.lambdadigamma.core.extensions.resultOf
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.lambdadigamma.events.presentation.timetable.TimetableEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,9 +19,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class DownloadEventsViewModel @Inject constructor(
-    private val getEventsUseCase: GetEventsUseCase,
-    private val refreshEventsUseCase: RefreshEventsUseCase,
-    private val downloadContentUseCase: DownloadContentUseCase,
+    private val repository: EventRepository,
     @param:ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     eventsInitialState: DownloadEventsUiState,
@@ -66,77 +64,49 @@ class DownloadEventsViewModel @Inject constructor(
         )
     }
 
-    private fun getEvents(): Flow<DownloadEventsUiState.PartialState> = flow {
-        getEventsUseCase()
-            .onStart {
-                emit(DownloadEventsUiState.PartialState.Loading)
-            }
-            .collect { result ->
-                result
-                    .onSuccess { events ->
-                        emit(
-                            DownloadEventsUiState.PartialState.Fetched(
-                                events = events.map { event -> event.toDownloadDisplayable() }
-                            )
-                        )
-                    }
-                    .onFailure {
-                        emit(DownloadEventsUiState.PartialState.Error(it))
-                    }
-            }
-    }
+    private fun getEvents(): Flow<DownloadEventsUiState.PartialState> = repository.eventDetails()
+        .map<_, DownloadEventsUiState.PartialState> { events ->
+            DownloadEventsUiState.PartialState.Fetched(events = events.map { it.toDownloadDisplayable() })
+        }
+        .onStart { emit(DownloadEventsUiState.PartialState.Loading) }
+        .catch { emit(DownloadEventsUiState.PartialState.Error(it)) }
 
     private fun refreshEvents(): Flow<DownloadEventsUiState.PartialState> = flow {
-        refreshEventsUseCase()
-            .onFailure {
-                emit(DownloadEventsUiState.PartialState.Error(it))
-            }
+        resultOf { repository.refresh(force = false) }
+            .onFailure { emit(DownloadEventsUiState.PartialState.Error(it)) }
     }
 
+    /** Events come with their bodies, so downloading the content is a refresh of the program. */
     private fun downloadEvents(
         includeContent: Boolean,
         includeMedia: Boolean,
     ): Flow<DownloadEventsUiState.PartialState> = flow {
         if (includeContent) {
-            downloadContentUseCase()
-                .onFailure {
-                    emit(DownloadEventsUiState.PartialState.Error(it))
-                    return@flow
-                }
+            resultOf { repository.refresh(force = true) }.onFailure {
+                emit(DownloadEventsUiState.PartialState.Error(it))
+                return@flow
+            }
         }
 
-        val eventsResult = getEventsUseCase().first()
-        eventsResult
-            .onSuccess { events ->
-                val mediaDownloadedEventIds = if (includeMedia) {
-                    val imageLoader = ImageLoader.Builder(context).build()
-                    events
-                        .filter { event ->
-                            event.downloadMediaUrls().onEach { url ->
-                                prefetchToDisk(
-                                    image = url,
-                                    context = context,
-                                    imageLoader = imageLoader,
-                                )
-                            }.isNotEmpty()
-                        }
-                        .map { event -> event.id }
-                        .toSet()
-                } else {
-                    emptySet()
+        val events = repository.eventDetails().first()
+        val mediaDownloadedEventIds = if (includeMedia) {
+            val imageLoader = SingletonImageLoader.get(context)
+            events
+                .filter { event ->
+                    event.downloadMediaUrls()
+                        .onEach { url -> prefetchToDisk(image = url, context = context, imageLoader = imageLoader) }
+                        .isNotEmpty()
                 }
+                .map { event -> event.event.id }
+                .toSet()
+        } else {
+            emptySet()
+        }
 
-                emit(
-                    DownloadEventsUiState.PartialState.Fetched(
-                        events = events.map { event ->
-                            event.toDownloadDisplayable(mediaDownloadedEventIds)
-                        },
-                    ),
-                )
-            }
-            .onFailure {
-                emit(DownloadEventsUiState.PartialState.Error(it))
-            }
+        emit(
+            DownloadEventsUiState.PartialState.Fetched(
+                events = events.map { event -> event.toDownloadDisplayable(mediaDownloadedEventIds) },
+            ),
+        )
     }
-
 }

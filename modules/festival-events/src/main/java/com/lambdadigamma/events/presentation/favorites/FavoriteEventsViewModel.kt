@@ -2,8 +2,10 @@ package com.lambdadigamma.events.presentation.favorites
 
 import androidx.lifecycle.SavedStateHandle
 import com.lambdadigamma.core.base.BaseViewModel
+import com.lambdadigamma.events.data.EventRepository
+import com.lambdadigamma.events.presentation.mapper.toFavoriteEventsData
+import kotlinx.coroutines.flow.catch
 import com.lambdadigamma.events.data.local.preferences.FavoriteEventsFilterRepository
-import com.lambdadigamma.events.domain.usecase.GetFavoriteEventsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -16,7 +18,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class FavoriteEventsViewModel @Inject constructor(
-    private val getFavoriteEventsUseCase: GetFavoriteEventsUseCase,
+    private val repository: EventRepository,
     private val filterRepository: FavoriteEventsFilterRepository,
     savedStateHandle: SavedStateHandle,
     eventsInitialState: FavoriteEventsUiState,
@@ -78,27 +80,12 @@ class FavoriteEventsViewModel @Inject constructor(
         )
     }
 
-    private fun getEvents(): Flow<FavoriteEventsUiState.PartialState> {
-        return combine(
-            getFavoriteEventsUseCase(),
-            filterRepository.observeFilter(),
-        ) { result, filter ->
-            result to filter
-        }.map { (result, filter) ->
-            result.fold(
-                onSuccess = { data ->
-                    FavoriteEventsUiState.PartialState.Fetched(
-                        data = data.filteredBy(filter),
-                    )
-                },
-                onFailure = { throwable ->
-                    FavoriteEventsUiState.PartialState.Error(throwable)
-                },
-            )
-        }.onStart {
-            emit(FavoriteEventsUiState.PartialState.Loading)
+    private fun getEvents(): Flow<FavoriteEventsUiState.PartialState> =
+        combine(repository.favoriteEvents(), filterRepository.observeFilter()) { events, filter ->
+            FavoriteEventsUiState.PartialState.Fetched(data = events.toFavoriteEventsData().filteredBy(filter))
         }
-    }
+            .catch<FavoriteEventsUiState.PartialState> { emit(FavoriteEventsUiState.PartialState.Error(it)) }
+            .onStart { emit(FavoriteEventsUiState.PartialState.Loading) }
 
     private fun toggleVenueFilter(venueId: Long): Flow<FavoriteEventsUiState.PartialState> = flow {
         filterRepository.setFilter(uiState.value.data.filter.toggledVenue(venueId))

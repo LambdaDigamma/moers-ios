@@ -44,7 +44,7 @@ fun TimetableRoute(
     val retryActionLabel = stringResource(R.string.timetable_retry)
 
     LaunchedEffect(key1 = "reloadTimetableDatabase", block = {
-        viewModel.acceptIntent(TimetableIntent.RefreshEvents)
+        viewModel.acceptIntent(TimetableIntent.RefreshEvents(force = false))
     })
 
     val uiState by viewModel.uiState
@@ -75,7 +75,7 @@ fun TimetableRoute(
                     actionLabel = retryActionLabel,
                 )
                 if (result == SnackbarResult.ActionPerformed) {
-                    viewModel.acceptIntent(TimetableIntent.RefreshEvents)
+                    viewModel.acceptIntent(TimetableIntent.RefreshEvents(force = true))
                 }
             }
         }

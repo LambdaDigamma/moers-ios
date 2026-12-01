@@ -3,7 +3,8 @@ package com.lambdadigamma.map.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lambdadigamma.core.geo.LocationUpdatesUseCase
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
+import com.lambdadigamma.core.extensions.resultOf
+import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.map.data.model.FestivalMapLayer
 import com.lambdadigamma.map.data.model.FestivalMapPlace
 import com.lambdadigamma.map.data.repository.FestivalMapRepository
@@ -93,7 +94,7 @@ internal class MapViewModel @Inject constructor(
                 )
             }
 
-            runCatching { repository.loadLayers() }
+            resultOf { repository.loadLayers() }
                 .onSuccess { layers ->
                     _uiState.update { previousState ->
                         previousState.copy(
@@ -129,11 +130,11 @@ internal class MapViewModel @Inject constructor(
 
             val refreshResult = repository.refreshLayers(force)
             val eventsRefreshResult = if (force) {
-                refreshEventsUseCase()
+                refreshEventsUseCase(true)
             } else {
                 Result.success(Unit)
             }
-            val layersResult = runCatching { repository.loadLayers() }
+            val layersResult = resultOf { repository.loadLayers() }
 
             _uiState.update { previousState ->
                 val layers = layersResult.getOrElse { previousState.layers }
@@ -161,7 +162,7 @@ internal class MapViewModel @Inject constructor(
             )
         }
 
-        runCatching {
+        resultOf {
             locationUpdatesUseCase.fetchCurrentLocation().firstOrNull()
                 ?: error("Unable to determine your location right now.")
         }.onSuccess { point ->
@@ -201,7 +202,7 @@ internal class MapViewModel @Inject constructor(
 
                     if (places.isEmpty() && !hasRequestedPlacesRefresh) {
                         hasRequestedPlacesRefresh = true
-                        refreshEventsUseCase()
+                        refreshEventsUseCase(false)
                             .onFailure { throwable ->
                                 _uiState.update { it.copy(refreshError = throwable) }
                             }

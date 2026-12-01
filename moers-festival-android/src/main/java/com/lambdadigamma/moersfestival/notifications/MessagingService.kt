@@ -13,7 +13,7 @@ import androidx.core.app.TaskStackBuilder
 import androidx.core.net.toUri
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
+import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.map.domain.usecase.RefreshFestivalMapUseCase
 import com.lambdadigamma.moersfestival.MainActivity
 import com.lambdadigamma.moersfestival.R
@@ -83,7 +83,7 @@ class MessagingService : FirebaseMessagingService() {
     private suspend fun handleRefreshContent(refreshContent: String?) {
         when (refreshContent) {
             "events" -> {
-                refreshEventsUseCase()
+                refreshEventsUseCase(true)
                     .onFailure { throwable ->
                         Timber.w(throwable, "Failed to refresh events after push notification.")
                     }

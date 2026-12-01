@@ -27,6 +27,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lambdadigamma.core.refresh.RefreshFailureMessageFormatter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
@@ -40,8 +42,6 @@ import com.lambdadigamma.events.presentation.EventDisplayable
 import com.lambdadigamma.events.presentation.composable.EventItem
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
 import com.lambdadigamma.events.presentation.venue.VenueDetailUiState
-import com.lambdadigamma.pages.data.remote.TextBlock
-import com.lambdadigamma.pages.presentation.PageBlockRenderer
 
 @Composable
 fun VenueDetailScreen(
@@ -110,6 +110,25 @@ fun VenueDetailContent(
                 }
             }
 
+            uiState.place == null && uiState.isError != null -> {
+                item(key = "venue-error") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 180.dp)
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = RefreshFailureMessageFormatter.format(
+                                context = LocalContext.current,
+                                throwable = uiState.isError,
+                            ),
+                        )
+                    }
+                }
+            }
+
             uiState.place == null -> {
                 item(key = "venue-not-found") {
                     Box(
@@ -134,24 +153,6 @@ fun VenueDetailContent(
                         useContainer = useSectionContainers,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
-                }
-
-                if (uiState.blocks.isNotEmpty()) {
-                    item(key = "venue-blocks-divider") {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    }
-
-                    item(key = "venue-blocks") {
-                        val firstBlock = uiState.blocks.firstOrNull()?.data
-                        if (firstBlock is TextBlock && firstBlock.isBlank()) {
-                            VenueDetailEmptyInformation()
-                        } else {
-                            PageBlockRenderer(
-                                blocks = uiState.blocks,
-                                modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
-                            )
-                        }
-                    }
                 }
 
                 item(key = "venue-events-divider") {
@@ -395,19 +396,6 @@ private fun EmptyEventsPanel(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         content()
-    }
-}
-
-@Composable
-private fun VenueDetailEmptyInformation() {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = stringResource(R.string.no_additional_information),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        )
     }
 }
 

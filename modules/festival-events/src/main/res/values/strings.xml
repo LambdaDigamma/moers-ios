@@ -71,4 +71,5 @@
     <string name="venue_detail_close">Close venue details</string>
     <string name="venue_detail_no_events">No events are currently assigned to this venue.</string>
     <string name="venue_detail_not_found">Venue not found.</string>
+    <string name="event_detail_not_found">Event not found.</string>
 </resources>

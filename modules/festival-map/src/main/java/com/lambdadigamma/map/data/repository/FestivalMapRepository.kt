@@ -1,7 +1,8 @@
 package com.lambdadigamma.map.data.repository
 
-import com.lambdadigamma.events.data.local.dao.PlaceDao
-import com.lambdadigamma.events.data.local.model.PlaceCached
+import com.lambdadigamma.core.extensions.resultOf
+import com.lambdadigamma.events.data.EventRepository
+import com.lambdadigamma.events.domain.Venue
 import com.lambdadigamma.map.data.FestivalMapGeoJsonParser
 import com.lambdadigamma.map.data.model.FestivalMapLayer
 import com.lambdadigamma.map.data.model.FestivalMapLayerType
@@ -14,8 +15,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.time.Clock
-import java.time.LocalDate
 import javax.inject.Inject
 
 internal interface FestivalMapRepository {
@@ -32,8 +31,7 @@ internal class DefaultFestivalMapRepository @Inject constructor(
     private val refreshTracker: FestivalMapRefreshTracker,
     private val remoteSource: FestivalMapRemoteSource,
     private val parser: FestivalMapGeoJsonParser,
-    private val placeDao: PlaceDao,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val eventRepository: EventRepository,
 ) : FestivalMapRepository {
 
     override suspend fun loadLayers(): List<FestivalMapLayer> = withContext(Dispatchers.IO) {
@@ -41,51 +39,46 @@ internal class DefaultFestivalMapRepository @Inject constructor(
     }
 
     override fun observePlaces(): Flow<List<FestivalMapPlace>> {
-        return placeDao.getFestivalPlaces(currentFestivalCollection(clock))
-            .map { places ->
-                places.map(PlaceCached::toFestivalMapPlace)
+        return eventRepository.venues()
+            .map { venues ->
+                venues.map(Venue::toFestivalMapPlace)
             }
     }
 
     override suspend fun refreshLayers(force: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
-        var firstFailure: Throwable? = null
-
-        FestivalMapLayerType.ordered.forEach { layerType ->
-            if (!force && !refreshTracker.shouldRefresh(layerType, ttlMinutes = REFRESH_TTL_MINUTES)) {
-                return@forEach
-            }
-
-            remoteSource.fetchLayer(layerType)
-                .onSuccess { rawJson ->
-                    runCatching {
-                        parser.parseLayer(layerType, rawJson)
-                    }
-                        .onSuccess {
-                            cacheSource.writeLayer(layerType, rawJson)
-                            refreshTracker.markRefreshed(layerType)
-                        }
-                        .onFailure { throwable ->
-                            if (firstFailure == null) {
-                                firstFailure = throwable
-                            }
-                        }
-                }
-                .onFailure { throwable ->
-                    if (firstFailure == null) {
-                        firstFailure = throwable
-                    }
-                }
+        val dueLayers = FestivalMapLayerType.ordered.filter { layerType ->
+            force || refreshTracker.shouldRefresh(layerType, ttlMinutes = REFRESH_TTL_MINUTES)
+        }
+        if (dueLayers.isEmpty()) {
+            return@withContext Result.success(Unit)
         }
 
-        firstFailure?.let(Result.Companion::failure) ?: Result.success(Unit)
+        resultOf<Unit> {
+            val urls = remoteSource.fetchLayerUrls(force)
+            var firstFailure: Exception? = null
+
+            dueLayers.forEach { layerType ->
+                val url = urls[layerType] ?: return@forEach
+                resultOf {
+                    val rawJson = remoteSource.download(url, force)
+                    parser.parseLayer(layerType, rawJson)
+                    cacheSource.writeLayer(layerType, rawJson)
+                    refreshTracker.markRefreshed(layerType)
+                }.onFailure { throwable ->
+                    if (firstFailure == null) {
+                        firstFailure = throwable as? Exception
+                    }
+                }
+            }
+
+            firstFailure?.let { throw it }
+        }
     }
 
     private fun loadLayer(type: FestivalMapLayerType): FestivalMapLayer {
         val cachedLayer = cacheSource
             .readLayer(type)
-            ?.let { rawJson ->
-                runCatching { parser.parseLayer(type, rawJson) }.getOrNull()
-            }
+            ?.let { rawJson -> resultOf { parser.parseLayer(type, rawJson) }.getOrNull() }
 
         if (cachedLayer != null) {
             return cachedLayer
@@ -102,24 +95,15 @@ internal class DefaultFestivalMapRepository @Inject constructor(
     }
 }
 
-internal fun currentFestivalCollection(clock: Clock): String {
-    val year = LocalDate.now(clock).year % 100
-    return "festival%02d".format(year)
-}
-
-private fun PlaceCached.toFestivalMapPlace(): FestivalMapPlace {
+private fun Venue.toFestivalMapPlace(): FestivalMapPlace {
     return FestivalMapPlace(
         id = id,
         name = name,
         point = com.lambdadigamma.map.data.model.FestivalMapCoordinate(
-            latitude = lat,
-            longitude = lng,
+            latitude = latitude,
+            longitude = longitude,
         ),
-        addressLine1 = listOfNotNull(streetName, streetNumber)
-            .joinToString(separator = " ")
-            .trim(),
-        addressLine2 = listOfNotNull(postalCode, postalTown)
-            .joinToString(separator = " ")
-            .trim(),
+        addressLine1 = addressLine1,
+        addressLine2 = addressLine2,
     )
 }

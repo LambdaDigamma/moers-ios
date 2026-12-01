@@ -52,6 +52,7 @@ android {
         }
         getByName("test") {
             java.srcDir(project(":modules:core").file("src/test/java"))
+            resources.srcDir(project(":modules:festival-api").file("src/test/resources"))
         }
     }
 }
@@ -69,8 +70,7 @@ kotlin {
 dependencies {
 
     implementation(project(":modules:core"))
-    implementation(project(":modules:pages"))
-    implementation(project(":modules:medialibrary"))
+    implementation(project(":modules:festival-api"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.accompanist.swipe.refresh)
@@ -86,8 +86,6 @@ dependencies {
     implementation(libs.room)
     implementation(libs.timber)
     implementation(libs.gson)
-    implementation(libs.retrofit.gson)
-    implementation(libs.retrofit.mock)
     implementation(libs.gms.location)
     implementation(libs.gms.services)
     implementation(libs.maps.compose)
@@ -110,6 +108,7 @@ dependencies {
     implementation(libs.flexible.bottomsheet.material3)
     testImplementation(libs.bundles.common.test)
     testImplementation(libs.junit)
+    testImplementation(project(":modules:pages"))
     androidTestImplementation(libs.bundles.common.android.test)
     debugImplementation(libs.debug.compose.manifest)
 

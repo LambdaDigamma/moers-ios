@@ -61,15 +61,7 @@ dependencies {
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
-    implementation(libs.retrofit)
-    implementation(libs.gson)
-    implementation(libs.retrofit.gson)
-    implementation(libs.room.ktx)
-    implementation(libs.coil)
-    implementation(libs.coil.network)
     implementation(libs.compose.ui.preview)
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.android)
     debugImplementation(libs.ui.tooling)
 
     debugImplementation(libs.customview)

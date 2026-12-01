@@ -1,7 +1,7 @@
 package com.lambdadigamma.events.presentation
 
 import android.os.Parcelable
-import com.lambdadigamma.events.data.local.model.ScheduleDisplayMode
+import com.lambdadigamma.events.domain.ScheduleDisplayMode
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize

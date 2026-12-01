@@ -53,6 +53,7 @@ android {
         }
         getByName("test") {
             java.srcDir(project(":modules:core").file("src/test/java"))
+            resources.srcDir(project(":modules:festival-api").file("src/test/resources"))
         }
     }
 }
@@ -70,51 +71,28 @@ kotlin {
 dependencies {
 
     implementation(project(":modules:core"))
+    implementation(project(":modules:festival-api"))
     implementation(project(":modules:pages"))
-    implementation(project(":modules:medialibrary"))
 
     implementation(platform(libs.compose.bom))
-    implementation(libs.accompanist.swipe.refresh)
-    implementation(libs.coil)
-    implementation(libs.coil.network)
     implementation(libs.compose.material3)
+    implementation(libs.compose.icons)
+    implementation(libs.compose.ui.preview)
     implementation(libs.hilt)
     implementation(libs.kotlin.coroutines)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.navigation)
     implementation(libs.navigation.hilt)
-    implementation(libs.kotlin.serialization)
-    implementation(libs.retrofit)
     implementation(libs.room)
     implementation(libs.timber)
-    implementation(libs.gson)
-    implementation(libs.retrofit.gson)
-    implementation(libs.retrofit.mock)
-    implementation(libs.gms.location)
-    implementation(libs.gms.services)
-    implementation(libs.maps.compose)
-    implementation(libs.compose.ui.preview)
-    implementation(libs.compose.runtime.livedata)
-    implementation(libs.accompanist.swipe.refresh)
-    implementation(libs.datastore)
-    implementation(libs.datastore.preferences)
-    implementation(libs.lifecycle.livedata.ktx)
-    implementation(libs.lifecycle.livedata)
-    implementation(libs.lifecycle.viewmodel.ktx)
-    implementation(libs.core.ktx)
-    implementation(libs.compose.webview)
-    implementation(libs.compose.icons)
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.android)
-    implementation(project(":modules:festival-events"))
     testImplementation(libs.bundles.common.test)
+    testImplementation(libs.retrofit)
     androidTestImplementation(libs.bundles.common.android.test)
     debugImplementation(libs.debug.compose.manifest)
 
     ksp(libs.hilt.compiler)
     add("kspAndroidTest", libs.test.android.hilt.compiler)
-
-//    coreLibraryDesugaring(libs.desugar)
 
     detektPlugins(libs.detekt.compose.rules)
 

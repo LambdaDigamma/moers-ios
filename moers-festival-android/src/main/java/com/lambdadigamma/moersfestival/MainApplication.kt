@@ -5,6 +5,8 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.lambdadigamma.moersfestival.notifications.MessagingService
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
+import java.io.File
+import kotlin.concurrent.thread
 import timber.log.Timber.DebugTree
 
 @HiltAndroidApp
@@ -15,6 +17,12 @@ class MainApplication : Application() {
 
         if (BuildConfig.DEBUG) {
             Timber.plant(DebugTree())
+        }
+
+        thread(name = "legacy-cache-cleanup", isDaemon = true) {
+            if (LegacyApiCache.delete(File(applicationInfo.dataDir))) {
+                Timber.i("Deleted the HTTP cache of the v1 API clients.")
+            }
         }
 
         FirebaseMessaging.getInstance().token.

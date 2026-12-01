@@ -11,8 +11,12 @@ import com.lambdadigamma.events.presentation.detail.EventDetailUiState
 import com.lambdadigamma.events.presentation.download.DownloadEventsUiState
 import com.lambdadigamma.events.presentation.favorites.FavoriteEventsUiState
 import com.lambdadigamma.events.presentation.search.EventSearchUiState
-import com.lambdadigamma.events.presentation.timetable.EventsUiState
 import com.lambdadigamma.events.presentation.timetable.TimetableUiState
+import com.lambdadigamma.events.data.EventRepository
+import com.lambdadigamma.events.presentation.mapper.toTimetableData
+import com.lambdadigamma.events.presentation.timetable.GetTimetableUseCase
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import dagger.Provides
 import dagger.hilt.android.components.ViewModelComponent
 import javax.inject.Singleton
@@ -22,7 +26,11 @@ import javax.inject.Singleton
 internal object EventsViewModelModule {
 
     @Provides
-    fun provideInitialEventsUiState(): EventsUiState = EventsUiState(isLoading = true)
+    fun provideGetTimetableUseCase(repository: EventRepository) = GetTimetableUseCase {
+        repository.events()
+            .map { Result.success(it.toTimetableData()) }
+            .catch { emit(Result.failure(it)) }
+    }
 
     @Provides
     fun provideInitialTimetableUiState(): TimetableUiState = TimetableUiState(isLoading = true)

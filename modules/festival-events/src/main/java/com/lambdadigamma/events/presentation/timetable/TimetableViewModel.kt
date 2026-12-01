@@ -2,11 +2,11 @@ package com.lambdadigamma.events.presentation.timetable
 
 import androidx.lifecycle.SavedStateHandle
 import com.lambdadigamma.core.base.BaseViewModel
+import com.lambdadigamma.core.extensions.resultOf
 import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.events.data.local.preferences.TimetableFilterRepository
-import com.lambdadigamma.events.domain.usecase.GetTimetableUseCase
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
+import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.events.presentation.filter.EventFilter
 import com.lambdadigamma.events.presentation.filter.EventVenueFilterOption
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,7 +41,7 @@ class TimetableViewModel @Inject constructor(
 
         return when (intent) {
             is TimetableIntent.GetEvents -> getEvents()
-            is TimetableIntent.RefreshEvents -> refreshEvents()
+            is TimetableIntent.RefreshEvents -> refreshEvents(intent.force)
             is TimetableIntent.EventClicked -> eventClicked(intent.id)
             is TimetableIntent.SelectedSection -> selectedSection(intent.section)
             TimetableIntent.ShowFilters -> flow {
@@ -125,9 +125,9 @@ class TimetableViewModel @Inject constructor(
         }
     }
 
-    private fun refreshEvents(): Flow<TimetableUiState.PartialState> = flow {
+    private fun refreshEvents(force: Boolean): Flow<TimetableUiState.PartialState> = flow {
         emit(TimetableUiState.PartialState.Refreshing)
-        refreshEventsUseCase()
+        refreshEventsUseCase(force)
             .onSuccess {
                 emit(TimetableUiState.PartialState.RefreshFinished)
             }
@@ -144,7 +144,7 @@ class TimetableViewModel @Inject constructor(
             }
     }
 
-    private suspend fun getLastSuccessfulRefresh() = runCatching {
+    private suspend fun getLastSuccessfulRefresh() = resultOf {
         refreshMetadataStore.getLastSuccessfulRefresh(RefreshMetadataKey.TIMETABLE)
     }.getOrElse { throwable ->
         Timber.w(throwable, "Failed to read timetable refresh timestamp.")
@@ -152,7 +152,6 @@ class TimetableViewModel @Inject constructor(
     }
 
     private fun selectedSection(section: Int): Flow<TimetableUiState.PartialState> = flow {
-        println(section)
         emit(TimetableUiState.PartialState.Fetched(
             data = uiState.value.data.copy(
                 currentIndex = section

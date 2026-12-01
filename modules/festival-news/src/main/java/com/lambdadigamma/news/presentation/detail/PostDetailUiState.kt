@@ -2,22 +2,21 @@ package com.lambdadigamma.news.presentation.detail
 
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
-import com.lambdadigamma.events.presentation.EventDisplayable
-import com.lambdadigamma.news.presentation.PostDisplayable
+import com.lambdadigamma.news.domain.NewsArticle
 import kotlinx.parcelize.Parcelize
 
 @Immutable
 @Parcelize
 data class PostDetailUiState(
     val isLoading: Boolean = false,
-    val post: PostDisplayable? = null,
+    val article: NewsArticle? = null,
     val isError: Throwable? = null,
 ) : Parcelable {
 
     sealed class PartialState {
         data object Loading : PartialState()
 
-        data class Fetched(val post: PostDisplayable) : PartialState()
+        data class Fetched(val article: NewsArticle?) : PartialState()
 
         data class Error(val throwable: Throwable) : PartialState()
     }
