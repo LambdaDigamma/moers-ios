@@ -40,8 +40,6 @@ import com.lambdadigamma.events.presentation.EventDisplayable
 import com.lambdadigamma.events.presentation.composable.EventItem
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
 import com.lambdadigamma.events.presentation.venue.VenueDetailUiState
-import com.lambdadigamma.pages.data.remote.TextBlock
-import com.lambdadigamma.pages.presentation.PageBlockRenderer
 
 @Composable
 fun VenueDetailScreen(
@@ -134,24 +132,6 @@ fun VenueDetailContent(
                         useContainer = useSectionContainers,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
-                }
-
-                if (uiState.blocks.isNotEmpty()) {
-                    item(key = "venue-blocks-divider") {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    }
-
-                    item(key = "venue-blocks") {
-                        val firstBlock = uiState.blocks.firstOrNull()?.data
-                        if (firstBlock is TextBlock && firstBlock.isBlank()) {
-                            VenueDetailEmptyInformation()
-                        } else {
-                            PageBlockRenderer(
-                                blocks = uiState.blocks,
-                                modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
-                            )
-                        }
-                    }
                 }
 
                 item(key = "venue-events-divider") {
@@ -395,19 +375,6 @@ private fun EmptyEventsPanel(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         content()
-    }
-}
-
-@Composable
-private fun VenueDetailEmptyInformation() {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = stringResource(R.string.no_additional_information),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        )
     }
 }
 

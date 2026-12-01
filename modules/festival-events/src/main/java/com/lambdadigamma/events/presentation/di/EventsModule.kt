@@ -11,7 +11,6 @@ import com.lambdadigamma.events.presentation.detail.EventDetailUiState
 import com.lambdadigamma.events.presentation.download.DownloadEventsUiState
 import com.lambdadigamma.events.presentation.favorites.FavoriteEventsUiState
 import com.lambdadigamma.events.presentation.search.EventSearchUiState
-import com.lambdadigamma.events.presentation.timetable.EventsUiState
 import com.lambdadigamma.events.presentation.timetable.TimetableUiState
 import dagger.Provides
 import dagger.hilt.android.components.ViewModelComponent
@@ -20,9 +19,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(ViewModelComponent::class)
 internal object EventsViewModelModule {
-
-    @Provides
-    fun provideInitialEventsUiState(): EventsUiState = EventsUiState(isLoading = true)
 
     @Provides
     fun provideInitialTimetableUiState(): TimetableUiState = TimetableUiState(isLoading = true)

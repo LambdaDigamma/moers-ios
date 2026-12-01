@@ -1,0 +1,105 @@
+package com.lambdadigamma.events.data.local
+
+import androidx.room.ColumnInfo
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import androidx.room.Relation
+import com.lambdadigamma.pages.content.BodyBlock
+import com.lambdadigamma.pages.content.Picture
+import java.util.Date
+
+@Entity(tableName = "events")
+data class EventCached(
+    @PrimaryKey val id: Int,
+    val title: String,
+    val startDate: Date?,
+    val endDate: Date?,
+    val scheduleDisplay: String,
+    val isOpenEnd: Boolean,
+    val artists: List<String>,
+    val venueId: Long?,
+    val image: Picture?,
+    val url: String?,
+    val body: List<BodyBlock>,
+)
+
+/** A row of [EventCached] without its body, for lists. */
+data class EventSummaryCached(
+    val id: Int,
+    val title: String,
+    val startDate: Date?,
+    val endDate: Date?,
+    val scheduleDisplay: String,
+    val isOpenEnd: Boolean,
+    val artists: List<String>,
+    val venueId: Long?,
+    val image: Picture?,
+    val url: String?,
+)
+
+@Entity(tableName = "venues")
+data class VenueCached(
+    @PrimaryKey val id: Long,
+    val name: String,
+    val streetName: String?,
+    val streetNumber: String?,
+    val addressAddition: String?,
+    val postalCode: String?,
+    val postalTown: String?,
+    val latitude: Double,
+    val longitude: Double,
+    val image: Picture?,
+)
+
+/** The user's favourites, by event id. The ids are stable across API versions. */
+@Entity(
+    tableName = "liked_events",
+    indices = [Index(value = ["eventId"], unique = true)],
+)
+data class LikedEventCached(
+    @PrimaryKey(autoGenerate = true)
+    val id: Int? = null,
+    val eventId: Int,
+)
+
+@Entity(
+    tableName = "event_search_index",
+    foreignKeys = [
+        ForeignKey(
+            entity = EventCached::class,
+            parentColumns = ["id"],
+            childColumns = ["eventId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["normalizedName"]),
+        Index(value = ["normalizedArtists"]),
+        Index(value = ["normalizedPlaceName"]),
+    ],
+)
+data class EventSearchIndexCached(
+    @PrimaryKey val eventId: Int,
+    val normalizedName: String,
+    val normalizedArtists: String,
+    val normalizedPlaceName: String,
+)
+
+data class EventRowCached(
+    @Embedded val event: EventSummaryCached,
+    @Relation(parentColumn = "venueId", entityColumn = "id")
+    val venue: VenueCached?,
+    @ColumnInfo(name = "isLiked")
+    val isLiked: Boolean,
+)
+
+data class EventDetailRowCached(
+    @Embedded val event: EventCached,
+    @Relation(parentColumn = "venueId", entityColumn = "id")
+    val venue: VenueCached?,
+    @ColumnInfo(name = "isLiked")
+    val isLiked: Boolean,
+)

@@ -3,7 +3,7 @@ package com.lambdadigamma.map.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lambdadigamma.core.geo.LocationUpdatesUseCase
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
+import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.map.data.model.FestivalMapLayer
 import com.lambdadigamma.map.data.model.FestivalMapPlace
 import com.lambdadigamma.map.data.repository.FestivalMapRepository

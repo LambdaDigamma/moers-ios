@@ -3,7 +3,7 @@ package com.lambdadigamma.events.presentation.favorites
 import androidx.lifecycle.SavedStateHandle
 import com.lambdadigamma.core.base.BaseViewModel
 import com.lambdadigamma.events.data.local.preferences.FavoriteEventsFilterRepository
-import com.lambdadigamma.events.domain.usecase.GetFavoriteEventsUseCase
+import com.lambdadigamma.events.domain.GetFavoriteEventsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

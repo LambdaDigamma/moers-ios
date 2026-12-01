@@ -7,8 +7,8 @@ import com.lambdadigamma.core.refresh.FakeRefreshMetadataStore
 import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.events.data.local.preferences.TimetableFilterRepository
-import com.lambdadigamma.events.domain.usecase.GetTimetableUseCase
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
+import com.lambdadigamma.events.domain.GetTimetableUseCase
+import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.events.presentation.EventDisplayable
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
 import com.lambdadigamma.events.presentation.filter.EventFilter

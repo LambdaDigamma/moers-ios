@@ -2,7 +2,7 @@ package com.lambdadigamma.events.presentation.search
 
 import androidx.lifecycle.SavedStateHandle
 import com.lambdadigamma.core.base.BaseViewModel
-import com.lambdadigamma.events.domain.usecase.SearchEventsUseCase
+import com.lambdadigamma.events.domain.SearchEventsUseCase
 import com.lambdadigamma.events.presentation.mapper.toPresentationModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi

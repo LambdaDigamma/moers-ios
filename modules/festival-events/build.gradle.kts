@@ -52,6 +52,7 @@ android {
         }
         getByName("test") {
             java.srcDir(project(":modules:core").file("src/test/java"))
+            resources.srcDir(project(":modules:festival-api").file("src/test/resources"))
         }
     }
 
@@ -70,6 +71,7 @@ kotlin {
 dependencies {
 
     implementation(project(":modules:core"))
+    implementation(project(":modules:festival-api"))
     implementation(project(":modules:pages"))
     implementation(project(":modules:medialibrary"))
 

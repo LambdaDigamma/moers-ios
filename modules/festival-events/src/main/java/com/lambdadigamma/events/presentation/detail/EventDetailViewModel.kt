@@ -3,10 +3,13 @@ package com.lambdadigamma.events.presentation.detail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.lambdadigamma.core.base.BaseViewModel
-import com.lambdadigamma.events.domain.usecase.GetEventDetailUseCase
-import com.lambdadigamma.events.domain.usecase.ToggleFavoriteEventUseCase
-import com.lambdadigamma.events.presentation.mapper.toDetailPresentationModel
+import com.lambdadigamma.events.data.EventRepository
 import com.lambdadigamma.events.presentation.mapper.toPresentationModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -18,8 +21,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel(assistedFactory = EventDetailViewModel.Factory::class)
 class EventDetailViewModel @AssistedInject constructor(
-    private val getEventDetailUseCase: GetEventDetailUseCase,
-    private val toggleFavoriteEvent: ToggleFavoriteEventUseCase,
+    private val repository: EventRepository,
     savedStateHandle: SavedStateHandle,
     @param:Assisted private val eventId: Int,
     eventDetailInitialState: EventDetailUiState,
@@ -64,31 +66,38 @@ class EventDetailViewModel @AssistedInject constructor(
 
     // Actions
 
-    private fun getData(): Flow<EventDetailUiState.PartialState> = flow {
-        getEventDetailUseCase(eventId)
-            .onStart {
-                emit(EventDetailUiState.PartialState.Loading)
+    /**
+     * The stored event. When it is not stored (e.g. opened from a notification before the
+     * first refresh), the program is loaded once; without a connection that ends in an error.
+     */
+    private fun getData(): Flow<EventDetailUiState.PartialState> = merge(
+        repository.eventDetail(eventId)
+            .map { detail ->
+                if (detail != null) {
+                    EventDetailUiState.PartialState.Fetched(detail.toPresentationModel())
+                } else {
+                    EventDetailUiState.PartialState.Loading
+                }
             }
-            .collect { result ->
-                result
-                    .onSuccess { event ->
-                        val model = event?.toPresentationModel()
-                        if (model != null) {
-                            emit(EventDetailUiState.PartialState.Fetched(model))
-                        } else {
-                            emit(EventDetailUiState.PartialState.Loading)
-                        }
-                    }
-                    .onFailure {
-                        emit(EventDetailUiState.PartialState.Error(it))
-                    }
+            .onStart { emit(EventDetailUiState.PartialState.Loading) }
+            .catch { emit(EventDetailUiState.PartialState.Error(it)) },
+        flow {
+            if (repository.eventDetail(eventId).first() == null) {
+                try {
+                    repository.refresh()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (throwable: Exception) {
+                    emit(EventDetailUiState.PartialState.Error(throwable))
+                }
             }
-    }
+        },
+    )
 
     fun toggleFavorite() {
 
         viewModelScope.launch {
-            toggleFavoriteEvent(eventId)
+            repository.toggleFavorite(eventId)
         }
 
     }

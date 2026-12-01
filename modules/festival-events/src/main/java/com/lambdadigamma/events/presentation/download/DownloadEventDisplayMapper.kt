@@ -1,36 +1,31 @@
 package com.lambdadigamma.events.presentation.download
 
-import com.lambdadigamma.events.data.remote.model.Event
-import com.lambdadigamma.pages.data.remote.model.PageBlock
+import com.lambdadigamma.events.domain.EventDetail
+import com.lambdadigamma.pages.content.BodyBlock
 
-internal fun Event.toDownloadDisplayable(
+internal fun EventDetail.toDownloadDisplayable(
     mediaDownloadedEventIds: Set<Int> = emptySet(),
 ): EventDownloadDisplayable {
     val hasMediaAvailable = downloadMediaUrls().isNotEmpty()
 
     return EventDownloadDisplayable(
-        id = id,
-        name = name,
-        hasPageDownloaded = page != null,
+        id = event.id,
+        name = event.title,
+        hasPageDownloaded = body.isNotEmpty(),
         hasMediaAvailable = hasMediaAvailable,
-        hasMediaDownloaded = hasMediaAvailable && id in mediaDownloadedEventIds,
+        hasMediaDownloaded = hasMediaAvailable && event.id in mediaDownloadedEventIds,
     )
 }
 
-internal fun Event.downloadMediaUrls(): List<String> {
-    return buildList {
-        addAll(mediaCollections.allMedia().mapNotNull { media -> media.fullUrl })
-
-        page?.let { page ->
-            addAll(page.mediaCollections.allMedia().mapNotNull { media -> media.fullUrl })
-            addAll(page.blocks.flatMap(PageBlock::downloadMediaUrls))
+/** The pictures of an event and its body, for keeping them offline. */
+internal fun EventDetail.downloadMediaUrls(): List<String> = buildList {
+    event.image?.let { add(it.url) }
+    body.forEach { block ->
+        when (block) {
+            is BodyBlock.Image -> add(block.picture.url)
+            is BodyBlock.Gallery -> addAll(block.pictures.map { it.url })
+            is BodyBlock.Video -> block.video.posterUrl?.let(::add)
+            is BodyBlock.Text, is BodyBlock.Quote, is BodyBlock.Link -> Unit
         }
-    }.distinct()
-}
-
-private fun PageBlock.downloadMediaUrls(): List<String> {
-    return buildList {
-        addAll(mediaCollections?.allMedia().orEmpty().mapNotNull { media -> media.fullUrl })
-        addAll(children.flatMap(PageBlock::downloadMediaUrls))
     }
-}
+}.distinct()

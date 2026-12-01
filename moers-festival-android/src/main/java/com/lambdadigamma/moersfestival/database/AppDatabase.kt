@@ -7,23 +7,16 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.lambdadigamma.core.Converters
-import com.lambdadigamma.events.data.local.dao.EventConverter
-import com.lambdadigamma.events.data.local.dao.EventDao
-import com.lambdadigamma.events.data.local.dao.PlaceDao
-import com.lambdadigamma.events.data.local.model.EventCached
-import com.lambdadigamma.events.data.local.model.EventSearchIndexCached
-import com.lambdadigamma.events.data.local.model.FavoriteEventCached
-import com.lambdadigamma.events.data.local.model.LikedEventCached
-import com.lambdadigamma.events.data.local.model.PlaceCached
-import com.lambdadigamma.medialibrary.MediaDatabaseConverter
+import com.lambdadigamma.events.data.local.EventCached
+import com.lambdadigamma.events.data.local.EventDao
+import com.lambdadigamma.events.data.local.EventSearchIndexCached
+import com.lambdadigamma.events.data.local.LikedEventCached
+import com.lambdadigamma.events.data.local.VenueCached
 import com.lambdadigamma.news.data.local.NewsDao
 import com.lambdadigamma.news.data.local.NewsPostCached
 import com.lambdadigamma.news.data.local.NewsSectionCached
 import com.lambdadigamma.news.data.local.NewsSectionPostCached
 import com.lambdadigamma.pages.content.BodyConverters
-import com.lambdadigamma.pages.data.local.dao.PageDao
-import com.lambdadigamma.pages.data.local.model.PageBlockCached
-import com.lambdadigamma.pages.data.local.model.PageCached
 
 private const val DATABASE_VERSION = 10
 
@@ -89,7 +82,30 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
  */
 val MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("DROP TABLE IF EXISTS `posts`")
+        listOf("event_search_index", "events", "places", "pages", "page_blocks", "favorite_events", "posts")
+            .forEach { table -> db.execSQL("DROP TABLE IF EXISTS `$table`") }
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `events` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+                "`startDate` INTEGER, `endDate` INTEGER, `scheduleDisplay` TEXT NOT NULL, `isOpenEnd` INTEGER NOT NULL, " +
+                "`artists` TEXT NOT NULL, `venueId` INTEGER, `image` TEXT, `url` TEXT, `body` TEXT NOT NULL, " +
+                "PRIMARY KEY(`id`))"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `venues` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `streetName` TEXT, " +
+                "`streetNumber` TEXT, `addressAddition` TEXT, `postalCode` TEXT, `postalTown` TEXT, " +
+                "`latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `image` TEXT, PRIMARY KEY(`id`))"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `event_search_index` (`eventId` INTEGER NOT NULL, " +
+                "`normalizedName` TEXT NOT NULL, `normalizedArtists` TEXT NOT NULL, `normalizedPlaceName` TEXT NOT NULL, " +
+                "PRIMARY KEY(`eventId`), FOREIGN KEY(`eventId`) REFERENCES `events`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        listOf("normalizedName", "normalizedArtists", "normalizedPlaceName").forEach { column ->
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_event_search_index_$column` ON `event_search_index` (`$column`)"
+            )
+        }
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `news_posts` (`id` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
                 "`title` TEXT NOT NULL, `summary` TEXT, `publishedAt` INTEGER, `image` TEXT, `video` TEXT, " +
@@ -113,19 +129,14 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
 
 @TypeConverters(
     Converters::class,
-    MediaDatabaseConverter::class,
-    EventConverter::class,
     BodyConverters::class,
 )
 @Database(
     entities = [
         EventCached::class,
         EventSearchIndexCached::class,
-        FavoriteEventCached::class,
         LikedEventCached::class,
-        PageCached::class,
-        PageBlockCached::class,
-        PlaceCached::class,
+        VenueCached::class,
         NewsPostCached::class,
         NewsSectionCached::class,
         NewsSectionPostCached::class,
@@ -140,10 +151,6 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
-
-    abstract fun pageDao(): PageDao
-
-    abstract fun placeDao(): PlaceDao
 
     abstract fun newsDao(): NewsDao
 }

@@ -57,6 +57,14 @@ class Migration9To10Test {
     }
 
     @Test
+    fun `clears the search index of the dropped events`() {
+        MIGRATION_9_10.migrate(database)
+
+        val drop = statements.indexOf("DROP TABLE IF EXISTS `event_search_index`")
+        assertTrue(drop in 0 until statements.indexOf(version10.getValue("event_search_index").createSql))
+    }
+
+    @Test
     fun `keeps the favourites`() {
         MIGRATION_9_10.migrate(database)
 

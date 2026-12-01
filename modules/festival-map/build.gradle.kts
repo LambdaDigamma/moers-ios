@@ -69,6 +69,7 @@ kotlin {
 dependencies {
 
     implementation(project(":modules:core"))
+    implementation(project(":modules:festival-api"))
     implementation(project(":modules:pages"))
     implementation(project(":modules:medialibrary"))
 
