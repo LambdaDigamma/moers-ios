@@ -2,6 +2,7 @@ package com.lambdadigamma.festival.api.di
 
 import android.content.Context
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.lambdadigamma.festival.api.BuildConfig
 import com.lambdadigamma.festival.api.FestivalApi
 import com.lambdadigamma.festival.api.FestivalHeadersInterceptor
 import com.lambdadigamma.festival.api.FestivalJson
@@ -18,6 +19,7 @@ import dagger.hilt.components.SingletonComponent
 import okhttp3.Cache
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.create
 import java.io.File
@@ -44,6 +46,11 @@ object FestivalApiModule {
         val client = OkHttpClient.Builder()
             .cache(Cache(File(context.cacheDir, CACHE_DIRECTORY), CACHE_SIZE_BYTES))
             .addInterceptor(FestivalHeadersInterceptor())
+            .apply {
+                if (BuildConfig.DEBUG) {
+                    addNetworkInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
+                }
+            }
             .build()
         return FestivalApi(
             cached = client,

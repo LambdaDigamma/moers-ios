@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 /**
  * A venue and its events from the stored program. When the venue is not stored yet, the program
  * is loaded once from the server, as on the event detail; a venue still missing afterwards is
- * not found.
+ * not found. A failed load shows its error until the program is stored by any refresh.
  */
 @HiltViewModel(assistedFactory = VenueDetailViewModel.Factory::class)
 class VenueDetailViewModel @AssistedInject constructor(
@@ -32,17 +32,17 @@ class VenueDetailViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
-            if (eventRepository.venue(placeId).first() == null) {
-                resultOf { eventRepository.refresh(force = true) }.onFailure { throwable ->
-                    _uiState.update { VenueDetailUiState(isLoading = false, isError = throwable) }
-                    return@launch
-                }
+            val refreshError = if (eventRepository.venue(placeId).first() == null) {
+                resultOf { eventRepository.refresh(force = true) }.exceptionOrNull()
+            } else {
+                null
             }
             combine(eventRepository.venue(placeId), eventRepository.eventsAtVenue(placeId)) { venue, events ->
                 VenueDetailUiState(
                     isLoading = false,
                     place = venue?.toPresentationModel(),
                     events = events.map { it.toPresentationModel() },
+                    isError = refreshError.takeIf { venue == null },
                 )
             }
                 .catch { throwable -> emit(VenueDetailUiState(isLoading = false, isError = throwable)) }

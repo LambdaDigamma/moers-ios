@@ -69,10 +69,24 @@ class RevalidationTest {
         assertEquals(true, revalidation.any { it.equals("Cache-Control: max-age=0", ignoreCase = true) }, "$revalidation")
         assertEquals(true, revalidation.any { it.equals("If-None-Match: \"v1\"", ignoreCase = true) }, "$revalidation")
         assertNull(requests[0].firstOrNull { it.startsWith("Cache-Control", ignoreCase = true) })
+        assertEquals(true, requests[1].any { it.startsWith("User-Agent: okhttp/5.", ignoreCase = true) }, "runs on the OkHttp the app ships")
+    }
+
+    @Test
+    fun `no-cache would skip the cache instead of revalidating, which is why max-age=0 is sent`() {
+        val cached = OkHttpClient.Builder().cache(Cache(cacheDirectory, 1024L * 1024L)).build()
+        val noCache = cached.newBuilder()
+            .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("Cache-Control", "no-cache").build()) }
+            .build()
+
+        get(cached)
+        get(noCache)
+
+        assertEquals(false, requests[1].any { it.startsWith("If-None-Match", ignoreCase = true) })
     }
 
     private fun get(client: OkHttpClient): String =
         client.newCall(Request.Builder().url("http://127.0.0.1:${server.localPort}/api/v2/festival/events").build())
             .execute()
-            .use { requireNotNull(it.body).string() }
+            .use { it.body.string() }
 }

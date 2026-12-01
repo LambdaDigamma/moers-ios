@@ -107,6 +107,7 @@ dependencies {
     api(libs.retrofit)
     api(libs.kotlin.serialization)
     implementation(libs.kotlin.serialization.converter)
+    implementation(libs.okhttp.logging.interceptor)
     implementation(libs.hilt)
     implementation(libs.kotlin.coroutines)
 

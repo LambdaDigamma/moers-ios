@@ -27,6 +27,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lambdadigamma.core.refresh.RefreshFailureMessageFormatter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
@@ -104,6 +106,25 @@ fun VenueDetailContent(
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator()
+                    }
+                }
+            }
+
+            uiState.place == null && uiState.isError != null -> {
+                item(key = "venue-error") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 180.dp)
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = RefreshFailureMessageFormatter.format(
+                                context = LocalContext.current,
+                                throwable = uiState.isError,
+                            ),
+                        )
                     }
                 }
             }

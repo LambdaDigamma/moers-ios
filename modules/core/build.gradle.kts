@@ -56,8 +56,8 @@ kotlin {
             implementation(libs.retrofit)
             implementation(libs.converter.simplexml)
             implementation(libs.converter.gson)
-            // Unused in code, but it puts OkHttp 5 on the classpath (Retrofit 3 alone brings 4.12),
-            // which the city and festival modules are built against.
+            // Unused in core's code, but it puts OkHttp 5 on the city app's classpath (Retrofit 3
+            // alone brings 4.12); removing it would change the OkHttp the city app ships.
             implementation(libs.okhttp.logging.interceptor)
 
             // Datastore
