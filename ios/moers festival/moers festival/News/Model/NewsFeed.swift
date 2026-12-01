@@ -25,7 +25,6 @@ nonisolated struct NewsFeed: Codable, Equatable, Sendable {
 
 nonisolated struct NewsSection: Codable, Equatable, Identifiable, Sendable {
 
-    /// How a section is laid out.
     enum Layout: String, Codable, Sendable {
         /// Large cards that page horizontally.
         case hero
@@ -48,7 +47,6 @@ nonisolated struct NewsSection: Codable, Equatable, Identifiable, Sendable {
 
 nonisolated struct NewsItem: Codable, Equatable, Identifiable, Sendable {
 
-    /// What an item is.
     enum Kind: String, Codable, Sendable {
         case article
         case video
