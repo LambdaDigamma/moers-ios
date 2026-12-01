@@ -59,7 +59,7 @@ nonisolated struct ContentVideo: Codable, Equatable, Sendable {
 
 }
 
-nonisolated struct ContentLink: Codable, Equatable, Sendable {
+nonisolated struct ContentLink: Codable, Hashable, Sendable {
 
     var title: String
     var url: URL

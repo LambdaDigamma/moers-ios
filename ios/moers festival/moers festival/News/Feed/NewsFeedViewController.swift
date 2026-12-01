@@ -19,9 +19,26 @@ extension NewsTileCell: NewsThumbnailCell {}
 /// The news tab: sections of stories, clips and pictures in one collection view.
 final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
 
+    /// A section as the collection view knows it: everything its layout and header show. The
+    /// layout reads only this, so it can still describe the sections an update is replacing; and
+    /// a section that changes how it looks is a new section with new cells.
+    nonisolated struct Section: Hashable, Sendable {
+        let id: NewsSection.ID
+        let layout: NewsSection.Layout
+        let title: String?
+        let link: ContentLink?
+
+        init(_ section: NewsSection) {
+            id = section.id
+            layout = section.layout
+            title = section.title
+            link = section.link
+        }
+    }
+
     /// An item at its place in a section. The same item can be shown in two sections.
     nonisolated struct Row: Hashable, Sendable {
-        let section: NewsSection.ID
+        let section: Section
         let item: NewsItem.ID
     }
 
@@ -29,7 +46,6 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
     private let cache: NewsFeedCache
     private let onSelect: (NewsItem) -> Void
 
-    private var sections: [NewsSection.ID: NewsSection] = [:]
     private var items: [Row: NewsItem] = [:]
     private var isLoading = false
     private var loadError: (any Error)?
@@ -169,43 +185,36 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
     // MARK: - Data source
 
     private func show(_ feed: NewsFeed, animated: Bool) {
-        var snapshot = NSDiffableDataSourceSnapshot<NewsSection.ID, Row>()
-        var sections: [NewsSection.ID: NewsSection] = [:]
+        var snapshot = NSDiffableDataSourceSnapshot<Section, Row>()
         var items: [Row: NewsItem] = [:]
+        var shownSections: Set<NewsSection.ID> = []
 
-        for section in feed.sections where sections[section.id] == nil && !section.items.isEmpty {
-            sections[section.id] = section
+        for section in feed.sections where !section.items.isEmpty && shownSections.insert(section.id).inserted {
+            let identifier = Section(section)
             // An item listed twice in a section is shown once.
             let rows = section.items.compactMap { item in
-                let row = Row(section: section.id, item: item.id)
+                let row = Row(section: identifier, item: item.id)
                 return items.updateValue(item, forKey: row) == nil ? row : nil
             }
-            snapshot.appendSections([section.id])
-            snapshot.appendItems(rows, toSection: section.id)
+            snapshot.appendSections([identifier])
+            snapshot.appendItems(rows, toSection: identifier)
         }
 
-        // A section that changed its layout or header gets new cells; changed items keep theirs.
-        let restyled = snapshot.sectionIdentifiers.filter { id in
-            guard let old = self.sections[id], let new = sections[id] else { return false }
-            return old.layout != new.layout || old.title != new.title || old.link != new.link
-        }
-        snapshot.reloadSections(restyled)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { row in
-            guard !restyled.contains(row.section), let old = self.items[row] else { return false }
+            guard let old = self.items[row] else { return false }
             return old != items[row]
         })
 
-        self.sections = sections
         self.items = items
         focusCandidate = nil
         dataSource.apply(snapshot, animatingDifferences: animated)
         setNeedsUpdateContentUnavailableConfiguration()
     }
 
-    private func makeDataSource() -> UICollectionViewDiffableDataSource<NewsSection.ID, Row> {
+    private func makeDataSource() -> UICollectionViewDiffableDataSource<Section, Row> {
         let card = UICollectionView.CellRegistration<NewsCardCell, Row> { [weak self] cell, _, row in
-            guard let self, let item = items[row] else { return }
-            cell.configure(with: item, style: sections[row.section]?.layout == .videos ? .clip : .story)
+            guard let item = self?.items[row] else { return }
+            cell.configure(with: item, style: row.section.layout == .videos ? .clip : .story)
         }
         let listRow = UICollectionView.CellRegistration<NewsRowCell, Row> { [weak self] cell, _, row in
             guard let item = self?.items[row] else { return }
@@ -218,21 +227,21 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
         let header = UICollectionView.SupplementaryRegistration<NewsSectionHeaderView>(
             elementKind: UICollectionView.elementKindSectionHeader
         ) { [weak self] view, _, indexPath in
-            guard let self, let id = dataSource.sectionIdentifier(for: indexPath.section), let section = sections[id] else { return }
+            guard let self, let section = dataSource.sectionIdentifier(for: indexPath.section) else { return }
             view.configure(title: section.title, link: section.link) { [weak self] url in
                 self?.openNewsLink(url)
             }
         }
 
-        let dataSource = UICollectionViewDiffableDataSource<NewsSection.ID, Row>(
+        let dataSource = UICollectionViewDiffableDataSource<Section, Row>(
             collectionView: collectionView
-        ) { [weak self] collectionView, indexPath, row in
-            switch self?.sections[row.section]?.layout {
+        ) { collectionView, indexPath, row in
+            switch row.section.layout {
             case .hero, .videos:
                 collectionView.dequeueConfiguredReusableCell(using: card, for: indexPath, item: row)
             case .grid:
                 collectionView.dequeueConfiguredReusableCell(using: tile, for: indexPath, item: row)
-            case .list, nil:
+            case .list:
                 collectionView.dequeueConfiguredReusableCell(using: listRow, for: indexPath, item: row)
             }
         }
@@ -249,11 +258,11 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
         configuration.interSectionSpacing = NewsFeedLayout.sectionSpacing
 
         return UICollectionViewCompositionalLayout(sectionProvider: { [weak self] index, environment in
-            guard let self, let id = dataSource.sectionIdentifier(for: index), let section = sections[id] else { return nil }
+            guard let self, let section = dataSource.sectionIdentifier(for: index) else { return nil }
 
             let layoutSection = NewsFeedLayout.section(
                 for: section.layout,
-                itemCount: section.items.count,
+                itemCount: dataSource.snapshot().numberOfItems(inSection: section),
                 hasHeader: section.title != nil,
                 environment: environment
             )
