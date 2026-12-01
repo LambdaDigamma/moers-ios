@@ -1,0 +1,15 @@
+{
+  "data": {
+    "id": 1,
+    "name": "moersify",
+    "street_name": null,
+    "street_number": null,
+    "address_addition": null,
+    "postal_code": null,
+    "postal_town": "Moers",
+    "coordinate": {
+      "latitude": 0,
+      "longitude": 0
+    }
+  }
+}
