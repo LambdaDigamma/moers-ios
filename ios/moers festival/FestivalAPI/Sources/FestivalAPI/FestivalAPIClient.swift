@@ -3,18 +3,45 @@ import HTTPTypes
 import OpenAPIRuntime
 import OpenAPIURLSession
 
-extension Client {
+/// The clients of the festival API at a server URL (e.g. `https://moers.app/api`).
+///
+/// Every request is pinned to `festivalAPIVersion` and asks for the user's languages. Both
+/// clients share the URL cache, so `ETag`s are reused.
+public struct FestivalAPI: Sendable {
 
-    /// A client for the festival API at `serverURL` (e.g. `https://moers.app/api`).
-    ///
-    /// Every request is pinned to `festivalAPIVersion` and asks for the user's languages.
-    /// `URLSession` handles caching and `ETag` revalidation.
-    public static func festival(serverURL: URL, session: URLSession = .shared, preferredLanguages: [String] = Locale.preferredLanguages) -> Client {
-        Client(
-            serverURL: serverURL,
-            transport: URLSessionTransport(configuration: .init(session: session)),
-            middlewares: [FestivalHeadersMiddleware(version: festivalAPIVersion, preferredLanguages: preferredLanguages)]
-        )
+    /// Answers from the cache while a response is fresh (`Cache-Control: max-age`).
+    public let client: Client
+
+    /// Asks the server whether cached responses are still current, e.g. for pull to refresh.
+    public let revalidatingClient: Client
+
+    public init(serverURL: URL, cache: URLCache = .shared, preferredLanguages: [String] = Locale.preferredLanguages) {
+        let middleware = FestivalHeadersMiddleware(version: festivalAPIVersion, preferredLanguages: preferredLanguages)
+
+        func makeClient(_ policy: URLRequest.CachePolicy) -> Client {
+            let configuration = URLSessionConfiguration.default
+            configuration.urlCache = cache
+            configuration.requestCachePolicy = policy
+            return Client(
+                serverURL: serverURL,
+                transport: URLSessionTransport(configuration: .init(session: URLSession(configuration: configuration))),
+                middlewares: [middleware]
+            )
+        }
+
+        client = makeClient(.useProtocolCachePolicy)
+        revalidatingClient = makeClient(.reloadRevalidatingCacheData)
+    }
+
+    /// Clients with other transports, e.g. for tests.
+    public init(client: Client, revalidatingClient: Client) {
+        self.client = client
+        self.revalidatingClient = revalidatingClient
+    }
+
+    /// The client for a load: revalidating, or the cache while fresh.
+    public func client(revalidating: Bool) -> Client {
+        revalidating ? revalidatingClient : client
     }
 
 }

@@ -8,8 +8,6 @@
 
 import UIKit
 import Events
-import Pages
-import Events
 import AppScaffold
 import Combine
 import SwiftUI
@@ -17,8 +15,6 @@ import FactoryKit
 
 public class EventCoordinator: SharedCoordinator {
     
-    @LazyInjected(\.pageService) var pageService
-    @LazyInjected(\.legacyEventService) var eventService
     
     private var events: [Events.Event] = []
     
@@ -88,39 +84,6 @@ public class EventCoordinator: SharedCoordinator {
 
     func showOverview(animated: Bool = false) {
         adaptiveSplitViewController.showEmptyDetail(animated: animated)
-    }
-    
-    func showEventDetailViewController(with event: Events.Event) {
-        
-//        let detailController = ModernEventDetailViewController(
-//            eventID: event.id,
-//            eventService: eventService
-//        )
-//
-//        detailController.coordinator = self
-//
-//        self.navigationController.pushViewController(detailController, animated: true)
-        
-    }
-    
-    func showNextEvents() {
-        
-//        self.navigationController.popToRootViewController(animated: true)
-//        self.eventViewController.showNext()
-        
-    }
-    
-    func showFavouriteEvents() {
-        
-//        self.navigationController.popToRootViewController(animated: true)
-//        self.eventViewController.showFavourites()
-        
-    }
-    
-    // MARK: - Detail Controllers -
-    
-    private func showPage(for pageID: Page.ID) {
-        
     }
     
     private func makeMenuItem() -> MenuItem {

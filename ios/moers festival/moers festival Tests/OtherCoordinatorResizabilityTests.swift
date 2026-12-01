@@ -21,7 +21,7 @@ final class OtherCoordinatorResizabilityTests: XCTestCase {
         coordinator.showDebugFCMToken()
         XCTAssertTrue(coordinator.selectedDetailViewController is DebugFCMTokenViewController)
         coordinator.showDownload()
-        XCTAssertTrue(coordinator.selectedDetailViewController is UIHostingController<DownloadEventsScreen>)
+        XCTAssertTrue(coordinator.selectedDetailViewController is UIHostingController<ProgramDownloadScreen>)
         XCTAssertEqual(coordinator.navigationController.viewControllers.count, 1)
         XCTAssertFalse(coordinator.rootViewController.isViewLoaded)
     }
@@ -298,11 +298,7 @@ final class OtherCoordinatorResizabilityTests: XCTestCase {
     }
 
     private func makeTabs() -> TabBarController {
-        TabBarController(
-            eventService: Container.shared.legacyEventService(),
-            entryManager: Container.shared.entryManager(),
-            trackerManager: TrackerManager(storageManager: StorageManager())
-        )
+        TabBarController()
     }
 
     private func show(_ split: UIViewController, sizeClass: UIUserInterfaceSizeClass) -> UIWindow {

@@ -4,18 +4,16 @@
 //
 
 import Foundation
-import Core
 import FactoryKit
-import ModernNetworking
 
 /// Loads the content of the news tab.
 protocol NewsService {
 
-    /// The sectioned feed.
-    func feed(cacheMode: CacheMode) async throws -> NewsFeed
+    /// The sectioned feed. `revalidating` asks the server whether a cached copy is current.
+    func feed(revalidating: Bool) async throws -> NewsFeed
 
     /// One item with its body.
-    func article(id: NewsItem.ID, cacheMode: CacheMode) async throws -> NewsArticle
+    func article(id: NewsItem.ID) async throws -> NewsArticle
 
 }
 
@@ -27,7 +25,7 @@ extension Container {
             #if DEBUG
             if SampleNewsService.isRequested { return SampleNewsService() }
             #endif
-            return RemoteNewsService(client: Container.shared.httpClient())
+            return APINewsService(api: Container.shared.festivalAPI())
         }
         .cached
     }
@@ -44,15 +42,21 @@ nonisolated struct NewsFeedCache: Sendable {
 
     var fileURL: URL = URL.cachesDirectory.appending(path: "news-feed.json")
 
+    /// Nil when nothing was saved yet or the file is from an incompatible app version.
     @concurrent
     func load() async -> NewsFeed? {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? NewsFeed.decoder.decode(NewsFeed.self, from: data)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(NewsFeed.self, from: data)
     }
 
+    /// A feed that cannot be written is simply not available offline next time.
     @concurrent
     func save(_ feed: NewsFeed) async {
-        try? NewsFeed.encoder.encode(feed).write(to: fileURL, options: .atomic)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        try? encoder.encode(feed).write(to: fileURL, options: .atomic)
     }
 
 }

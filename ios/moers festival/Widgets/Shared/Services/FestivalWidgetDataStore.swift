@@ -6,22 +6,24 @@
 //  Copyright © 2026 Lennart Fischer. All rights reserved.
 //
 
-
+import FestivalAPI
 import Foundation
-import SwiftUI
-import WidgetKit
 
+/// Events and venues for the widgets, from the festival API. The last loaded copy stays in the
+/// app group and is used while there is no connection.
 enum FestivalWidgetDataStore {
 
-    static func loadEvents() async throws -> [FestivalWidgetEvent] {
-        let url = WidgetConstants.baseAPIURL.appendingPathComponent("events")
+    private static let api = FestivalAPI(serverURL: WidgetConstants.apiURL)
 
+    static func loadEvents() async throws -> [FestivalWidgetEvent] {
         do {
-            let events: [FestivalWidgetEvent] = try await fetchCollection(
-                from: url,
-                cacheFilename: WidgetConstants.eventsCacheFilename
-            )
-            return events
+            async let loadedEvents = api.client.festival_v2_events_index().ok.body.json.data
+            async let loadedVenues = loadVenues()
+            let (events, venues) = try await (loadedEvents, loadedVenues)
+            let venuesByID = Dictionary(venues.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+            let mapped = events.map { FestivalWidgetEvent($0, venue: $0.venueId.flatMap { venuesByID[$0] }) }
+            try storeCache(mapped, named: WidgetConstants.eventsCacheFilename)
+            return mapped
         } catch {
             if let cached: [FestivalWidgetEvent] = try loadCache(named: WidgetConstants.eventsCacheFilename) {
                 return cached
@@ -31,17 +33,15 @@ enum FestivalWidgetDataStore {
     }
 
     static func loadVenues() async throws -> [FestivalWidgetVenue] {
-        let url = WidgetConstants.baseAPIURL.appendingPathComponent("locations")
-
         do {
-            let venues: [FestivalWidgetVenue] = try await fetchCollection(
-                from: url,
-                cacheFilename: WidgetConstants.venuesCacheFilename
-            )
-            return venues.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            let venues = try await api.client.festival_v2_venues_index().ok.body.json.data
+                .map(FestivalWidgetVenue.init)
+                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            try storeCache(venues, named: WidgetConstants.venuesCacheFilename)
+            return venues
         } catch {
             if let cached: [FestivalWidgetVenue] = try loadCache(named: WidgetConstants.venuesCacheFilename) {
-                return cached.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                return cached
             }
             throw error
         }
@@ -53,88 +53,57 @@ enum FestivalWidgetDataStore {
         return Set(ids)
     }
 
-    private static func fetchCollection<T: Decodable>(
-        from url: URL,
-        cacheFilename: String
-    ) async throws -> [T] {
-        let (data, response) = try await URLSession.shared.data(from: url)
-
-        if let httpResponse = response as? HTTPURLResponse, !(200...299).contains(httpResponse.statusCode) {
-            throw URLError(.badServerResponse)
-        }
-
-        let decoder = festivalWidgetDecoder()
-        let decoded = try decoder.decode(FestivalWidgetCollectionResponse<T>.self, from: data)
-        try storeCache(data, named: cacheFilename)
-        return decoded.data
+    private static func storeCache<T: Encodable>(_ value: T, named filename: String) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        try encoder.encode(value).write(to: try cacheFileURL(named: filename), options: [.atomic])
     }
 
-    private static func storeCache(_ data: Data, named filename: String) throws {
+    /// Nil when nothing was cached yet or the file is from an incompatible app version.
+    private static func loadCache<T: Decodable>(named filename: String) throws -> T? {
         let cacheURL = try cacheFileURL(named: filename)
-        try data.write(to: cacheURL, options: [.atomic])
-    }
-
-    private static func loadCache<T: Decodable>(named filename: String) throws -> [T]? {
-        let cacheURL = try cacheFileURL(named: filename)
-
-        guard FileManager.default.fileExists(atPath: cacheURL.path) else {
-            return nil
-        }
-
-        let data = try Data(contentsOf: cacheURL)
-        let decoder = festivalWidgetDecoder()
-        return try decoder.decode(FestivalWidgetCollectionResponse<T>.self, from: data).data
+        guard let data = try? Data(contentsOf: cacheURL) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(T.self, from: data)
     }
 
     private static func cacheFileURL(named filename: String) throws -> URL {
         if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: WidgetConstants.appGroupID) {
             return containerURL.appendingPathComponent(filename, isDirectory: false)
         }
-
         return FileManager.default.temporaryDirectory.appendingPathComponent(filename, isDirectory: false)
     }
 
-    private static func festivalWidgetDecoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let container = try decoder.singleValueContainer()
-            let stringValue = try container.decode(String.self)
+}
 
-            let formatters: [DateFormatter] = [
-                {
-                    let formatter = DateFormatter()
-                    formatter.locale = Locale(identifier: "en_US_POSIX")
-                    formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                    formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"
-                    return formatter
-                }(),
-                {
-                    let formatter = DateFormatter()
-                    formatter.locale = Locale(identifier: "en_US_POSIX")
-                    formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                    formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
-                    return formatter
-                }()
-            ]
+// MARK: - Mapping
 
-            for formatter in formatters {
-                if let date = formatter.date(from: stringValue) {
-                    return date
-                }
-            }
+extension FestivalWidgetEvent {
 
-            let isoFormatter = ISO8601DateFormatter()
-            isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = isoFormatter.date(from: stringValue) {
-                return date
-            }
-
-            throw DecodingError.dataCorruptedError(
-                in: container,
-                debugDescription: "Unsupported date format: \(stringValue)"
-            )
+    init(_ event: Components.Schemas.Event, venue: FestivalWidgetVenue?) {
+        let scheduleDisplay: FestivalWidgetScheduleDisplayMode = switch event.scheduleDisplay {
+            case .dateTime: .dateTime
+            case .date: .date
+            case .hidden: .hidden
         }
-        return decoder
+        self.init(
+            id: event.id,
+            name: event.title,
+            startDate: event.startDate,
+            endDate: event.endDate,
+            placeID: event.venueId,
+            place: venue,
+            extras: FestivalWidgetEventExtras(openEnd: event.openEnd, scheduleDisplay: scheduleDisplay)
+        )
+    }
+
+}
+
+extension FestivalWidgetVenue {
+
+    init(_ venue: Components.Schemas.Venue) {
+        self.init(id: venue.id, name: venue.name, streetName: venue.streetName, streetNumber: venue.streetNumber)
     }
 
 }

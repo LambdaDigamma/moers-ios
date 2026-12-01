@@ -40,7 +40,7 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
             
             return PlaceRepository(
                 store: PlaceStore(writer: database.dbWriter, reader: database.reader),
-                service: DefaultPlaceService(client: Container.shared.httpClient())
+                service: Container.shared.programService()
             )
         }
         
@@ -55,21 +55,14 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
 //            .stub(withID: 3).setting(\.startDate, to: Date().addingTimeInterval(60 * 60 * 24 * 2)),
 //        ]))
         
-        Container.shared.legacyEventService.register {
-            let cache = ApplicationController.eventCache()
-            let client = Container.shared.httpClient()
-            return DefaultLegacyEventService(client: client, cache) as LegacyEventService
-        }
-        
         Container.shared.eventRepository.scope(.cached).register {
             let database = Container.shared.appDatabase.resolve()
-            let client = Container.shared.httpClient()
-            
+
             return EventRepository(
                 store: EventStore(writer: database.dbWriter, reader: database.reader),
-                service: DefaultEventService(client: client),
+                service: Container.shared.programService(),
                 placeStore: Container.shared.placeRepository().store,
-                pageStore: Container.shared.pageRepository().store
+                pageStore: nil
             )
         }
         

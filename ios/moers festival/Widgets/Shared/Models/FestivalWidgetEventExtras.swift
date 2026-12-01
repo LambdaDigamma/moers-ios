@@ -14,11 +14,9 @@ import WidgetKit
 struct FestivalWidgetEventExtras: Codable, Hashable, Sendable {
     let openEnd: Bool?
     let scheduleDisplay: FestivalWidgetScheduleDisplayMode?
-    let isPreview: Bool?
 
     enum CodingKeys: String, CodingKey {
         case openEnd = "open_end"
         case scheduleDisplay = "schedule_display"
-        case isPreview = "is_preview"
     }
 }

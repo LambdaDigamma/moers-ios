@@ -36,11 +36,7 @@ struct FestivalWidgetEvent: Codable, Hashable, Identifiable, Sendable {
     }
 
     var showsTimeComponent: Bool {
-        if let scheduleDisplay = extras?.scheduleDisplay {
-            return scheduleDisplay.showsTimeComponent
-        }
-
-        return extras?.isPreview != true
+        extras?.scheduleDisplay?.showsTimeComponent ?? true
     }
 
     var hasValidStartDate: Bool {

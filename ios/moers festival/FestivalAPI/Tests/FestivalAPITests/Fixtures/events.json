@@ -17,7 +17,8 @@
         "url": "https://media.laravel.dev.test/media/efc85e58c4b5a71c3dada2a24ff5f18f/moersify25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/zhao-cong-zhu-wenbo-sun-yizhou-cn",
       "body": [
@@ -53,7 +54,8 @@
         "url": "https://media.laravel.dev.test/media/843d2b128e2bc2bd04961948e025993f/wo_die_wilden_kinder_wohnen_25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/wo-die-wilden-kinder-wohnen",
       "body": [
@@ -174,7 +176,8 @@
         "url": "https://media.laravel.dev.test/media/7c08dd95cc1b4403f14dd6e7c82db86d/ying_yang_hexa_cosmos_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/ying-yang-hexa-cosmos-cn-de",
       "body": [
@@ -234,7 +237,8 @@
         "url": "https://media.laravel.dev.test/media/0fc41bd2bb3d49e77f4e1dea67497e1f/multiple_voices_c_theresa_pewal.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/multiple-voices-ch-at",
       "body": [
@@ -294,7 +298,8 @@
         "url": "https://media.laravel.dev.test/media/758962f1489de4c57f19676e93a04ed4/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-1",
       "body": [
@@ -340,7 +345,8 @@
         "url": "https://media.laravel.dev.test/media/9c5b1f042bc89e240638405fa2f3ab5d/spinifex_maxximus_c_yuan_liu_leon_maria_plecity.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/spinifex-maxximus-be-de-nl-gr-us-pt",
       "body": [
@@ -413,7 +419,8 @@
         "url": "https://media.laravel.dev.test/media/43a2d278290efcfd5c3958249f0953ab/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-2",
       "body": [
@@ -451,7 +458,8 @@
         "url": "https://media.laravel.dev.test/media/8169c6ef7dc7f718dd3b739c783b87b3/hcmf_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/foreshores-rising-uk",
       "body": [
@@ -605,7 +613,8 @@
         "url": "https://media.laravel.dev.test/media/985d6ff2f5cb2ffb3c8d08903dddcb40/sessions25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/moers-session-1",
       "body": [
@@ -644,7 +653,8 @@
         "url": "https://media.laravel.dev.test/media/de650e408e0e9ca1a8688ad41c534dad/hcmf_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/right-here-charlotte-keeffe-ashley-john-long-uk",
       "body": [
@@ -735,7 +745,8 @@
         "url": "https://media.laravel.dev.test/media/84cdaaab51c0f8a610788a8807425327/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-3",
       "body": [
@@ -776,7 +787,8 @@
         "url": "https://media.laravel.dev.test/media/e0b17a33a260e0ed5cbedab6be5d3e60/moerser_jazzquartett_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/moerser-jazz-quartett-feat-maya-kehren-de",
       "body": [
@@ -814,7 +826,8 @@
         "url": "https://media.laravel.dev.test/media/83d55a04b5d21be0a9bd4ffeb7cf5303/discussions25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/discussions-1-moers-festival-x-hcmf-der-stille-entkommen",
       "body": [
@@ -883,7 +896,8 @@
         "url": "https://media.laravel.dev.test/media/76e575a0cdc02a71bda524f8f6054d27/hcmf_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/cath-roberts-kate-carr-iris-colomb-uk",
       "body": [
@@ -968,7 +982,8 @@
         "url": "https://media.laravel.dev.test/media/1cd10fb07329d44036f23250222a46d2/mamer_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/mamer-cn",
       "body": [
@@ -1096,7 +1111,8 @@
         "url": "https://media.laravel.dev.test/media/e9b0e8458721eebb047b690aa9573e12/wo_die_wilden_kinder_wohnen_25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/wo-die-wilden-kinder-wohnen",
       "body": [
@@ -1264,7 +1280,8 @@
         "url": "https://media.laravel.dev.test/media/f63bab9477441e7a2d67d1d908ce68ad/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-4",
       "body": [
@@ -1300,7 +1317,8 @@
         "url": "https://media.laravel.dev.test/media/2eb779837e5c3243520dc51ca908f82b/club_jazz_byobu.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/club-jazz-byobu",
       "body": [
@@ -1482,7 +1500,8 @@
         "url": "https://media.laravel.dev.test/media/1b6ce299a8b95bd5bb62040cfbe8fc32/sessions25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/moers-session-2",
       "body": [
@@ -1518,7 +1537,8 @@
         "url": "https://media.laravel.dev.test/media/599cf5f66f4f4b24b5c656ac844d4789/soft_rotation_c_pedro_ram_rez.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/khm-at-moers",
       "body": [
@@ -1693,7 +1713,8 @@
         "url": "https://media.laravel.dev.test/media/c750a20620eb0550198c8f9804290985/sei_still_c_kurt_rade_laura_westerhoff_goni_riskin.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/sei-still-de-isr-ca",
       "body": [
@@ -1772,7 +1793,8 @@
         "url": "https://media.laravel.dev.test/media/ac4e92d72fc8d5b35b34ed9579065f3f/sourcrowd_c_artist.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/sourcrowd-de",
       "body": [
@@ -1820,7 +1842,8 @@
         "url": "https://media.laravel.dev.test/media/43ce7fb385cdb986d772fa2523d65451/bbb_bbb_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/bbb-bbb-li-daiguo-lao-dan-cn",
       "body": [
@@ -1912,7 +1935,8 @@
         "url": "https://media.laravel.dev.test/media/d0367a3302bdce5a6c189a084cf584d7/moersify25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/sun-yizhou-tom-soloveitzik-cn-isr",
       "body": [
@@ -1962,7 +1986,8 @@
         "url": "https://media.laravel.dev.test/media/a4d9d5ee5b3d6784482bc32c526b3723/willi_kellers_the_circle_c_cristina_marx_photomusix.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/willi-kellers-the-circle-de-jp",
       "body": [
@@ -2003,7 +2028,8 @@
         "url": "https://media.laravel.dev.test/media/87787b8c52ffc984ac1518f38571134d/ungprbt_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/ungprbt-de",
       "body": [
@@ -2058,7 +2084,8 @@
         "url": "https://media.laravel.dev.test/media/9b05d3c890155bab2e628da158759e03/discussions25_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/discussions-2-kunst-kritik-oder-antisemitismus",
       "body": [
@@ -2196,7 +2223,8 @@
         "url": "https://media.laravel.dev.test/media/fcd88140494dbd2d35802a80f0f91868/chronograffiti_c_koshiro_hino.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/koshiro-hino-chronograffiti-jp",
       "body": [
@@ -2283,7 +2311,8 @@
         "url": "https://media.laravel.dev.test/media/1bc175dc8af10a7fcb8f21615d93dcad/urwereka_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/urwereka-rwa",
       "body": [
@@ -2340,7 +2369,8 @@
         "url": "https://media.laravel.dev.test/media/e8fe2a71d0667e3c7d3def21c1997f5a/der_kaspar_schlaegt_die_fliegen_tot_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/der-kasper-schlagt-die-fliegen-tot",
       "body": [
@@ -2452,7 +2482,8 @@
         "url": "https://media.laravel.dev.test/media/f9420b731050413222bbd741ef4cca21/flos_flow_c_artists.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/flos-flow-feat-byebyesoleil-de",
       "body": []
@@ -2474,7 +2505,8 @@
         "url": "https://media.laravel.dev.test/media/41772b6e1e8090f0d85ce4e4d2f460f8/rummel_tan_ketonge_c_peter_kowald_gesellschaft_c_franz_fuhrmann.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/rummel-tan-ketonge-cn-de",
       "body": [
@@ -2542,7 +2574,8 @@
         "url": "https://media.laravel.dev.test/media/7f7de65fb0a915cfe55f3d5f69cd002f/tsorpm_c_rania_moslam.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/the-sleep-of-reason-produces-monsters-den-uk-it-at",
       "body": [
@@ -2594,7 +2627,8 @@
         "url": "https://media.laravel.dev.test/media/22497959f9f63e7670ebc477efccd52f/koshiro_hino_chronograffiti_c_dai_fujimura.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/ypy-jp",
       "body": [
@@ -2652,7 +2686,8 @@
         "url": "https://media.laravel.dev.test/media/d88a816bb475d794a13fcc791400c951/maya_dunietz_c_goni_riskin.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/maya-dunietz-isr",
       "body": [
@@ -2756,7 +2791,8 @@
         "url": "https://media.laravel.dev.test/media/597464d0d4c5edb530f5daf6ff6aaded/yonstraii_c_artist.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/la-yonstraii",
       "body": [
@@ -2932,7 +2968,8 @@
         "url": "https://media.laravel.dev.test/media/f6518304899da71e5c9ec871ded5fe1d/random_expectation_c_boway_young.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/random-expectation-cn-de",
       "body": [
@@ -2977,7 +3014,8 @@
         "url": "https://media.laravel.dev.test/media/4a08ad993d0da5bc8e228a8511d46fdf/marco_fusinato_c_artist.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/marco-fusinato-deleterious-exhalation-aus",
       "body": [
@@ -3018,7 +3056,8 @@
         "url": "https://media.laravel.dev.test/media/35045f1ce49f40a7230bbe0a521c6ce6/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-6",
       "body": [
@@ -3059,7 +3098,8 @@
         "url": "https://media.laravel.dev.test/media/e3e250fb53f26bf2c3fb657ae7bcea2d/ghost_dogs_c_mf25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/ghost-dogs-de",
       "body": [
@@ -3095,7 +3135,8 @@
         "url": "https://media.laravel.dev.test/media/02e9d1147c1d3d9693e75472f8b5a00f/wo_die_wilden_kinder_wohnen_25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/wo-die-wilden-kinder-wohnen",
       "body": [
@@ -3316,7 +3357,8 @@
         "url": "https://media.laravel.dev.test/media/57a1d05a3aec59eaccdc8448f2f236b2/club_jazz_byobu.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/club-jazz-byobu",
       "body": [
@@ -3409,7 +3451,8 @@
         "url": "https://media.laravel.dev.test/media/6d5dbff9494e67f4031d7c055aabb001/discussions25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/discussions-3-the-sound-of-silence",
       "body": [
@@ -3576,7 +3619,8 @@
         "url": "https://media.laravel.dev.test/media/50e3d73428e9030781b8f37664824d6a/sessions25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/moers-session-3",
       "body": [
@@ -3690,7 +3734,8 @@
         "url": "https://media.laravel.dev.test/media/66fb8d13b7840f97fa86ea4744d92c71/huesch100_16-9.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/husch-2025-de-be",
       "body": [
@@ -3735,7 +3780,8 @@
         "url": "https://media.laravel.dev.test/media/fc3cef0f77509d13bce8fee37cb257ac/discussions25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/discussions-4-ohrenbetaubende-stille",
       "body": [
@@ -3791,7 +3837,8 @@
         "url": "https://media.laravel.dev.test/media/021a3d9d473f99afab8ce04fac396b2d/molass_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/molass-de",
       "body": [
@@ -3843,7 +3890,8 @@
         "url": "https://media.laravel.dev.test/media/171fde91d5c6c6eaeb7cef65f99113b8/ploetzlich_still_im_unimoersum.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/plotzlich-still-im-unimoersum",
       "body": [
@@ -3948,7 +3996,8 @@
         "url": "https://media.laravel.dev.test/media/b2adbfe33b300a2cbb8de2b657d28a54/led_bib_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/led-bib-uk",
       "body": [
@@ -4102,7 +4151,8 @@
         "url": "https://media.laravel.dev.test/media/bea9207215811e097cf9c60d283deab4/xn_creative_workshop_concert_c_aaron_rosenow_by_ludwig_nepomuk_kloiber_angharad_davies_by_daryl_feehely_rest_artists.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/x-n-creative-workshop-concert",
       "body": [
@@ -4206,7 +4256,8 @@
         "url": "https://media.laravel.dev.test/media/5e71ca96e3f5d9ac7062b98ebc06c948/holy_scum_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/holy-scum-uk-us",
       "body": [
@@ -4254,7 +4305,8 @@
         "url": "https://media.laravel.dev.test/media/e8d94a95619a40dae3cdff757d4e404f/der_kaspar_schlaegt_die_fliegen_tot_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/der-kasper-schlagt-die-fliegen-tot",
       "body": [
@@ -4365,7 +4417,8 @@
         "url": "https://media.laravel.dev.test/media/9640a073bb0f3f6259d03eb8ab941c40/hayden_chisholm_s_kinetic_band_c_anita_w_sik-p_oci_ska.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/hayden-chisholms-kinetic-chain-nz-de-swe",
       "body": [
@@ -4421,7 +4474,8 @@
         "url": "https://media.laravel.dev.test/media/eddfc98998f98735b74a3e7f6fbe6ef2/blipvert_c_moers_festival_kurt_rade.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/the-temple-of-electryone",
       "body": [
@@ -4595,7 +4649,8 @@
         "url": "https://media.laravel.dev.test/media/73b3353926f35418dc33566671c7f6de/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-7",
       "body": [
@@ -4692,7 +4747,8 @@
         "url": "https://media.laravel.dev.test/media/94e4083f1918d8440b1c49d20a528d90/angelica_sanchez_c_unknown.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/angelica-sanchez-us",
       "body": [
@@ -4732,7 +4788,8 @@
         "url": "https://media.laravel.dev.test/media/e65530ef638b9aea1048034e6c0614ce/aeon_temple_c_artists_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/aeon-temple-de",
       "body": [
@@ -4825,7 +4882,8 @@
         "url": "https://media.laravel.dev.test/media/aefa7c2370bb1c31b5d0371196809452/ellen_arkbro_no_credit_available_2_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/ellen-arkbro-swe",
       "body": [
@@ -4887,7 +4945,8 @@
         "url": "https://media.laravel.dev.test/media/e2770397dffd2c17585f39a0c21077e8/das_ende_der_liebe_c_peer_kugler.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/das-ende-der-liebe-su-dance110-cn-de",
       "body": [
@@ -4934,7 +4993,8 @@
         "url": "https://media.laravel.dev.test/media/6bf0a46f884034c71c868c2a67b436d0/caspar_broetzmann_no_credit_web.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/caspar-brotzmann-de",
       "body": [
@@ -5059,7 +5119,8 @@
         "url": "https://media.laravel.dev.test/media/edd42fca2ea164ffadf3f73ab43a95d2/binghi_dj_c_mg_shoot.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/binghi-rwa",
       "body": [
@@ -5130,7 +5191,8 @@
         "url": "https://media.laravel.dev.test/media/02cc10e74c1507e59388df0ab9544cf0/so-ten-i_c_yoshikazu_inoue.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/koshiro-hino-so-ten-i-jp",
       "body": [
@@ -5209,7 +5271,8 @@
         "url": "https://media.laravel.dev.test/media/06a6c7e4adcea0e7593e98dda0e5b18a/ghost_dogs_c_mf25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/ghost-dogs-de",
       "body": [
@@ -5260,7 +5323,8 @@
         "url": "https://media.laravel.dev.test/media/1ae60ab66ddc9873f72ffd11c8814dc9/club_jazz_byobu.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/club-jazz-byobu",
       "body": [
@@ -5501,7 +5565,8 @@
         "url": "https://media.laravel.dev.test/media/e710eea72a1ea96a1f721b66adede3f5/der_kaspar_schlaegt_die_fliegen_tot_c_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/der-kasper-schlagt-die-fliegen-tot",
       "body": [
@@ -5676,7 +5741,8 @@
         "url": "https://media.laravel.dev.test/media/b70825cfb00f090d5987c3ad1bd56da9/sessions25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/moers-session-4",
       "body": [
@@ -5729,7 +5795,8 @@
         "url": "https://media.laravel.dev.test/media/b60b1e61a1e68f009565758fb3945b73/kapustin_revisited_c_ruben_steijn_artist.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/kapustin-revisited-de",
       "body": [
@@ -5783,7 +5850,8 @@
         "url": "https://media.laravel.dev.test/media/0908ba2dc821efefafef3cf5fe8cdd96/orchestre_d_occasion_no_credit.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/orchestre-doccasion-ch-fin-be",
       "body": [
@@ -5936,7 +6004,8 @@
         "url": "https://media.laravel.dev.test/media/807441299f5a21cb67cc9808630596a2/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-8",
       "body": [
@@ -5989,7 +6058,8 @@
         "url": "https://media.laravel.dev.test/media/60d77367b459e9b31e6bc9732fffc8d2/bujazzo_c_artist.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/bundesjazzorchester-bujazzo-de",
       "body": [
@@ -6045,7 +6115,8 @@
         "url": "https://media.laravel.dev.test/media/d851f62d07975a98c302a6484dd0f265/wo_die_wilden_kinder_wohnen_25.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/wo-die-wilden-kinder-wohnen",
       "body": [
@@ -6223,7 +6294,8 @@
         "url": "https://media.laravel.dev.test/media/af45ad08387e5e2bd05b2e7d40cc4c55/caspar_broetzmann_no_credit_web.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/caspar-brotzmann-de",
       "body": [
@@ -6270,7 +6342,8 @@
         "url": "https://media.laravel.dev.test/media/775771b78b36907953172803036e88e9/kalia_vandever_c_bianca_garza.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/kalia-vandever-us",
       "body": [
@@ -6306,7 +6379,8 @@
         "url": "https://media.laravel.dev.test/media/df273547a270a11c5ced84720809831f/butterwegge_freefall_c_artist_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/butterwegge-de",
       "body": [
@@ -6427,7 +6501,8 @@
         "url": "https://media.laravel.dev.test/media/df7edff20daee45576fbe23745f5bd83/nduduzo_makhathini_omagugu_c_artists_1.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/nduduzo-makhathini-omagugu-zaf",
       "body": [
@@ -6485,7 +6560,8 @@
         "url": "https://media.laravel.dev.test/media/839a3cfb969b74d79dffc25a954f570d/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-9",
       "body": [
@@ -6606,7 +6682,8 @@
         "url": "https://media.laravel.dev.test/media/fb2594d7e84166ade884f8a5bdc44f4f/vijay_iyer_wadada_leo_smith_c_ogata.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/vijay-iyer-wadada-leo-smith-us",
       "body": [
@@ -6666,7 +6743,8 @@
         "url": "https://media.laravel.dev.test/media/fade0e6f1a778934c10ccda1dd8df14a/freysinn25_klein.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/freysinn-10",
       "body": [
@@ -6779,7 +6857,8 @@
         "url": "https://media.laravel.dev.test/media/b4cead3be251bae6727e74e961b2140d/zum_schreien.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/zum-schreien-isr-de",
       "body": [
@@ -6839,7 +6918,8 @@
         "url": "https://media.laravel.dev.test/media/64d0d7211e870a4dfaf4be5ce38a8f34/caspar_broezzmann_massaker_c_julia_lankl.jpg",
         "width": null,
         "height": null,
-        "alt": null
+        "alt": null,
+        "credits": null
       },
       "url": "http://localhost/de/moers-festival-202526/e/caspar-brotzmann-massaker-de",
       "body": [

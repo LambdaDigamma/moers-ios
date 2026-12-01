@@ -531,6 +531,8 @@ extension Components {
             public var openEnd: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/Event/artists`.
             public var artists: [Swift.String]
+            /// Null until the event is scheduled.
+            ///
             /// - Remark: Generated from `#/components/schemas/Event/venue_id`.
             public var venueId: Swift.Int?
             /// Left out when the event has no picture.
@@ -553,7 +555,7 @@ extension Components {
             ///   - scheduleDisplay: What of the start date to show: `date_time`, only the `date` (time not announced yet), or nothing (`hidden`).
             ///   - openEnd: The end date is only an estimate.
             ///   - artists:
-            ///   - venueId:
+            ///   - venueId: Null until the event is scheduled.
             ///   - image: Left out when the event has no picture.
             ///   - url: The page of the event on the festival website.
             ///   - body:
@@ -612,6 +614,10 @@ extension Components {
             public var height: Swift.Int?
             /// - Remark: Generated from `#/components/schemas/Image/alt`.
             public var alt: Swift.String?
+            /// Who took or owns the picture.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Image/credits`.
+            public var credits: Swift.String?
             /// Creates a new `Image`.
             ///
             /// - Parameters:
@@ -619,22 +625,26 @@ extension Components {
             ///   - width: In pixels; null when unknown.
             ///   - height: In pixels; null when unknown.
             ///   - alt:
+            ///   - credits: Who took or owns the picture.
             public init(
                 url: Swift.String,
                 width: Swift.Int? = nil,
                 height: Swift.Int? = nil,
-                alt: Swift.String? = nil
+                alt: Swift.String? = nil,
+                credits: Swift.String? = nil
             ) {
                 self.url = url
                 self.width = width
                 self.height = height
                 self.alt = alt
+                self.credits = credits
             }
             public enum CodingKeys: String, CodingKey {
                 case url
                 case width
                 case height
                 case alt
+                case credits
             }
         }
         /// A layer of the festival ground map, as a GeoJSON FeatureCollection file. Clients draw the layers they know by key and skip the others.

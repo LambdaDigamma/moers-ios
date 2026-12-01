@@ -14,15 +14,12 @@ import Pages
 import Combine
 import SwiftUI
 import NukeUI
-import MediaLibraryKit
 import OSLog
 import SafariServices
 import FactoryKit
 import ModernNetworking
 
 public class ModernEventDetailViewController: DefaultHostingController {
-    
-    @LazyInjected(\.legacyEventService) private var eventService
     
     public weak var coordinator: SharedCoordinator?
 
@@ -77,7 +74,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         
-//        self.viewModel.load()
         self.viewModel.reload()
         
     }
@@ -144,11 +140,7 @@ public class ModernEventDetailViewController: DefaultHostingController {
 
     @objc private func showSharesheet() {
         
-        guard let page = viewModel.page, let resourceURL = page.resourceUrl else {
-            return
-        }
-        
-        guard let url = URL(string: resourceURL) else {
+        guard let url = viewModel.event?.url.flatMap(URL.init(string:)) else {
             return
         }
 
@@ -260,10 +252,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
 }
 
 struct ModernEventDetailViewController_Previews: PreviewProvider {
-    
-    static let eventService: LegacyEventService = {
-        return LegacyStaticEventService()
-    }()
     
     static var previews: some View {
         

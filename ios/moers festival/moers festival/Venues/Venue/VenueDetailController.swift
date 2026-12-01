@@ -13,7 +13,6 @@ import SwiftUI
 import Events
 import FactoryKit
 import OSLog
-import Pages
 import SafariServices
 
 public class VenueDetailController: UIViewController {
@@ -32,7 +31,6 @@ public class VenueDetailController: UIViewController {
     private let viewModel: VenueDetailViewModel
     private let loadRemoteData: Bool
     private var loadTask: Task<Void, Never>?
-    private var informationTask: Task<Void, Never>?
     private var dataSource: UICollectionViewDiffableDataSource<VenueDetailSection, VenueDetailItem>!
     private var eventsByID: [Event.ID: EventListItemViewModel] = [:]
     private var sectionTitles: [VenueDetailSection: String] = [:]
@@ -324,9 +322,6 @@ public class VenueDetailController: UIViewController {
                 self?.present(SFSafariViewController(url: website), animated: true)
             })
         }
-        if let pageID = viewModel.pageID {
-            actions.append(.init(title: String(localized: "Info"), symbol: "info.circle.fill") { [weak self] in self?.showInformation(pageID: pageID) })
-        }
         return actions
     }
 
@@ -395,35 +390,8 @@ public class VenueDetailController: UIViewController {
         present(controller, animated: true)
     }
 
-    private func showInformation(pageID: Pages.Page.ID) {
-        informationTask?.cancel()
-        let service = Container.shared.pageRepository().service
-        informationTask = Task { [weak self] in
-            do {
-                let page = try await service.show(for: pageID, cacheMode: .cached).data
-                guard !Task.isCancelled, let self else { return }
-                let address = page.resourceUrl ?? page.slug.map { "https://moers.app/\($0)" }
-                guard let address, let url = URL(string: address), ["http", "https"].contains(url.scheme) else {
-                    showInformationError()
-                    return
-                }
-                present(SFSafariViewController(url: url), animated: true)
-            } catch {
-                guard !Task.isCancelled else { return }
-                self?.showInformationError()
-            }
-        }
-    }
-
-    private func showInformationError() {
-        let alert = UIAlertController(title: String(localized: "Content unavailable"), message: nil, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
-    }
-
     nonisolated deinit {
         loadTask?.cancel()
-        informationTask?.cancel()
     }
 }
 

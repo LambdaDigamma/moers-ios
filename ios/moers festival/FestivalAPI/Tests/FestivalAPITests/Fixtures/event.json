@@ -12,7 +12,8 @@
       "url": "https://media.laravel.dev.test/media/843d2b128e2bc2bd04961948e025993f/wo_die_wilden_kinder_wohnen_25.jpg",
       "width": null,
       "height": null,
-      "alt": null
+      "alt": null,
+      "credits": null
     },
     "url": "http://localhost/de/moers-festival-202526/e/wo-die-wilden-kinder-wohnen",
     "body": [

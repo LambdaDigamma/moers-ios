@@ -1,7 +1,6 @@
 import Events
 import FactoryKit
 import GRDB
-import MediaLibraryKit
 import Pages
 import SwiftUI
 import UIKit
@@ -22,12 +21,6 @@ final class EventDetailContentLayoutTests: XCTestCase {
             service: StaticEventService(events: .success([])), pageStore: nil
         )
         Container.shared.eventRepository.register { repository }
-        let pageRepository = PageRepository(
-            service: MockPageService(result: .success(try makeArticle())),
-            store: PageStore(writer: database.dbWriter, reader: database.reader)
-        )
-        Container.shared.pageRepository.register { pageRepository }
-        try await pageRepository.reloadPage(for: 1)
         model = EventDetailViewModel(eventID: nil)
         model.event = Event(id: 10, name: "Event with a long, wrapping title")
         imageURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).png")
@@ -45,13 +38,11 @@ final class EventDetailContentLayoutTests: XCTestCase {
         try FileManager.default.removeItem(at: imageURL)
         imageURL = nil
         Container.shared.eventRepository.reset()
-        Container.shared.pageRepository.reset()
         try await super.tearDown()
     }
 
     func testContentFollowsWidthAndSafeAreaChangesWithoutHorizontalOverflow() async throws {
-        model.header = makeMedia()
-        model.pageID = 1
+        model.content = EventContent(image: makeImage(), body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -101,25 +92,12 @@ final class EventDetailContentLayoutTests: XCTestCase {
         }
     }
 
-    private func makeMedia() -> Media {
-        Media(
-            id: 1, modelType: "Event", modelID: 10, uuid: nil, collectionName: "header",
-            fullURL: imageURL.absoluteString, name: "Header fixture", fileName: "header.png", size: 0,
-            alt: "Event artwork", caption: nil, credits: "Photo credit"
-        )
+    private func makeImage() -> ContentImage {
+        ContentImage(url: imageURL, alt: "Event artwork", credits: "Photo credit")
     }
 
-    private func makeArticle() throws -> Pages.Page {
-        let text = String(repeating: "A long event description for the scroll test. ", count: 250)
-        let data = try JSONSerialization.data(withJSONObject: [
-            "text": ["type": "document", "content": [
-                ["type": "paragraph", "content": [["type": "text", "text": text]]]
-            ]]
-        ])
-        let block = try JSONDecoder().decode(TextBlock.self, from: data)
-        var page = Pages.Page.stub(withID: 1)
-        page.blocks = [PageBlock(id: 1, pageID: 1, blockType: .text, data: AnyBlockable(block))]
-        return page
+    private func makeBody() -> [ContentBlock] {
+        [.text(RichText(plainText: String(repeating: "A long event description for the scroll test. ", count: 250)))]
     }
 
     private func snapshot(_ window: UIWindow, name: String) -> UIImage {

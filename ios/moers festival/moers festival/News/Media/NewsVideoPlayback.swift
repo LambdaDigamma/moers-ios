@@ -63,7 +63,7 @@ final class NewsVideoPlayback {
     }
 
     /// Plays `video` in `view`, or stops when either is nil.
-    func focus(_ video: NewsVideo?, in view: NewsPlayerView?) {
+    func focus(_ video: ContentVideo?, in view: NewsPlayerView?) {
         guard let video, let view, Self.isAutoplayAllowed else {
             stop()
             return

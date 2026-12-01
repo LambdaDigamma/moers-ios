@@ -26,10 +26,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
             NetworkingConfiguration(),
             APIFrameworkConfiguration(),
             EventsFrameworkConfiguration(),
-            FeedsFrameworkConfiguration(),
-            PagesFrameworkConfiguration(),
             ServiceConfiguration(),
-            TwitterFramework(),
             FirebaseFrameworkConfiguration(messagingDelegate: self),
             ShortcutConfiguration(),
             MediaLibraryConfiguration()
@@ -134,13 +131,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
     
     private func refreshEvents(completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         
-        let eventService: LegacyEventService = Container.shared.legacyEventService()
-        
-        eventService.invalidateCache()
-        
-        NotificationCenter.default.post(name: NSNotification.Name.updatedEvents, object: nil)
-        
-        completionHandler(.newData)
+        Task {
+            do {
+                try await Container.shared.eventRepository().reloadEvents()
+                completionHandler(.newData)
+            } catch {
+                completionHandler(.failed)
+            }
+        }
         
     }
     

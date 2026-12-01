@@ -50,27 +50,17 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
     
     public var events: [Event] = []
     
-    init(
-        eventService: LegacyEventService,
-        entryManager: EntryManagerProtocol,
-        trackerManager: TrackerManagerProtocol,
-        launchInterceptor: LaunchInterceptor? = nil
-    ) {
+    init(launchInterceptor: LaunchInterceptor? = nil) {
         
         self.news = NewsCoordinator()
         self.live = LiveCoordinator()
         self.userSchedule = UserScheduleCoordinator()
         self.event = EventCoordinator()
-        self.map = MapCoordinator(
-            eventService: eventService,
-            entryManager: entryManager,
-            trackerManager: trackerManager,
-            eventCoordinator: event
-        )
+        self.map = MapCoordinator(eventCoordinator: event)
         self.other = OtherCoordinator()
         self.appUpdateController = AppUpdateController(
             statusFetcher: AppStoreUpdateStatusFetcher(lookup: .appID("1341448683")),
-            remoteConfigurationLoader: RemoteAppUpdateConfigurationService(client: Container.shared.httpClient.resolve()),
+            remoteConfigurationLoader: APIAppUpdateConfigurationLoader(api: Container.shared.festivalAPI()),
             fallbackStoreURL: URL(string: "itms-apps://itunes.apple.com/app/id1341448683")!
         )
         self.launchInterceptor = launchInterceptor
@@ -161,7 +151,6 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         } else if shortcutItem.type == AppShortcuts.events {
             
             selectedViewController = event.rootViewController
-            event.showNextEvents()
             
         } else if shortcutItem.type == AppShortcuts.news {
             
@@ -193,7 +182,6 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         } else if userActivity.activityType == "de.okfn.niederrhein.moers-festival.openNextEvents" {
             
             self.selectedViewController = event.rootViewController
-            self.event.showNextEvents()
             
         } else if userActivity.activityType == "de.okfn.niederrhein.moers-festival.openFavouriteEvents" {
             

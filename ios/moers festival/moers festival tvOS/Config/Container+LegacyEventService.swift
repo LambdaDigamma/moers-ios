@@ -27,12 +27,5 @@ public extension Container {
             )
         }
     }
-    
-    @MainActor
-    var festivalEventService: Factory<FestivalEventService> {
-        self {
-            DefaultFestivalEventService(client: Container.shared.httpClient())
-        }
-    }
 
 }

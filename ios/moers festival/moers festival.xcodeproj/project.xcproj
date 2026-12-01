@@ -59,6 +59,9 @@
     }, {
       "kind": "local",
       "path": "../CityOS",
+    }, {
+      "kind": "local",
+      "path": "FestivalAPI",
     },
   ],
   "files": [
@@ -209,6 +212,9 @@
       "package-product-members": [
         {
           "product-name": "AppUpdateFeature",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "FestivalAPI",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "Core",
@@ -843,6 +849,12 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "FestivalAPI",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",

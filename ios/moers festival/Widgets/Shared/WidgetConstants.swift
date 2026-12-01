@@ -15,7 +15,8 @@ enum WidgetConstants {
 
     static let appGroupID = "group.de.okfn.niederrhein.moers-festival"
     static let favoriteEventIDsKey = "widget.favorite-event-ids"
-    static let baseAPIURL = URL(string: "https://moers.app/api/v1/festival/")!
+    /// The production API: widgets have no way to read the environment chosen in the app.
+    static let apiURL = URL(string: "https://moers.app/api")!
     static let eventsCacheFilename = "widget-events-cache.json"
     static let venuesCacheFilename = "widget-venues-cache.json"
 

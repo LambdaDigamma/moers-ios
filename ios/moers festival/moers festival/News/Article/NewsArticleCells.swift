@@ -88,7 +88,7 @@ final class NewsPictureCell: UICollectionViewCell {
     }
 
     /// - Parameter fills: The picture fills a frame of fixed size, as in a gallery, in place of setting the height of the cell.
-    func configure(image: NewsImage, caption: String?, cornerRadius: CGFloat, fills: Bool = false) {
+    func configure(image: ContentImage, caption: String?, cornerRadius: CGFloat, fills: Bool = false) {
         imageView.layer.cornerRadius = cornerRadius
         imageView.isAccessibilityElement = image.alt != nil
         imageView.accessibilityLabel = image.alt
@@ -160,7 +160,7 @@ final class NewsClipCell: UICollectionViewCell {
     }
 
     /// - Parameter playerView: The view of a player view controller that the article screen owns.
-    func configure(video: NewsVideo, caption: String?, cornerRadius: CGFloat, playerView: UIView) {
+    func configure(video: ContentVideo, caption: String?, cornerRadius: CGFloat, playerView: UIView) {
         captionLabel.text = caption
         captionLabel.isHidden = caption?.isEmpty != false
         playerContainer.layer.cornerRadius = cornerRadius
@@ -214,7 +214,7 @@ final class NewsLinkCell: UICollectionViewCell {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(link: NewsLink, open: @escaping (URL) -> Void) {
+    func configure(link: ContentLink, open: @escaping (URL) -> Void) {
         button.configuration?.title = link.title
         button.addAction(UIAction(identifier: .init("news.article.link")) { _ in open(link.url) }, for: .primaryActionTriggered)
     }
@@ -277,7 +277,7 @@ final class NewsCoverCell: UICollectionViewCell {
     }
 
     /// - Parameter extensionHeight: How far the picture continues above the cell: the height of the bar it sits under.
-    func configure(image: NewsImage, extensionHeight: CGFloat) {
+    func configure(image: ContentImage, extensionHeight: CGFloat) {
         imageView.isAccessibilityElement = image.alt != nil
         imageView.accessibilityLabel = image.alt
         self.extensionHeight = extensionHeight

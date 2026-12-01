@@ -6,7 +6,6 @@
 import UIKit
 import SafariServices
 import FactoryKit
-import ModernNetworking
 
 /// A cell that can be the source of a zoom transition to its item.
 protocol NewsThumbnailCell: UICollectionViewCell {
@@ -88,7 +87,7 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
             collectionView.topEdgeEffect.style = .soft
         }
         collectionView.refreshControl = UIRefreshControl(frame: .zero, primaryAction: UIAction { [weak self] _ in
-            self?.load(.revalidate)
+            self?.load(revalidating: true)
         })
         _ = dataSource
 
@@ -104,7 +103,7 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
             self, selector: #selector(playFocusedClip), name: UIScene.didActivateNotification, object: nil
         )
 
-        load(.cached)
+        load(revalidating: false)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -119,7 +118,7 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
 
     // MARK: - Loading
 
-    private func load(_ cacheMode: CacheMode) {
+    private func load(revalidating: Bool) {
         loadTask?.cancel()
         isLoading = true
         setNeedsUpdateContentUnavailableConfiguration()
@@ -130,7 +129,7 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
                 self?.show(cached, animated: false)
             }
             do {
-                let feed = try await service.feed(cacheMode: cacheMode)
+                let feed = try await service.feed(revalidating: revalidating)
                 guard !Task.isCancelled, let self else { return }
                 loadError = nil
                 show(feed, animated: !items.isEmpty)
@@ -158,7 +157,7 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
                 configuration.text = String(localized: "News could not be loaded")
                 configuration.secondaryText = String(localized: "Check your connection and try again.")
                 configuration.button.title = String(localized: "Try Again")
-                configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.load(.revalidate) }
+                configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.load(revalidating: true) }
             } else {
                 configuration.image = UIImage(systemName: "newspaper")
                 configuration.text = String(localized: "No news yet")

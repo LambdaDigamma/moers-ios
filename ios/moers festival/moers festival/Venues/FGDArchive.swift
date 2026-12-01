@@ -27,7 +27,7 @@ public struct FGDArchive {
         baseDirectory = directory
     }
     
-    public enum File {
+    public enum File: CaseIterable {
         
         case camping
         case dorf
