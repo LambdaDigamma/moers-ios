@@ -38,17 +38,18 @@ public class EventDetailViewModel: StandardViewModel {
         content?.image
     }
 
-    /// Shows the stored content, then refreshes the event when it is not stored yet (e.g. opened
-    /// from a link before the program loaded).
+    /// Shows the stored content. Reloads the program when it has none yet, e.g. when the event
+    /// is opened from a link before the first program refresh.
     public func reload() {
         guard let eventID else { return }
 
         Task { [weak self, repository, contentStore] in
-            let stored = await contentStore.content(of: eventID)
-            self?.content = stored
-            guard stored == nil else { return }
+            if let stored = await contentStore.content(of: eventID) {
+                self?.content = stored
+                return
+            }
             do {
-                try await repository.refreshEvent(for: eventID)
+                try await repository.reloadEvents()
                 self?.content = await contentStore.content(of: eventID)
             } catch {
                 self?.logger.error("Loading event \(eventID) failed: \(error.localizedDescription)")

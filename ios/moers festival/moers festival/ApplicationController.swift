@@ -24,9 +24,6 @@ class ApplicationController: NSObject, ApplicationControlling {
     var config: AppConfigurable = AppConfiguration(minVersion: "1.0.0", structure: nil)
     
     private let locationManager: LocationManager
-    private let eventService: LegacyEventService
-    private let entryManager: EntryManagerProtocol
-    private let trackerManager: TrackerManagerProtocol
     
     var tabBarController: TabBarController? { rootTabBarController }
     
@@ -36,18 +33,8 @@ class ApplicationController: NSObject, ApplicationControlling {
     
     var cancellables = Set<AnyCancellable>()
     
-    public init(
-        locationManager: LocationManager = LocationManager(),
-        eventService: LegacyEventService = DefaultLegacyEventService(
-            client: Container.shared.httpClient(),
-            ApplicationController.eventCache()
-        ),
-        entryManager: EntryManagerProtocol = EntryManager(client: Container.shared.httpClient()),
-        trackerManager: TrackerManagerProtocol = TrackerManager(storageManager: StorageManager())
-    ) {
-        
-        ApplicationServerConfiguration.baseURL = "https://moers.app/api/v1/festival/"
-        
+    public init(locationManager: LocationManager = LocationManager()) {
+
         EventPackageConfiguration.accentColor = UIColor(named: "AccentColor")!
         EventPackageConfiguration.onAccentColor = UIColor(named: "OnAccent")!
         
@@ -55,10 +42,7 @@ class ApplicationController: NSObject, ApplicationControlling {
         Core.UIPackageConfiguration.onAccentColor = UIColor(named: "OnAccent")!
         
         self.firstLaunch = FirstLaunch(userDefaults: .standard, key: Constants.wasLaunchedBefore)
-        self.eventService = eventService
         self.locationManager = locationManager
-        self.entryManager = entryManager
-        self.trackerManager = trackerManager
         
 //        self.setupNotificationCenter()
         
@@ -66,12 +50,7 @@ class ApplicationController: NSObject, ApplicationControlling {
     
     func rootViewController() -> UIViewController {
         let launchInterceptor = LaunchInterceptor(firstLaunch: firstLaunch)
-        let tabBarController = TabBarController(
-            eventService: eventService,
-            entryManager: entryManager,
-            trackerManager: trackerManager,
-            launchInterceptor: launchInterceptor
-        )
+        let tabBarController = TabBarController(launchInterceptor: launchInterceptor)
 
         launchInterceptor.viewController = tabBarController
         self.rootTabBarController = tabBarController
@@ -119,17 +98,6 @@ class ApplicationController: NSObject, ApplicationControlling {
         }
         
         return environment
-        
-    }
-    
-    nonisolated static func eventCache() -> Storage<String, [Event]> {
-        
-        return try! Storage<String, [Event]>(
-            diskConfig: DiskConfig(name: "EventService"),
-            memoryConfig: MemoryConfig(),
-            fileManager: .default,
-            transformer: TransformerFactory.forCodable(ofType: [Event].self)
-        )
         
     }
     

@@ -59,21 +59,7 @@ class AnalyticsManager {
         
     }
     
-    public func logOpenedStaffLogin() {
-        
-        if isLoggingEnabled {
-            Analytics.logEvent("Staff_Login_Opened", parameters: nil)
-        }
-        
-    }
     
-    public func logStaffLogin() {
-        
-        if isLoggingEnabled {
-            Analytics.logEvent("Staff_Login_Completed", parameters: nil)
-        }
-        
-    }
     
     public func logSelectedSocialNews() {
         

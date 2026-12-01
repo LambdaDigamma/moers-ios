@@ -298,11 +298,7 @@ final class OtherCoordinatorResizabilityTests: XCTestCase {
     }
 
     private func makeTabs() -> TabBarController {
-        TabBarController(
-            eventService: Container.shared.legacyEventService(),
-            entryManager: Container.shared.entryManager(),
-            trackerManager: TrackerManager(storageManager: StorageManager())
-        )
+        TabBarController()
     }
 
     private func show(_ split: UIViewController, sizeClass: UIUserInterfaceSizeClass) -> UIWindow {

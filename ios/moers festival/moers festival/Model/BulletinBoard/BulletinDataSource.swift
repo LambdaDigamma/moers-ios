@@ -206,41 +206,6 @@ enum BulletinDataSource {
         
     }
     
-    static func makeStaffLoginPage(completion: @escaping ((Bool) -> ())) -> StaffLoginBulletinPage {
-        
-        let page = StaffLoginBulletinPage(title: String(localized: "Staff-Login"))
-        page.appearance = makeAppearance()
-        page.actionButtonTitle = String(localized: "Login")
-        page.isDismissable = true
-        
-        page.textInputHandler = { (item, text) in
-            
-            guard let password = text else { return }
-            
-            let success = AdminManager.shared.login(with: password)
-            
-            if success {
-                
-                AnalyticsManager.shared.logStaffLogin()
-                
-                page.next = makeCompletionPage()
-                page.manager?.displayNextItem()
-                completion(true)
-                
-            } else {
-                
-                page.next = makeErrorPage(with: String(localized: "Login failed"))
-                page.manager?.displayNextItem()
-                completion(false)
-                
-            }
-            
-        }
-        
-        return page
-        
-    }
-    
     static func makeMutedPage() -> BLTNPageItem {
         
         let page = BLTNPageItem(title: "")
@@ -259,38 +224,6 @@ enum BulletinDataSource {
         
         page.actionHandler = { item in
             item.manager?.dismissBulletin(animated: true)
-        }
-        
-        return page
-        
-    }
-    
-    static func makeNotificationBuilderPage() -> FeedbackPageBulletinItem {
-        
-        let page = NotificationBuilderBulletinPage(title: String(localized: "Push Notification"))
-        page.appearance = makeAppearance()
-        page.actionButtonTitle = String(localized: "Send")
-        page.alternativeButtonTitle = String(localized: "Cancel")
-        page.isDismissable = true
-        
-        page.alternativeHandler = { item in
-            item.manager?.dismissBulletin(animated: true)
-        }
-        
-        page.actionHandler = { item in
-            
-            if let p = item as? NotificationBuilderBulletinPage {
-                
-                if p.titleTextField.text != "" {
-                    
-                    AdminManager.shared.sendPushMessage(title: p.titleTextField.text ?? "", text: p.bodyTextField.text ?? "")
-                    
-                    page.manager?.dismissBulletin(animated: true)
-                    
-                }
-                
-            }
-            
         }
         
         return page

@@ -55,12 +55,6 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
 //            .stub(withID: 3).setting(\.startDate, to: Date().addingTimeInterval(60 * 60 * 24 * 2)),
 //        ]))
         
-        Container.shared.legacyEventService.register {
-            let cache = ApplicationController.eventCache()
-            let client = Container.shared.httpClient()
-            return DefaultLegacyEventService(client: client, cache) as LegacyEventService
-        }
-        
         Container.shared.eventRepository.scope(.cached).register {
             let database = Container.shared.appDatabase.resolve()
 

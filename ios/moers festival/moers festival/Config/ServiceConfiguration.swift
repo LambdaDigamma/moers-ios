@@ -22,16 +22,6 @@ class ServiceConfiguration: BootstrappingProcedureStep {
             DefaultLocationService() as LocationService
         }
 
-        Container.shared.festivalEventService.register {
-            let client = Container.shared.httpClient.resolve()
-            return DefaultFestivalEventService(client: client) as FestivalEventService
-        }
-
-        Container.shared.locationEventService.register {
-            let client = Container.shared.httpClient.resolve()
-            return DefaultLocationEventService(client: client) as LocationEventService
-        }
-
     }
 
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
