@@ -6,6 +6,7 @@
 import Events
 import FestivalAPI
 import Foundation
+import MediaLibraryKit
 import ModernNetworking
 
 /// Loads the festival program from the festival API for the shared event and place stores.
@@ -85,9 +86,35 @@ nonisolated extension Event {
             image: event.image.flatMap { URL(string: $0.url) },
             extras: extras,
             artists: event.artists,
-            placeID: event.venueId
+            placeID: event.venueId,
+            mediaCollections: MediaCollectionsContainer(collections: event.image.map { ["header": [Media(eventImage: $0, eventID: event.id)]] } ?? [:])
         )
         self.place = place
+    }
+
+}
+
+nonisolated extension Media {
+
+    /// The event picture as the shared timetable reads it (`Event.headerMedia`, the only picture
+    /// the event store keeps). Fields v2 does not send are left empty.
+    init(eventImage image: Components.Schemas.Image, eventID: Event.ID) {
+        self.init(
+            id: eventID,
+            modelType: "event",
+            modelID: eventID,
+            uuid: nil,
+            collectionName: "header",
+            fullURL: image.url,
+            name: image.alt ?? "",
+            fileName: URL(string: image.url)?.lastPathComponent ?? "",
+            size: 0,
+            alt: image.alt,
+            caption: nil,
+            credits: image.credits
+        )
+        responsiveWidth = image.width
+        responsiveHeight = image.height
     }
 
 }

@@ -104,4 +104,21 @@ final class APIProgramServiceTests: XCTestCase {
         XCTAssertEqual(model.content.map(\.imageURLs), [URL(string: "https://example.com/e.jpg")!])
     }
 
+
+    func testEventsKeepWhatTheScreensReadThroughTheEventStore() async throws {
+        let stored = try await service().index(cacheMode: .cached, withPages: false).data
+            .map { $0.toRecord().toBase() }
+
+        let opening = try XCTUnwrap(stored.first)
+        XCTAssertEqual(opening.url, "https://moers.app/de/festival25/e/opening")
+        XCTAssertEqual(opening.artists, ["Zhao Cong (objects)"])
+        XCTAssertEqual(opening.scheduleDisplayMode, .date)
+        XCTAssertTrue(opening.isOpenEnd)
+        XCTAssertEqual(opening.placeID, 1)
+        XCTAssertEqual(opening.headerMedia?.fullURL, "https://example.com/e.jpg")
+        XCTAssertEqual(opening.headerMedia?.responsiveWidth, 1200)
+        XCTAssertEqual(opening.headerMedia?.credits, "Photo")
+        XCTAssertNil(stored[1].headerMedia)
+    }
+
 }
