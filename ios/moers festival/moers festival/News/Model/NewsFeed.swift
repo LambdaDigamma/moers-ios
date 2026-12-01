@@ -7,8 +7,8 @@ import Foundation
 
 /// The content of the news tab: ordered sections, each with a layout the app knows how to draw.
 ///
-/// The JSON form of these types is the contract of the sectioned news endpoint. The same form
-/// is used for the bundled sample feed and for the copy kept on disk between launches.
+/// Mapped from the festival API in APINewsService. The Codable form is the copy kept on disk
+/// between launches (NewsFeedCache).
 nonisolated struct NewsFeed: Codable, Equatable, Sendable {
 
     var sections: [NewsSection]
@@ -25,7 +25,7 @@ nonisolated struct NewsFeed: Codable, Equatable, Sendable {
 
 nonisolated struct NewsSection: Codable, Equatable, Identifiable, Sendable {
 
-    /// How a section is laid out. A layout this version does not know is drawn as a list.
+    /// How a section is laid out.
     enum Layout: String, Codable, Sendable {
         /// Large cards that page horizontally.
         case hero
@@ -35,10 +35,6 @@ nonisolated struct NewsSection: Codable, Equatable, Identifiable, Sendable {
         case list
         /// Square picture tiles.
         case grid
-
-        init(from decoder: any Decoder) throws {
-            self = Layout(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .list
-        }
     }
 
     var id: String
@@ -52,15 +48,11 @@ nonisolated struct NewsSection: Codable, Equatable, Identifiable, Sendable {
 
 nonisolated struct NewsItem: Codable, Equatable, Identifiable, Sendable {
 
-    /// What an item is. A kind this version does not know is treated as an article.
+    /// What an item is.
     enum Kind: String, Codable, Sendable {
         case article
         case video
         case instagram
-
-        init(from decoder: any Decoder) throws {
-            self = Kind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .article
-        }
     }
 
     var id: Int
@@ -120,39 +112,5 @@ nonisolated struct NewsLink: Codable, Equatable, Sendable {
 
     var title: String
     var url: URL
-
-}
-
-nonisolated extension NewsFeed {
-
-    /// Decodes and encodes the contract: snake case keys and ISO 8601 dates.
-    static let decoder: JSONDecoder = {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let string = try decoder.singleValueContainer().decode(String.self)
-            guard let date = parseDate(string) else {
-                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not an ISO 8601 date: \(string)"))
-            }
-            return date
-        }
-        return decoder
-    }()
-
-    static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        return encoder
-    }()
-
-    /// Parses an ISO 8601 date with or without fractional seconds. The backend sends
-    /// microseconds, which the system parser does not accept, so the fraction is dropped.
-    static func parseDate(_ string: String) -> Date? {
-        var text = Substring(string)
-        if let dot = text.firstIndex(of: ".") {
-            let end = text[text.index(after: dot)...].firstIndex { !$0.isNumber } ?? text.endIndex
-            text.removeSubrange(dot..<end)
-        }
-        return try? Date.ISO8601FormatStyle().parse(String(text))
-    }
 
 }

@@ -6,7 +6,6 @@
 #if DEBUG
 
 import Foundation
-import ModernNetworking
 
 /// A feed with every kind of section and block, for trying the tab without the backend.
 /// Launch the app with `-NewsSampleFeed` to use it.
@@ -35,7 +34,7 @@ final class SampleNewsService: NewsService {
         )
     }
 
-    func feed(cacheMode: CacheMode) async throws -> NewsFeed {
+    func feed(revalidating: Bool) async throws -> NewsFeed {
         NewsFeed(sections: [
             NewsSection(id: "featured", layout: .hero, items: [
                 Self.item(1, .article, "The programme of the 56th moers festival is out"),
@@ -55,7 +54,7 @@ final class SampleNewsService: NewsService {
         ])
     }
 
-    func article(id: NewsItem.ID, cacheMode: CacheMode) async throws -> NewsArticle {
+    func article(id: NewsItem.ID) async throws -> NewsArticle {
         let paragraph = RichText(type: "paragraph", content: [
             RichText(type: "text", text: "A paragraph with "),
             RichText(type: "text", text: "bold", marks: [.init(type: "bold")]),

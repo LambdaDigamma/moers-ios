@@ -39,9 +39,9 @@ final class NewsCoordinatorLifetimeTests: XCTestCase {
 final class StubNewsService: NewsService {
     var feed = NewsFeed()
 
-    func feed(cacheMode: CacheMode) async throws -> NewsFeed { feed }
+    func feed(revalidating: Bool) async throws -> NewsFeed { feed }
 
-    func article(id: NewsItem.ID, cacheMode: CacheMode) async throws -> NewsArticle {
+    func article(id: NewsItem.ID) async throws -> NewsArticle {
         NewsArticle(item: NewsItem(id: id, kind: .article, title: "Title"))
     }
 }

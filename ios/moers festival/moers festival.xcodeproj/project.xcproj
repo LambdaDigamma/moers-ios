@@ -59,6 +59,9 @@
     }, {
       "kind": "local",
       "path": "../CityOS",
+    }, {
+      "kind": "local",
+      "path": "FestivalAPI",
     },
   ],
   "files": [
@@ -209,6 +212,9 @@
       "package-product-members": [
         {
           "product-name": "AppUpdateFeature",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "FestivalAPI",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "Core",

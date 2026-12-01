@@ -6,7 +6,6 @@
 import UIKit
 import AVKit
 import FactoryKit
-import ModernNetworking
 
 /// One news item: its picture or clip, the headline and the blocks of its body.
 final class NewsArticleViewController: UIViewController, UICollectionViewDelegate {
@@ -125,7 +124,7 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
 
         loadTask = Task { [weak self, service, itemID] in
             do {
-                let loaded = try await service.article(id: itemID, cacheMode: .cached)
+                let loaded = try await service.article(id: itemID)
                 guard !Task.isCancelled, let self else { return }
                 // An item opened from the feed keeps its summary when the server has no body for it.
                 if article == nil || !loaded.blocks.isEmpty {
