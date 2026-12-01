@@ -1,8 +1,6 @@
 package com.lambdadigamma.map.presentation.di
 
 import com.lambdadigamma.core.navigation.NavigationFactory
-import com.lambdadigamma.map.data.remote.api.FGDService
-import com.lambdadigamma.map.data.remote.api.RetrofitClient
 import com.lambdadigamma.map.data.repository.DefaultFestivalMapRepository
 import com.lambdadigamma.map.data.repository.FestivalMapRepository
 import com.lambdadigamma.map.data.source.AndroidFestivalMapAssetSource
@@ -22,7 +20,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
-import java.time.Clock
 import javax.inject.Singleton
 
 @Module
@@ -53,18 +50,6 @@ internal interface MapSingletonModule {
 @Module
 @InstallIn(SingletonComponent::class)
 internal object MapServiceModule {
-
-    @Provides
-    @Singleton
-    fun provideFgdService(): FGDService {
-        return RetrofitClient.retrofit.create(FGDService::class.java)
-    }
-
-    @Provides
-    @Singleton
-    fun provideClock(): Clock {
-        return Clock.systemDefaultZone()
-    }
 
     @Provides
     fun provideRefreshFestivalMapUseCase(

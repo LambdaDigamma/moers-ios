@@ -1,5 +1,6 @@
 package com.lambdadigamma.map.data.repository
 
+import com.lambdadigamma.core.extensions.resultOf
 import com.lambdadigamma.events.data.EventRepository
 import com.lambdadigamma.events.domain.Venue
 import com.lambdadigamma.map.data.FestivalMapGeoJsonParser
@@ -45,44 +46,39 @@ internal class DefaultFestivalMapRepository @Inject constructor(
     }
 
     override suspend fun refreshLayers(force: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
-        var firstFailure: Throwable? = null
-
-        FestivalMapLayerType.ordered.forEach { layerType ->
-            if (!force && !refreshTracker.shouldRefresh(layerType, ttlMinutes = REFRESH_TTL_MINUTES)) {
-                return@forEach
-            }
-
-            remoteSource.fetchLayer(layerType)
-                .onSuccess { rawJson ->
-                    runCatching {
-                        parser.parseLayer(layerType, rawJson)
-                    }
-                        .onSuccess {
-                            cacheSource.writeLayer(layerType, rawJson)
-                            refreshTracker.markRefreshed(layerType)
-                        }
-                        .onFailure { throwable ->
-                            if (firstFailure == null) {
-                                firstFailure = throwable
-                            }
-                        }
-                }
-                .onFailure { throwable ->
-                    if (firstFailure == null) {
-                        firstFailure = throwable
-                    }
-                }
+        val dueLayers = FestivalMapLayerType.ordered.filter { layerType ->
+            force || refreshTracker.shouldRefresh(layerType, ttlMinutes = REFRESH_TTL_MINUTES)
+        }
+        if (dueLayers.isEmpty()) {
+            return@withContext Result.success(Unit)
         }
 
-        firstFailure?.let(Result.Companion::failure) ?: Result.success(Unit)
+        resultOf<Unit> {
+            val urls = remoteSource.fetchLayerUrls()
+            var firstFailure: Exception? = null
+
+            dueLayers.forEach { layerType ->
+                val url = urls[layerType] ?: return@forEach
+                resultOf {
+                    val rawJson = remoteSource.download(url)
+                    parser.parseLayer(layerType, rawJson)
+                    cacheSource.writeLayer(layerType, rawJson)
+                    refreshTracker.markRefreshed(layerType)
+                }.onFailure { throwable ->
+                    if (firstFailure == null) {
+                        firstFailure = throwable as? Exception
+                    }
+                }
+            }
+
+            firstFailure?.let { throw it }
+        }
     }
 
     private fun loadLayer(type: FestivalMapLayerType): FestivalMapLayer {
         val cachedLayer = cacheSource
             .readLayer(type)
-            ?.let { rawJson ->
-                runCatching { parser.parseLayer(type, rawJson) }.getOrNull()
-            }
+            ?.let { rawJson -> resultOf { parser.parseLayer(type, rawJson) }.getOrNull() }
 
         if (cachedLayer != null) {
             return cachedLayer
