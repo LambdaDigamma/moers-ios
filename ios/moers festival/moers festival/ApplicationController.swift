@@ -58,48 +58,6 @@ class ApplicationController: NSObject, ApplicationControlling {
 
     }
 
-    static func loadServerEnvironment() -> ServerEnvironment {
-        
-        var settingsEnvironment = "production"
-        
-#if DEBUG
-        settingsEnvironment = UserDefaults.standard.string(forKey: "environment") ?? "production"
-#endif
-        
-        let environment: ServerEnvironment
-        
-        switch settingsEnvironment {
-            case "custom":
-                
-                var customUrl = UserDefaults.standard.string(forKey: "customUrlTextField") ?? ""
-                
-                if customUrl.contains("http://") {
-                    customUrl = customUrl.replacingOccurrences(of: "http://", with: "")
-                    environment = ServerEnvironment(scheme: "http", host: customUrl, pathPrefix: "/api/v1/festival")
-                } else if customUrl.contains("https://") {
-                    customUrl = customUrl.replacingOccurrences(of: "https://", with: "")
-                    environment = ServerEnvironment(scheme: "https", host: customUrl, pathPrefix: "/api/v1/festival")
-                } else {
-                    environment = ServerEnvironment(scheme: "https", host: customUrl, pathPrefix: "/api/v1/festival")
-                }
-                
-            case "production":
-                environment = .production
-
-            case "staging":
-                environment = .staging
-                
-            case "local":
-                environment = .local
-                
-            default:
-                environment = .production
-        }
-        
-        return environment
-        
-    }
-    
     internal func handle(userActivity: NSUserActivity) {
         
         if userActivity.activityType == NSUserActivityTypeBrowsingWeb {
