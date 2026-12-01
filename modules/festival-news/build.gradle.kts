@@ -84,10 +84,10 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.navigation)
     implementation(libs.navigation.hilt)
-    implementation(libs.retrofit)
     implementation(libs.room)
     implementation(libs.timber)
     testImplementation(libs.bundles.common.test)
+    testImplementation(libs.retrofit)
     androidTestImplementation(libs.bundles.common.android.test)
     debugImplementation(libs.debug.compose.manifest)
 

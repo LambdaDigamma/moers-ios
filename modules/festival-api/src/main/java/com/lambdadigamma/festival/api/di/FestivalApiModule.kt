@@ -2,20 +2,19 @@ package com.lambdadigamma.festival.api.di
 
 import android.content.Context
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.lambdadigamma.festival.api.FestivalApi
 import com.lambdadigamma.festival.api.FestivalHeadersInterceptor
 import com.lambdadigamma.festival.api.FestivalJson
-import com.lambdadigamma.festival.api.generated.apis.AppApi
+import com.lambdadigamma.festival.api.RevalidateInterceptor
 import com.lambdadigamma.festival.api.generated.apis.EventsApi
 import com.lambdadigamma.festival.api.generated.apis.MapApi
 import com.lambdadigamma.festival.api.generated.apis.NewsApi
-import com.lambdadigamma.festival.api.generated.apis.StreamApi
 import com.lambdadigamma.festival.api.generated.apis.VenuesApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -24,7 +23,13 @@ import retrofit2.create
 import java.io.File
 import javax.inject.Singleton
 
-/** The one HTTP stack of the festival app: one [OkHttpClient] with one [Cache], one [Retrofit]. */
+/**
+ * The one HTTP stack of the festival app: one [OkHttpClient] with one [Cache], and Retrofit on
+ * top of it. The revalidating variant is the same client (same cache and connections) with
+ * [RevalidateInterceptor] added, see [FestivalApi].
+ *
+ * Only the APIs the app reads are bound; app-config and stream have no Android screen yet.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object FestivalApiModule {
@@ -34,46 +39,47 @@ object FestivalApiModule {
     private const val CACHE_SIZE_BYTES = 50L * 1024L * 1024L
 
     @Provides
-    fun provideJson(): Json = FestivalJson
-
-    @Provides
     @Singleton
-    fun provideOkHttpClient(@ApplicationContext context: Context): OkHttpClient =
-        OkHttpClient.Builder()
+    fun provideHttpClient(@ApplicationContext context: Context): FestivalApi<OkHttpClient> {
+        val client = OkHttpClient.Builder()
             .cache(Cache(File(context.cacheDir, CACHE_DIRECTORY), CACHE_SIZE_BYTES))
             .addInterceptor(FestivalHeadersInterceptor())
             .build()
+        return FestivalApi(
+            cached = client,
+            revalidating = client.newBuilder().addInterceptor(RevalidateInterceptor()).build(),
+        )
+    }
 
     @Provides
     @Singleton
-    fun provideRetrofit(client: OkHttpClient, json: Json): Retrofit =
-        Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
+    fun provideRetrofit(clients: FestivalApi<OkHttpClient>): FestivalApi<Retrofit> = FestivalApi(
+        cached = retrofit(clients.cached),
+        revalidating = retrofit(clients.revalidating),
+    )
 
     @Provides
     @Singleton
-    fun provideAppApi(retrofit: Retrofit): AppApi = retrofit.create()
+    fun provideEventsApi(retrofit: FestivalApi<Retrofit>): FestivalApi<EventsApi> = retrofit.create()
 
     @Provides
     @Singleton
-    fun provideEventsApi(retrofit: Retrofit): EventsApi = retrofit.create()
+    fun provideMapApi(retrofit: FestivalApi<Retrofit>): FestivalApi<MapApi> = retrofit.create()
 
     @Provides
     @Singleton
-    fun provideMapApi(retrofit: Retrofit): MapApi = retrofit.create()
+    fun provideNewsApi(retrofit: FestivalApi<Retrofit>): FestivalApi<NewsApi> = retrofit.create()
 
     @Provides
     @Singleton
-    fun provideNewsApi(retrofit: Retrofit): NewsApi = retrofit.create()
+    fun provideVenuesApi(retrofit: FestivalApi<Retrofit>): FestivalApi<VenuesApi> = retrofit.create()
 
-    @Provides
-    @Singleton
-    fun provideStreamApi(retrofit: Retrofit): StreamApi = retrofit.create()
+    private fun retrofit(client: OkHttpClient): Retrofit = Retrofit.Builder()
+        .baseUrl(BASE_URL)
+        .client(client)
+        .addConverterFactory(FestivalJson.asConverterFactory("application/json".toMediaType()))
+        .build()
 
-    @Provides
-    @Singleton
-    fun provideVenuesApi(retrofit: Retrofit): VenuesApi = retrofit.create()
+    private inline fun <reified T : Any> FestivalApi<Retrofit>.create(): FestivalApi<T> =
+        FestivalApi(cached = cached.create<T>(), revalidating = revalidating.create<T>())
 }

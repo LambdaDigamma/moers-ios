@@ -5,7 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import coil3.SingletonImageLoader
 import com.lambdadigamma.core.base.BaseViewModel
 import com.lambdadigamma.events.data.EventRepository
-import kotlinx.coroutines.CancellationException
+import com.lambdadigamma.core.extensions.resultOf
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -72,7 +72,8 @@ class DownloadEventsViewModel @Inject constructor(
         .catch { emit(DownloadEventsUiState.PartialState.Error(it)) }
 
     private fun refreshEvents(): Flow<DownloadEventsUiState.PartialState> = flow {
-        refresh()?.let { emit(DownloadEventsUiState.PartialState.Error(it)) }
+        resultOf { repository.refresh(force = false) }
+            .onFailure { emit(DownloadEventsUiState.PartialState.Error(it)) }
     }
 
     /** Events come with their bodies, so downloading the content is a refresh of the program. */
@@ -81,7 +82,7 @@ class DownloadEventsViewModel @Inject constructor(
         includeMedia: Boolean,
     ): Flow<DownloadEventsUiState.PartialState> = flow {
         if (includeContent) {
-            refresh()?.let {
+            resultOf { repository.refresh(force = true) }.onFailure {
                 emit(DownloadEventsUiState.PartialState.Error(it))
                 return@flow
             }
@@ -107,14 +108,5 @@ class DownloadEventsViewModel @Inject constructor(
                 events = events.map { event -> event.toDownloadDisplayable(mediaDownloadedEventIds) },
             ),
         )
-    }
-
-    private suspend fun refresh(): Exception? = try {
-        repository.refresh()
-        null
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (throwable: Exception) {
-        throwable
     }
 }

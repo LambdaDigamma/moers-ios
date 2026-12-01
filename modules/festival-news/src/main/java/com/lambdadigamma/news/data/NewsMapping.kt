@@ -2,10 +2,7 @@
 
 package com.lambdadigamma.news.data
 
-import com.lambdadigamma.festival.api.generated.models.NewsFeed as NewsFeedDto
-import com.lambdadigamma.festival.api.generated.models.NewsArticle as NewsArticleDto
 import com.lambdadigamma.festival.api.generated.models.NewsItem
-import com.lambdadigamma.festival.api.generated.models.NewsSection as NewsSectionDto
 import com.lambdadigamma.news.data.local.NewsPostCached
 import com.lambdadigamma.news.data.local.NewsPostSummaryCached
 import com.lambdadigamma.news.data.local.NewsSectionCached
@@ -18,10 +15,14 @@ import com.lambdadigamma.news.domain.NewsLayout
 import com.lambdadigamma.news.domain.NewsLink
 import com.lambdadigamma.news.domain.NewsPost
 import com.lambdadigamma.news.domain.NewsSection
+import com.lambdadigamma.pages.content.CachedJson
 import com.lambdadigamma.pages.content.toBody
 import com.lambdadigamma.pages.content.toPicture
 import com.lambdadigamma.pages.content.toVideoClip
 import java.util.Date
+import com.lambdadigamma.festival.api.generated.models.NewsArticle as NewsArticleDto
+import com.lambdadigamma.festival.api.generated.models.NewsFeed as NewsFeedDto
+import com.lambdadigamma.festival.api.generated.models.NewsSection as NewsSectionDto
 
 // API -> domain
 
@@ -32,8 +33,8 @@ fun NewsSectionDto.toDomain() = NewsSection(
     layout = when (layout) {
         NewsSectionDto.Layout.hero -> NewsLayout.Hero
         NewsSectionDto.Layout.videos -> NewsLayout.Videos
+        NewsSectionDto.Layout.list -> NewsLayout.List
         NewsSectionDto.Layout.grid -> NewsLayout.Grid
-        NewsSectionDto.Layout.list, NewsSectionDto.Layout.unknown_default_open_api -> NewsLayout.List
     },
     title = title,
     posts = items.map { it.toDomain() },
@@ -43,9 +44,9 @@ fun NewsSectionDto.toDomain() = NewsSection(
 fun NewsItem.toDomain() = NewsPost(
     id = id,
     kind = when (kind) {
-        NewsItem.Kind.instagram -> NewsKind.Instagram
+        NewsItem.Kind.article -> NewsKind.Article
         NewsItem.Kind.video -> NewsKind.Video
-        NewsItem.Kind.article, NewsItem.Kind.unknown_default_open_api -> NewsKind.Article
+        NewsItem.Kind.instagram -> NewsKind.Instagram
     },
     title = title,
     summary = summary,
@@ -85,17 +86,20 @@ fun NewsFeed.toRows() = NewsFeedRows(
     },
 )
 
-fun NewsArticle.toRow() = NewsPostCached(
-    id = post.id,
-    kind = post.kind.name,
-    title = post.title,
-    summary = post.summary,
-    publishedAt = post.publishedAt?.time,
-    image = post.image,
-    video = post.video,
-    url = post.url,
-    body = body,
-)
+fun NewsArticle.toRow(): NewsPostCached {
+    val summary = post.toSummaryRow()
+    return NewsPostCached(
+        id = summary.id,
+        kind = summary.kind,
+        title = summary.title,
+        summary = summary.summary,
+        publishedAt = summary.publishedAt,
+        image = summary.image,
+        video = summary.video,
+        url = summary.url,
+        body = body?.let { CachedJson.encode(CachedJson.body, it) },
+    )
+}
 
 private fun NewsPost.toSummaryRow() = NewsPostSummaryCached(
     id = id,
@@ -103,20 +107,22 @@ private fun NewsPost.toSummaryRow() = NewsPostSummaryCached(
     title = title,
     summary = summary,
     publishedAt = publishedAt?.time,
-    image = image,
-    video = video,
+    image = image?.let { CachedJson.encode(CachedJson.picture, it) },
+    video = video?.let { CachedJson.encode(CachedJson.video, it) },
     url = url,
 )
 
-// Room -> domain
+// Room -> domain: rows that no longer decode are left out (a cache miss, see CachedJson)
 
 fun List<NewsSectionWithPostsCached>.toDomain() = NewsFeed(
-    sections = map { row ->
+    sections = mapNotNull { row ->
+        val layout = CachedJson.decodeEnum<NewsLayout>(row.section.layout, "news section layout")
+            ?: return@mapNotNull null
         NewsSection(
             id = row.section.id,
-            layout = enumValueOrNull<NewsLayout>(row.section.layout) ?: NewsLayout.List,
+            layout = layout,
             title = row.section.title,
-            posts = row.entries.sortedBy { it.entry.position }.map { it.post.toDomain() },
+            posts = row.entries.sortedBy { it.entry.position }.mapNotNull { it.post.toDomain() },
             link = row.section.linkTitle?.let { title ->
                 row.section.linkUrl?.let { url -> NewsLink(title = title, url = url) }
             },
@@ -124,21 +130,25 @@ fun List<NewsSectionWithPostsCached>.toDomain() = NewsFeed(
     },
 )
 
-fun NewsPostCached.toDomain() = NewsArticle(
-    post = NewsPostSummaryCached(id, kind, title, summary, publishedAt, image, video, url).toDomain(),
-    body = body,
-)
+/** The stored article; its body is null when it was not loaded yet or no longer decodes. */
+fun NewsPostCached.toDomain(): NewsArticle? {
+    val post = NewsPostSummaryCached(id, kind, title, summary, publishedAt, image, video, url).toDomain()
+        ?: return null
+    return NewsArticle(post = post, body = body?.let { CachedJson.decode(CachedJson.body, it, "news body") })
+}
 
-private fun NewsPostSummaryCached.toDomain() = NewsPost(
-    id = id,
-    kind = enumValueOrNull<NewsKind>(kind) ?: NewsKind.Article,
-    title = title,
-    summary = summary,
-    publishedAt = publishedAt?.let(::Date),
-    image = image,
-    video = video,
-    url = url,
-)
-
-private inline fun <reified T : Enum<T>> enumValueOrNull(name: String): T? =
-    enumValues<T>().firstOrNull { it.name == name }
+private fun NewsPostSummaryCached.toDomain(): NewsPost? {
+    val kind = CachedJson.decodeEnum<NewsKind>(kind, "news kind") ?: return null
+    val image = image?.let { CachedJson.decode(CachedJson.picture, it, "news image") ?: return null }
+    val video = video?.let { CachedJson.decode(CachedJson.video, it, "news video") ?: return null }
+    return NewsPost(
+        id = id,
+        kind = kind,
+        title = title,
+        summary = summary,
+        publishedAt = publishedAt?.let(::Date),
+        image = image,
+        video = video,
+        url = url,
+    )
+}

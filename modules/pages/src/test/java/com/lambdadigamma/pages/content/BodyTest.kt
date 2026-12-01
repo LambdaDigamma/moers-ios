@@ -10,6 +10,7 @@ import com.lambdadigamma.prosemirror.nodes.NodeText
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 class BodyTest {
 
@@ -51,10 +52,19 @@ class BodyTest {
     @Test
     fun `a body survives the Room column`() {
         val body = blocks.toBody()
-        val converters = BodyConverters()
 
-        assertEquals(body, converters.bodyFromJson(converters.bodyToJson(body)))
+        assertEquals(body, CachedJson.decode(CachedJson.body, CachedJson.encode(CachedJson.body, body), "body"))
     }
+
+    @Test
+    fun `a stored value that no longer decodes is a cache miss`() {
+        assertNull(CachedJson.decode(CachedJson.body, """[{"type":"poll"}]""", "body"))
+        assertNull(CachedJson.decode(CachedJson.picture, "not json", "image"))
+        assertNull(CachedJson.decodeEnum<RoundTrip>("Gone", "kind"))
+        assertEquals(RoundTrip.Kept, CachedJson.decodeEnum<RoundTrip>("Kept", "kind"))
+    }
+
+    private enum class RoundTrip { Kept }
 
     @Test
     fun `rich text becomes the renderer's document with headings, known marks and the text of unknown nodes`() {

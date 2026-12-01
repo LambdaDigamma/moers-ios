@@ -18,13 +18,14 @@ import kotlin.test.assertTrue
  * created exactly as Room expects it (after dropping the old one), every removed table is
  * dropped, and the favourites in `liked_events` are not touched.
  *
- * Runs on the JVM with a recording database; there is no device in CI to run Room's
- * MigrationTestHelper against real SQLite.
+ * Runs on the JVM with a strict recording database (any call other than execSQL(String) fails).
+ * It does not execute the SQL: Room's MigrationTestHelper needs a device or an SQLite driver for
+ * the host JVM, and neither is available without a new dependency.
  */
 class Migration9To10Test {
 
     private val statements = mutableListOf<String>()
-    private val database = mockk<SupportSQLiteDatabase>(relaxed = true) {
+    private val database = mockk<SupportSQLiteDatabase> {
         every { execSQL(any<String>()) } answers { statements += firstArg<String>() }
     }
 
@@ -57,11 +58,17 @@ class Migration9To10Test {
     }
 
     @Test
-    fun `clears the search index of the dropped events`() {
+    fun `rebuilds the search index of the dropped events with its indices`() {
         MIGRATION_9_10.migrate(database)
 
+        val searchIndex = version10.getValue("event_search_index")
         val drop = statements.indexOf("DROP TABLE IF EXISTS `event_search_index`")
-        assertTrue(drop in 0 until statements.indexOf(version10.getValue("event_search_index").createSql))
+        val creation = statements.indexOf(searchIndex.createSql)
+        assertTrue(drop in 0 until creation, "drops the search index before creating it again")
+        assertEquals(3, searchIndex.indices.size)
+        searchIndex.indices.forEach { index ->
+            assertTrue(statements.indexOf(index) > creation, "creates $index after the table")
+        }
     }
 
     @Test
@@ -69,7 +76,8 @@ class Migration9To10Test {
         MIGRATION_9_10.migrate(database)
 
         assertEquals(version9.getValue("liked_events"), version10.getValue("liked_events"))
-        assertTrue(statements.none { "liked_events" in it })
+        assertTrue(statements.none { "liked_events" in it }, "no statement touches liked_events")
+        assertTrue(statements.none { it.startsWith("DROP TABLE IF EXISTS `liked_events`") })
     }
 
     private data class Table(val createSql: String, val indices: List<String>)

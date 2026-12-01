@@ -41,7 +41,7 @@ class TimetableViewModel @Inject constructor(
 
         return when (intent) {
             is TimetableIntent.GetEvents -> getEvents()
-            is TimetableIntent.RefreshEvents -> refreshEvents()
+            is TimetableIntent.RefreshEvents -> refreshEvents(intent.force)
             is TimetableIntent.EventClicked -> eventClicked(intent.id)
             is TimetableIntent.SelectedSection -> selectedSection(intent.section)
             TimetableIntent.ShowFilters -> flow {
@@ -125,9 +125,9 @@ class TimetableViewModel @Inject constructor(
         }
     }
 
-    private fun refreshEvents(): Flow<TimetableUiState.PartialState> = flow {
+    private fun refreshEvents(force: Boolean): Flow<TimetableUiState.PartialState> = flow {
         emit(TimetableUiState.PartialState.Refreshing)
-        refreshEventsUseCase()
+        refreshEventsUseCase(force)
             .onSuccess {
                 emit(TimetableUiState.PartialState.RefreshFinished)
             }

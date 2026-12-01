@@ -69,7 +69,7 @@ dependencies {
     implementation(libs.kotlin.serialization)
     implementation(libs.coil)
     implementation(libs.coil.network)
-    implementation(libs.room)
+    implementation(libs.timber)
 
     testImplementation(libs.bundles.common.test)
 

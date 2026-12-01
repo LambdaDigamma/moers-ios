@@ -2,7 +2,8 @@ package com.lambdadigamma.events.presentation.search
 
 import androidx.lifecycle.SavedStateHandle
 import com.lambdadigamma.core.base.BaseViewModel
-import com.lambdadigamma.events.domain.SearchEventsUseCase
+import com.lambdadigamma.events.data.EventRepository
+import kotlinx.coroutines.flow.catch
 import com.lambdadigamma.events.presentation.mapper.toPresentationModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,7 +22,7 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class EventSearchViewModel @Inject constructor(
-    private val searchEventsUseCase: SearchEventsUseCase,
+    private val repository: EventRepository,
     savedStateHandle: SavedStateHandle,
     initialState: EventSearchUiState,
 ) : BaseViewModel<EventSearchUiState, EventSearchPartialState, EventSearchEvents, EventSearchIntent>(
@@ -76,21 +77,15 @@ class EventSearchViewModel @Inject constructor(
             .debounce(200)
             .distinctUntilChanged()
             .flatMapLatest { query ->
-                searchEventsUseCase(query)
-            }
-            .map { result ->
-                result.fold(
-                    onSuccess = { events ->
+                repository.searchEvents(query)
+                    .map<_, EventSearchPartialState> { events ->
                         EventSearchFetched(
                             EventSearchSectionBuilder.build(
                                 events = events.map { event -> event.toPresentationModel() },
                             ),
                         )
-                    },
-                    onFailure = { throwable ->
-                        EventSearchFailed(throwable)
-                    },
-                )
+                    }
+                    .catch { throwable -> emit(EventSearchFailed(throwable)) }
             }
             .onStart {
                 emit(EventSearchLoading)

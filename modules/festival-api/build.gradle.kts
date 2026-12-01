@@ -81,7 +81,7 @@ openApiGenerate {
         mapOf(
             "serializationLibrary" to "kotlinx_serialization",
             "useCoroutines" to "true",
-            "enumUnknownDefaultCase" to "true",
+            "enumUnknownDefaultCase" to "false",
             "dateLibrary" to "kotlinx-datetime",
             "omitGradleWrapper" to "true",
         )

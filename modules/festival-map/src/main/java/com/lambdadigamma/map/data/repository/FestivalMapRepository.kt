@@ -54,13 +54,13 @@ internal class DefaultFestivalMapRepository @Inject constructor(
         }
 
         resultOf<Unit> {
-            val urls = remoteSource.fetchLayerUrls()
+            val urls = remoteSource.fetchLayerUrls(force)
             var firstFailure: Exception? = null
 
             dueLayers.forEach { layerType ->
                 val url = urls[layerType] ?: return@forEach
                 resultOf {
-                    val rawJson = remoteSource.download(url)
+                    val rawJson = remoteSource.download(url, force)
                     parser.parseLayer(layerType, rawJson)
                     cacheSource.writeLayer(layerType, rawJson)
                     refreshTracker.markRefreshed(layerType)

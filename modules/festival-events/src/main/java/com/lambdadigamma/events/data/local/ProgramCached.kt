@@ -7,10 +7,12 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
-import com.lambdadigamma.pages.content.BodyBlock
-import com.lambdadigamma.pages.content.Picture
 import java.util.Date
 
+/**
+ * An event. `scheduleDisplay` holds an enum name; `artists`, `image` and `body` hold JSON of the
+ * app's own types: a cache format, see [com.lambdadigamma.pages.content.CachedJson].
+ */
 @Entity(tableName = "events")
 data class EventCached(
     @PrimaryKey val id: Int,
@@ -19,11 +21,11 @@ data class EventCached(
     val endDate: Date?,
     val scheduleDisplay: String,
     val isOpenEnd: Boolean,
-    val artists: List<String>,
+    val artists: String,
     val venueId: Long?,
-    val image: Picture?,
+    val image: String?,
     val url: String?,
-    val body: List<BodyBlock>,
+    val body: String,
 )
 
 /** A row of [EventCached] without its body, for lists. */
@@ -34,12 +36,13 @@ data class EventSummaryCached(
     val endDate: Date?,
     val scheduleDisplay: String,
     val isOpenEnd: Boolean,
-    val artists: List<String>,
+    val artists: String,
     val venueId: Long?,
-    val image: Picture?,
+    val image: String?,
     val url: String?,
 )
 
+/** A venue; `image` holds JSON of a Picture (cache format, see CachedJson). */
 @Entity(tableName = "venues")
 data class VenueCached(
     @PrimaryKey val id: Long,
@@ -51,7 +54,7 @@ data class VenueCached(
     val postalTown: String?,
     val latitude: Double,
     val longitude: Double,
-    val image: Picture?,
+    val image: String?,
 )
 
 /** The user's favourites, by event id. The ids are stable across API versions. */

@@ -16,7 +16,6 @@ import com.lambdadigamma.news.data.local.NewsDao
 import com.lambdadigamma.news.data.local.NewsPostCached
 import com.lambdadigamma.news.data.local.NewsSectionCached
 import com.lambdadigamma.news.data.local.NewsSectionPostCached
-import com.lambdadigamma.pages.content.BodyConverters
 
 private const val DATABASE_VERSION = 10
 
@@ -129,7 +128,6 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
 
 @TypeConverters(
     Converters::class,
-    BodyConverters::class,
 )
 @Database(
     entities = [

@@ -64,7 +64,7 @@ class NewsViewModelTest {
         advanceUntilIdle()
 
         objectUnderTest.event.test {
-            objectUnderTest.acceptIntent(NewsListIntent.RefreshNews)
+            objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
             advanceUntilIdle()
 
             assertEquals(cachedPosts.toDomain(), objectUnderTest.uiState.value.feed)
@@ -92,7 +92,7 @@ class NewsViewModelTest {
         advanceUntilIdle()
 
         objectUnderTest.event.test {
-            objectUnderTest.acceptIntent(NewsListIntent.RefreshNews)
+            objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
             advanceUntilIdle()
 
             val event = assertIs<NewsListEvents.ShowRefreshError>(awaitItem())
@@ -112,7 +112,7 @@ class NewsViewModelTest {
         advanceUntilIdle()
 
         objectUnderTest.event.test {
-            objectUnderTest.acceptIntent(NewsListIntent.RefreshNews)
+            objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
             advanceUntilIdle()
 
             assertEquals(emptyList(), objectUnderTest.uiState.value.feed.sections)
@@ -134,7 +134,7 @@ class NewsViewModelTest {
         return NewsViewModel(
             savedStateHandle = SavedStateHandle(),
             eventsInitialState = NewsListUiState(),
-            repository = NewsRepository(FakeNewsApi(failure = refreshFailure), dao, refreshMetadataStore),
+            repository = NewsRepository(FakeNewsApi(failure = refreshFailure).both(), dao, refreshMetadataStore),
             refreshMetadataStore = refreshMetadataStore,
         )
     }

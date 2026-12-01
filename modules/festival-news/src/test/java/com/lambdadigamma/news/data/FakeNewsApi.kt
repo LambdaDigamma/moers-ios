@@ -1,5 +1,6 @@
 package com.lambdadigamma.news.data
 
+import com.lambdadigamma.festival.api.FestivalApi
 import com.lambdadigamma.festival.api.FestivalJson
 import com.lambdadigamma.festival.api.generated.apis.NewsApi
 import com.lambdadigamma.festival.api.generated.models.FestivalV2NewsFeed200Response
@@ -10,11 +11,18 @@ import retrofit2.Response
 /** Answers with the recorded API responses in the fixtures. */
 class FakeNewsApi(private val failure: Exception? = null) : NewsApi {
 
+    var feedRequests = 0
+        private set
+
+    /** This fake in both cache modes. */
+    fun both(): FestivalApi<NewsApi> = FestivalApi(cached = this, revalidating = this)
+
     override suspend fun festivalV2NewsFeed(
         moersVersion: NewsApi.MoersVersionFestivalV2NewsFeed?,
         acceptLanguage: String?,
         ifNoneMatch: String?,
     ): Response<FestivalV2NewsFeed200Response> {
+        feedRequests += 1
         failure?.let { throw it }
         return Response.success(fixture("news-feed"))
     }

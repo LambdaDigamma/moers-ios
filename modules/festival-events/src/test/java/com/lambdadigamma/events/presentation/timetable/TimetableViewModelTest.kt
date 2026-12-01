@@ -58,7 +58,7 @@ class TimetableViewModelTest {
         timetableResults.emit(Result.success(timetableData()))
         advanceUntilIdle()
 
-        objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents)
+        objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents(force = true))
         advanceUntilIdle()
 
         assertEquals(listOf(1), objectUnderTest.uiState.value.data.sections.single().events.map(EventDisplayable::id))
@@ -77,7 +77,7 @@ class TimetableViewModelTest {
         timetableResults.emit(Result.success(TimetableData(currentIndex = 0)))
         advanceUntilIdle()
 
-        objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents)
+        objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents(force = true))
         advanceUntilIdle()
 
         assertTrue(objectUnderTest.uiState.value.data.sections.isEmpty())
@@ -102,7 +102,7 @@ class TimetableViewModelTest {
         assertTrue(objectUnderTest.uiState.value.data.sections.isEmpty())
         assertTrue(objectUnderTest.uiState.value.data.hasAnyEvents)
 
-        objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents)
+        objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents(force = true))
         advanceUntilIdle()
 
         assertTrue(objectUnderTest.uiState.value.data.sections.isEmpty())
@@ -126,7 +126,7 @@ class TimetableViewModelTest {
         advanceUntilIdle()
 
         objectUnderTest.event.test {
-            objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents)
+            objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents(force = true))
             advanceUntilIdle()
 
             val event = assertIs<TimetableEvents.ShowRefreshError>(awaitItem())
@@ -150,7 +150,7 @@ class TimetableViewModelTest {
         advanceUntilIdle()
 
         objectUnderTest.event.test {
-            objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents)
+            objectUnderTest.acceptIntent(TimetableIntent.RefreshEvents(force = true))
             advanceUntilIdle()
 
             val event = assertIs<TimetableEvents.ShowRefreshError>(awaitItem())

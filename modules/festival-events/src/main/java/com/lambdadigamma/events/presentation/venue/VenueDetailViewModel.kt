@@ -2,6 +2,7 @@ package com.lambdadigamma.events.presentation.venue
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lambdadigamma.core.extensions.resultOf
 import com.lambdadigamma.events.data.EventRepository
 import com.lambdadigamma.events.presentation.mapper.toPresentationModel
 import dagger.assisted.Assisted
@@ -11,10 +12,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** A venue and its events, from the stored program. The program is refreshed by the timetable and the map. */
+/**
+ * A venue and its events from the stored program. When the venue is not stored yet, the program
+ * is loaded once from the server, as on the event detail; a venue still missing afterwards is
+ * not found.
+ */
 @HiltViewModel(assistedFactory = VenueDetailViewModel.Factory::class)
 class VenueDetailViewModel @AssistedInject constructor(
     private val eventRepository: EventRepository,
@@ -26,6 +32,12 @@ class VenueDetailViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
+            if (eventRepository.venue(placeId).first() == null) {
+                resultOf { eventRepository.refresh(force = true) }.onFailure { throwable ->
+                    _uiState.update { VenueDetailUiState(isLoading = false, isError = throwable) }
+                    return@launch
+                }
+            }
             combine(eventRepository.venue(placeId), eventRepository.eventsAtVenue(placeId)) { venue, events ->
                 VenueDetailUiState(
                     isLoading = false,

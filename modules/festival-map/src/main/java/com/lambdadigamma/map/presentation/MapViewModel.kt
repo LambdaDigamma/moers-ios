@@ -130,7 +130,7 @@ internal class MapViewModel @Inject constructor(
 
             val refreshResult = repository.refreshLayers(force)
             val eventsRefreshResult = if (force) {
-                refreshEventsUseCase()
+                refreshEventsUseCase(true)
             } else {
                 Result.success(Unit)
             }
@@ -202,7 +202,7 @@ internal class MapViewModel @Inject constructor(
 
                     if (places.isEmpty() && !hasRequestedPlacesRefresh) {
                         hasRequestedPlacesRefresh = true
-                        refreshEventsUseCase()
+                        refreshEventsUseCase(false)
                             .onFailure { throwable ->
                                 _uiState.update { it.copy(refreshError = throwable) }
                             }

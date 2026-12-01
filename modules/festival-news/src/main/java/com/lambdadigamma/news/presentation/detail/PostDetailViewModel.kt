@@ -7,7 +7,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
+import com.lambdadigamma.core.extensions.resultOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
@@ -57,13 +57,8 @@ class PostDetailViewModel @AssistedInject constructor(
         .catch { emit(PostDetailUiState.PartialState.Error(it)) }
 
     private fun refresh(): Flow<PostDetailUiState.PartialState> = flow {
-        try {
-            repository.refreshArticle(postId)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (throwable: Exception) {
-            emit(PostDetailUiState.PartialState.Error(throwable))
-        }
+        resultOf { repository.refreshArticle(postId) }
+            .onFailure { emit(PostDetailUiState.PartialState.Error(it)) }
     }
 
     @AssistedFactory

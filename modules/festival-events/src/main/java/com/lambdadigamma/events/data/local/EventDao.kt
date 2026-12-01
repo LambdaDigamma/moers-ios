@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 private const val EVENT_COLUMNS = """
@@ -119,9 +118,6 @@ interface EventDao {
 
     @Insert
     suspend fun insertSearchIndex(searchIndex: List<EventSearchIndexCached>)
-
-    @Upsert
-    suspend fun upsertEvent(event: EventCached)
 
     @Query("DELETE FROM events")
     suspend fun deleteEvents()

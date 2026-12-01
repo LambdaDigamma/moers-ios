@@ -6,10 +6,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
-import com.lambdadigamma.pages.content.BodyBlock
-import com.lambdadigamma.pages.content.Picture
-import com.lambdadigamma.pages.content.VideoClip
 
+/**
+ * A news post. `kind` holds an enum name and `image`, `video` and `body` hold JSON of the app's
+ * own types: a cache format, see [com.lambdadigamma.pages.content.CachedJson].
+ */
 @Entity(tableName = "news_posts")
 data class NewsPostCached(
     @PrimaryKey val id: Int,
@@ -17,10 +18,10 @@ data class NewsPostCached(
     val title: String,
     val summary: String?,
     val publishedAt: Long?,
-    val image: Picture?,
-    val video: VideoClip?,
+    val image: String?,
+    val video: String?,
     val url: String,
-    val body: List<BodyBlock>?,
+    val body: String?,
 )
 
 /** A row of [NewsPostCached] without its body, as the feed delivers it. */
@@ -30,8 +31,8 @@ data class NewsPostSummaryCached(
     val title: String,
     val summary: String?,
     val publishedAt: Long?,
-    val image: Picture?,
-    val video: VideoClip?,
+    val image: String?,
+    val video: String?,
     val url: String,
 )
 

@@ -6,7 +6,7 @@ import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.news.data.NewsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
+import com.lambdadigamma.core.extensions.resultOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
@@ -35,7 +35,7 @@ class NewsViewModel @Inject constructor(
 
         return when (intent) {
             is NewsListIntent.GetNews -> getNews()
-            is NewsListIntent.RefreshNews -> refreshNews()
+            is NewsListIntent.RefreshNews -> refreshNews(intent.force)
             is NewsListIntent.ShowPost -> showPost(intent.id)
             is NewsListIntent.OpenExternalPost -> openExternalPost(intent.url)
         }
@@ -86,36 +86,31 @@ class NewsViewModel @Inject constructor(
         .onStart { emit(NewsListUiState.PartialState.Loading) }
         .catch { throwable -> emit(NewsListUiState.PartialState.Error(throwable)) }
 
-    private fun refreshNews(): Flow<NewsListUiState.PartialState> = flow {
+    private fun refreshNews(force: Boolean): Flow<NewsListUiState.PartialState> = flow {
         emit(NewsListUiState.PartialState.Refreshing)
-        try {
-            repository.refreshFeed()
-            emit(NewsListUiState.PartialState.RefreshFinished)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (throwable: Exception) {
-            if (!uiState.value.feed.isEmpty) {
-                publishEvent(
-                    NewsListEvents.ShowRefreshError(
-                        throwable = throwable,
-                        lastSuccessfulRefresh = getLastSuccessfulRefresh(),
+        resultOf { repository.refreshFeed(force) }
+            .onSuccess { emit(NewsListUiState.PartialState.RefreshFinished) }
+            .onFailure { throwable ->
+                if (!uiState.value.feed.isEmpty) {
+                    publishEvent(
+                        NewsListEvents.ShowRefreshError(
+                            throwable = throwable,
+                            lastSuccessfulRefresh = getLastSuccessfulRefresh(),
+                        )
                     )
-                )
-                emit(NewsListUiState.PartialState.RefreshFailed(throwable))
-            } else {
-                emit(NewsListUiState.PartialState.Error(throwable))
+                    emit(NewsListUiState.PartialState.RefreshFailed(throwable))
+                } else {
+                    emit(NewsListUiState.PartialState.Error(throwable))
+                }
             }
-        }
     }
 
-    private suspend fun getLastSuccessfulRefresh() = try {
-        refreshMetadataStore.getLastSuccessfulRefresh(RefreshMetadataKey.NEWS)
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (throwable: Exception) {
-        Timber.w(throwable, "Failed to read news refresh timestamp.")
-        null
-    }
+    private suspend fun getLastSuccessfulRefresh() =
+        resultOf { refreshMetadataStore.getLastSuccessfulRefresh(RefreshMetadataKey.NEWS) }
+            .getOrElse { throwable ->
+                Timber.w(throwable, "Failed to read news refresh timestamp.")
+                null
+            }
 
     private fun showPost(id: Int): Flow<NewsListUiState.PartialState> {
         publishEvent(NewsListEvents.ShowNews(id))

@@ -83,7 +83,7 @@ class MessagingService : FirebaseMessagingService() {
     private suspend fun handleRefreshContent(refreshContent: String?) {
         when (refreshContent) {
             "events" -> {
-                refreshEventsUseCase()
+                refreshEventsUseCase(true)
                     .onFailure { throwable ->
                         Timber.w(throwable, "Failed to refresh events after push notification.")
                     }

@@ -1,5 +1,6 @@
 package com.lambdadigamma.map.data.source
 
+import com.lambdadigamma.festival.api.FestivalApi
 import com.lambdadigamma.festival.api.FestivalJson
 import com.lambdadigamma.festival.api.generated.apis.MapApi
 import com.lambdadigamma.festival.api.generated.models.FestivalV2MapLayersIndex200Response
@@ -33,7 +34,7 @@ class FestivalMapRemoteSourceTest {
 
     @Test
     fun `maps the layers the app knows to their files and skips the others`() = runTest {
-        val urls = DefaultFestivalMapRemoteSource(mapApi, client(200, "{}")).fetchLayerUrls()
+        val urls = DefaultFestivalMapRemoteSource(FestivalApi(mapApi, mapApi), client(200, "{}")).fetchLayerUrls(force = false)
 
         assertEquals(FestivalMapLayerType.entries.toSet(), urls.keys)
         assertEquals("http://localhost/fgd/medical_service.geojson", urls[FestivalMapLayerType.MedicalService])
@@ -43,17 +44,30 @@ class FestivalMapRemoteSourceTest {
     fun `downloads a file with the shared client`() = runTest {
         val body = """{"type":"FeatureCollection","features":[]}"""
 
-        assertEquals(body, DefaultFestivalMapRemoteSource(mapApi, client(200, body)).download("https://moers.app/fgd/stages.geojson"))
+        assertEquals(body, DefaultFestivalMapRemoteSource(FestivalApi(mapApi, mapApi), client(200, body)).download("https://moers.app/fgd/stages.geojson", force = false))
     }
 
     @Test
     fun `fails on an unsuccessful download`() = runTest {
         assertThrows<IOException> {
-            DefaultFestivalMapRemoteSource(mapApi, client(404, "")).download("https://moers.app/fgd/stages.geojson")
+            DefaultFestivalMapRemoteSource(FestivalApi(mapApi, mapApi), client(404, "")).download("https://moers.app/fgd/stages.geojson", force = true)
         }
     }
 
-    private fun client(code: Int, body: String) = OkHttpClient.Builder()
+    @Test
+    fun `a forced refresh uses the revalidating client`() = runTest {
+        val source = DefaultFestivalMapRemoteSource(
+            mapApi = FestivalApi(mapApi, mapApi),
+            client = FestivalApi(cached = clientFor(200, "cached"), revalidating = clientFor(200, "revalidated")),
+        )
+
+        assertEquals("cached", source.download("https://moers.app/fgd/stages.geojson", force = false))
+        assertEquals("revalidated", source.download("https://moers.app/fgd/stages.geojson", force = true))
+    }
+
+    private fun client(code: Int, body: String) = FestivalApi(clientFor(code, body), clientFor(code, body))
+
+    private fun clientFor(code: Int, body: String) = OkHttpClient.Builder()
         .addInterceptor(Interceptor { chain ->
             Response.Builder()
                 .request(chain.request())

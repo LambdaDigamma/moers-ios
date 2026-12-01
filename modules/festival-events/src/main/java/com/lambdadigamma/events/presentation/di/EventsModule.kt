@@ -13,8 +13,6 @@ import com.lambdadigamma.events.presentation.favorites.FavoriteEventsUiState
 import com.lambdadigamma.events.presentation.search.EventSearchUiState
 import com.lambdadigamma.events.presentation.timetable.TimetableUiState
 import com.lambdadigamma.events.data.EventRepository
-import com.lambdadigamma.events.presentation.favorites.GetFavoriteEventsUseCase
-import com.lambdadigamma.events.presentation.mapper.toFavoriteEventsData
 import com.lambdadigamma.events.presentation.mapper.toTimetableData
 import com.lambdadigamma.events.presentation.timetable.GetTimetableUseCase
 import kotlinx.coroutines.flow.catch
@@ -31,13 +29,6 @@ internal object EventsViewModelModule {
     fun provideGetTimetableUseCase(repository: EventRepository) = GetTimetableUseCase {
         repository.events()
             .map { Result.success(it.toTimetableData()) }
-            .catch { emit(Result.failure(it)) }
-    }
-
-    @Provides
-    fun provideGetFavoriteEventsUseCase(repository: EventRepository) = GetFavoriteEventsUseCase {
-        repository.favoriteEvents()
-            .map { Result.success(it.toFavoriteEventsData()) }
             .catch { emit(Result.failure(it)) }
     }
 

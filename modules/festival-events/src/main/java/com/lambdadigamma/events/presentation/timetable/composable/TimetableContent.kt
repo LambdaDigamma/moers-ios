@@ -111,7 +111,7 @@ fun TimetableContent(
 
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
-            onRefresh = { onIntent(TimetableIntent.RefreshEvents) },
+            onRefresh = { onIntent(TimetableIntent.RefreshEvents(force = true)) },
             modifier = Modifier
                 .fillMaxSize(),
         ) {
@@ -167,7 +167,7 @@ fun TimetableContent(
                         TimetableError(
                             modifier = Modifier.fillMaxSize(),
                             throwable = uiState.isError,
-                            onRefresh = { onIntent(TimetableIntent.RefreshEvents) }
+                            onRefresh = { onIntent(TimetableIntent.RefreshEvents(force = true)) }
                         )
                     } else if (uiState.data.hasAnyEvents) {
                         EmptyFilteredTimetableState(

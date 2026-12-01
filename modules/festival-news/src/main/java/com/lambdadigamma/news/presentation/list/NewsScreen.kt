@@ -55,7 +55,7 @@ fun NewsScreen(
 
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
-            onRefresh = { onIntent(NewsListIntent.RefreshNews) },
+            onRefresh = { onIntent(NewsListIntent.RefreshNews(force = true)) },
             modifier = Modifier
                 .padding(top = paddingValues.calculateTopPadding())
                 .fillMaxSize()
@@ -74,12 +74,12 @@ fun NewsScreen(
                 uiState.isError != null -> {
                     NewsErrorState(
                         throwable = uiState.isError,
-                        onRetry = { onIntent(NewsListIntent.RefreshNews) },
+                        onRetry = { onIntent(NewsListIntent.RefreshNews(force = true)) },
                     )
                 }
                 else -> {
                     NewsEmptyState(
-                        onRetry = { onIntent(NewsListIntent.RefreshNews) },
+                        onRetry = { onIntent(NewsListIntent.RefreshNews(force = true)) },
                     )
                 }
             }

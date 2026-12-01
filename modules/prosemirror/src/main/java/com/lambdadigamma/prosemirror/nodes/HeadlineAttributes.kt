@@ -6,5 +6,4 @@ import kotlinx.parcelize.Parcelize
 @Parcelize
 data class HeadlineAttributes(
     val level: Int = 1,
-    val textAlignment: TextAlignment = TextAlignment.LEFT
 ): Parcelable

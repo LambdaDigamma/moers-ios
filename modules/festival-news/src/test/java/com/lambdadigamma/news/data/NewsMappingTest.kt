@@ -59,6 +59,41 @@ class NewsMappingTest {
     }
 
     @Test
+    fun `stored rows that no longer decode are left out`() {
+        val rows = feedDto.toDomain().toRows()
+        val section = rows.sections.first()
+        val entries = rows.entries.filter { it.sectionId == section.id }
+        val postsById = rows.posts.associateBy { it.id }
+        val damaged = entries.mapIndexed { index, entry ->
+            val post = postsById.getValue(entry.postId)
+            NewsSectionEntryCached(
+                entry = entry,
+                post = when (index) {
+                    0 -> post.copy(kind = "Podcast")
+                    1 -> post.copy(image = "{\"src\":1}")
+                    else -> post
+                },
+            )
+        }
+
+        val feed = listOf(
+            NewsSectionWithPostsCached(section, damaged),
+            NewsSectionWithPostsCached(section.copy(id = "other", layout = "Carousel"), damaged),
+        ).toDomain()
+
+        assertEquals(listOf(section.id), feed.sections.map { it.id })
+        assertEquals(entries.drop(2).map { it.postId }, feed.sections.single().posts.map { it.id })
+    }
+
+    @Test
+    fun `an article whose body no longer decodes has no body yet`() {
+        val row = articleDto.toDomain().toRow().copy(body = "[{\"type\":\"poll\"}]")
+
+        assertNull(row.toDomain()!!.body)
+        assertNull(row.copy(kind = "Podcast").toDomain())
+    }
+
+    @Test
     fun `an article survives the way through Room`() {
         val article = articleDto.toDomain()
 

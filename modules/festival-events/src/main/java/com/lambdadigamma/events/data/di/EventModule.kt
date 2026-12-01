@@ -7,15 +7,11 @@ import com.lambdadigamma.events.data.local.preferences.DefaultTimetableFilterRep
 import com.lambdadigamma.events.data.local.preferences.FavoriteEventsFilterRepository
 import com.lambdadigamma.events.data.local.preferences.TimetableFilterRepository
 import com.lambdadigamma.events.domain.RefreshEventsUseCase
-import com.lambdadigamma.events.domain.SearchEventsUseCase
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
 import javax.inject.Singleton
 
 @Module
@@ -23,15 +19,8 @@ import javax.inject.Singleton
 internal object EventModule {
 
     @Provides
-    fun provideSearchEventsUseCase(repository: EventRepository) =
-        SearchEventsUseCase { query -> repository.searchEvents(query).asResults() }
-
-    @Provides
     fun provideRefreshEventsUseCase(repository: EventRepository) =
-        RefreshEventsUseCase { resultOf { repository.refresh() } }
-
-    private fun <T> Flow<T>.asResults(): Flow<Result<T>> =
-        map { Result.success(it) }.catch { emit(Result.failure(it)) }
+        RefreshEventsUseCase { force -> resultOf { repository.refresh(force) } }
 
     @Module
     @InstallIn(SingletonComponent::class)

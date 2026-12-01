@@ -207,10 +207,10 @@ private class FakeFestivalMapRemoteSource(
     private val values: MutableMap<FestivalMapLayerType, Result<String>> = mutableMapOf(),
 ) : FestivalMapRemoteSource {
 
-    override suspend fun fetchLayerUrls(): Map<FestivalMapLayerType, String> =
+    override suspend fun fetchLayerUrls(force: Boolean): Map<FestivalMapLayerType, String> =
         values.keys.associateWith { type -> "https://moers.app/fgd/${type.remoteKey}.geojson" }
 
-    override suspend fun download(url: String): String {
+    override suspend fun download(url: String, force: Boolean): String {
         val type = values.keys.first { url.endsWith("/${it.remoteKey}.geojson") }
         return values.getValue(type).getOrThrow()
     }

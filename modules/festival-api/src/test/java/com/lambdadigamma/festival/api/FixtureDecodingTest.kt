@@ -66,7 +66,6 @@ class FixtureDecodingTest {
         val feed = decode<FestivalV2NewsFeed200Response>("news-feed").data
         assertTrue(feed.sections.isNotEmpty())
         assertTrue(feed.sections.all { it.items.isNotEmpty() })
-        assertTrue(feed.sections.flatMap { it.items }.none { it.kind == NewsItem.Kind.unknown_default_open_api })
     }
 
     @Test

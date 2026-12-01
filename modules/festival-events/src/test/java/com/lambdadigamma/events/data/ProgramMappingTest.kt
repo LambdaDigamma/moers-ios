@@ -12,6 +12,8 @@ import java.time.Instant
 import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProgramMappingTest {
@@ -25,7 +27,7 @@ class ProgramMappingTest {
             event = eventDto.toRow(),
             venue = venueDto.toRow(),
             isLiked = true,
-        ).toDomain()
+        ).toDomain()!!
 
         val event = detail.event
         assertEquals(459, event.id)
@@ -42,6 +44,22 @@ class ProgramMappingTest {
         assertEquals("heading", heading.type)
         assertEquals(2, heading.level)
         assertEquals(2, detail.body.size)
+    }
+
+    @Test
+    fun `stored rows that no longer decode are a cache miss`() {
+        val row = eventDto.toRow()
+        val venue = venueDto.toRow()
+        fun detail(event: com.lambdadigamma.events.data.local.EventCached, venue: com.lambdadigamma.events.data.local.VenueCached? = null) =
+            EventDetailRowCached(event = event, venue = venue, isLiked = false).toDomain()
+
+        assertNotNull(detail(row, venue))
+        assertNull(detail(row.copy(body = """[{"type":"poll"}]""")))
+        assertNull(detail(row.copy(scheduleDisplay = "SOMEDAY")))
+        assertNull(detail(row.copy(image = "{}")))
+        assertNull(detail(row.copy(artists = "artists")))
+        assertNull(detail(row, venue.copy(image = "[]")))
+        assertNull(venue.copy(image = "[]").toDomain())
     }
 
     @Test
