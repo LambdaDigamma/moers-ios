@@ -40,7 +40,7 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
             
             return PlaceRepository(
                 store: PlaceStore(writer: database.dbWriter, reader: database.reader),
-                service: DefaultPlaceService(client: Container.shared.httpClient())
+                service: Container.shared.programService()
             )
         }
         
@@ -63,11 +63,10 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
         
         Container.shared.eventRepository.scope(.cached).register {
             let database = Container.shared.appDatabase.resolve()
-            let client = Container.shared.httpClient()
-            
+
             return EventRepository(
                 store: EventStore(writer: database.dbWriter, reader: database.reader),
-                service: DefaultEventService(client: client),
+                service: Container.shared.programService(),
                 placeStore: Container.shared.placeRepository().store,
                 pageStore: Container.shared.pageRepository().store
             )

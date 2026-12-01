@@ -612,6 +612,10 @@ extension Components {
             public var height: Swift.Int?
             /// - Remark: Generated from `#/components/schemas/Image/alt`.
             public var alt: Swift.String?
+            /// Who took or owns the picture.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Image/credits`.
+            public var credits: Swift.String?
             /// Creates a new `Image`.
             ///
             /// - Parameters:
@@ -619,22 +623,26 @@ extension Components {
             ///   - width: In pixels; null when unknown.
             ///   - height: In pixels; null when unknown.
             ///   - alt:
+            ///   - credits: Who took or owns the picture.
             public init(
                 url: Swift.String,
                 width: Swift.Int? = nil,
                 height: Swift.Int? = nil,
-                alt: Swift.String? = nil
+                alt: Swift.String? = nil,
+                credits: Swift.String? = nil
             ) {
                 self.url = url
                 self.width = width
                 self.height = height
                 self.alt = alt
+                self.credits = credits
             }
             public enum CodingKeys: String, CodingKey {
                 case url
                 case width
                 case height
                 case alt
+                case credits
             }
         }
         /// A layer of the festival ground map, as a GeoJSON FeatureCollection file. Clients draw the layers they know by key and skip the others.

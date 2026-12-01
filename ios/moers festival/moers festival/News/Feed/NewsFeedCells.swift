@@ -165,7 +165,7 @@ final class NewsSectionHeaderView: UICollectionReusableView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(title: String?, link: NewsLink?, open: @escaping (URL) -> Void) {
+    func configure(title: String?, link: ContentLink?, open: @escaping (URL) -> Void) {
         titleLabel.text = title
         linkButton.isHidden = link == nil
         linkButton.configuration?.title = link?.title

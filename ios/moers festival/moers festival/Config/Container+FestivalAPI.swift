@@ -26,4 +26,16 @@ extension Container {
             .cached
     }
 
+    /// The festival program from the festival API, for the shared event and place stores.
+    @MainActor
+    var programService: Factory<APIProgramService> {
+        self { APIProgramService(api: self.festivalAPI(), contentStore: self.eventContentStore()) }
+            .cached
+    }
+
+    @MainActor
+    var eventContentStore: Factory<EventContentStore> {
+        self { EventContentStore() }
+    }
+
 }

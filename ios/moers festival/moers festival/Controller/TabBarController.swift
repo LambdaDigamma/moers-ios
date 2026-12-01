@@ -161,7 +161,6 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         } else if shortcutItem.type == AppShortcuts.events {
             
             selectedViewController = event.rootViewController
-            event.showNextEvents()
             
         } else if shortcutItem.type == AppShortcuts.news {
             
@@ -193,7 +192,6 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         } else if userActivity.activityType == "de.okfn.niederrhein.moers-festival.openNextEvents" {
             
             self.selectedViewController = event.rootViewController
-            self.event.showNextEvents()
             
         } else if userActivity.activityType == "de.okfn.niederrhein.moers-festival.openFavouriteEvents" {
             

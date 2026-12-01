@@ -42,7 +42,7 @@ nonisolated struct NewsSection: Codable, Equatable, Identifiable, Sendable {
     var title: String?
     var items: [NewsItem]
     /// A link shown in the section header, such as the festival's Instagram profile.
-    var link: NewsLink?
+    var link: ContentLink?
 
 }
 
@@ -60,8 +60,8 @@ nonisolated struct NewsItem: Codable, Equatable, Identifiable, Sendable {
     var title: String
     var summary: String?
     var publishedAt: Date?
-    var image: NewsImage?
-    var video: NewsVideo?
+    var image: ContentImage?
+    var video: ContentVideo?
     /// Where the item lives on the web: the Instagram post or the page on the festival site.
     var url: URL?
 
@@ -69,48 +69,5 @@ nonisolated struct NewsItem: Codable, Equatable, Identifiable, Sendable {
         case id, kind, title, summary, image, video, url
         case publishedAt = "published_at"
     }
-
-}
-
-nonisolated struct NewsImage: Codable, Equatable, Sendable {
-
-    var url: URL
-    var width: Int?
-    var height: Int?
-    var alt: String?
-
-    /// Width divided by height, when the server knows the size.
-    var aspectRatio: CGFloat? {
-        guard let width, let height, width > 0, height > 0 else { return nil }
-        return CGFloat(width) / CGFloat(height)
-    }
-
-}
-
-nonisolated struct NewsVideo: Codable, Equatable, Sendable {
-
-    /// An HLS playlist or a video file the system player can open.
-    var url: URL
-    var posterURL: URL?
-    var width: Int?
-    var height: Int?
-    var duration: TimeInterval?
-
-    enum CodingKeys: String, CodingKey {
-        case url, width, height, duration
-        case posterURL = "poster_url"
-    }
-
-    var aspectRatio: CGFloat? {
-        guard let width, let height, width > 0, height > 0 else { return nil }
-        return CGFloat(width) / CGFloat(height)
-    }
-
-}
-
-nonisolated struct NewsLink: Codable, Equatable, Sendable {
-
-    var title: String
-    var url: URL
 
 }

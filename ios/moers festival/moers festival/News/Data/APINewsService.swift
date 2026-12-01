@@ -51,7 +51,7 @@ nonisolated extension NewsSection {
             layout: layout,
             title: section.title,
             items: section.items.map(NewsItem.init),
-            link: section.link.flatMap(NewsLink.init)
+            link: section.link.flatMap(ContentLink.init)
         )
     }
 
@@ -71,37 +71,10 @@ nonisolated extension NewsItem {
             title: item.title,
             summary: item.summary,
             publishedAt: item.publishedAt,
-            image: item.image.flatMap(NewsImage.init),
-            video: item.video.flatMap(NewsVideo.init),
+            image: item.image.flatMap(ContentImage.init),
+            video: item.video.flatMap(ContentVideo.init),
             url: URL(string: item.url)
         )
-    }
-
-}
-
-nonisolated extension NewsImage {
-
-    init?(_ image: Components.Schemas.Image) {
-        guard let url = URL(string: image.url) else { return nil }
-        self.init(url: url, width: image.width, height: image.height, alt: image.alt)
-    }
-
-}
-
-nonisolated extension NewsVideo {
-
-    init?(_ video: Components.Schemas.Video) {
-        guard let url = URL(string: video.url) else { return nil }
-        self.init(url: url, posterURL: video.posterUrl.flatMap(URL.init(string:)), width: video.width, height: video.height, duration: video.duration)
-    }
-
-}
-
-nonisolated extension NewsLink {
-
-    init?(_ link: Components.Schemas.Link) {
-        guard let url = URL(string: link.url) else { return nil }
-        self.init(title: link.title, url: url)
     }
 
 }
@@ -109,46 +82,7 @@ nonisolated extension NewsLink {
 nonisolated extension NewsArticle {
 
     init(_ article: Components.Schemas.NewsArticle) {
-        self.init(item: NewsItem(article.item), blocks: article.blocks.compactMap(NewsBlock.init))
-    }
-
-}
-
-nonisolated extension NewsBlock {
-
-    /// Nil for a media block whose address is not a valid URL.
-    init?(_ block: Components.Schemas.ContentBlock) {
-        switch block {
-            case .text(let text):
-                self = .text(RichText(text.text))
-            case .image(let image):
-                guard let picture = NewsImage(image.image) else { return nil }
-                self = .image(picture, caption: image.caption)
-            case .gallery(let gallery):
-                self = .gallery(gallery.images.compactMap(NewsImage.init))
-            case .video(let video):
-                guard let clip = NewsVideo(video.video) else { return nil }
-                self = .video(clip, caption: video.caption)
-            case .quote(let quote):
-                self = .quote(text: quote.text, source: quote.source)
-            case .link(let link):
-                guard let url = URL(string: link.url) else { return nil }
-                self = .link(NewsLink(title: link.title, url: url))
-        }
-    }
-
-}
-
-nonisolated extension RichText {
-
-    init(_ node: Components.Schemas.RichTextNode) {
-        self.init(
-            type: node._type,
-            text: node.text,
-            attrs: node.attrs.map { Attributes(level: $0.level, start: $0.start, href: $0.href) },
-            content: node.content?.map(RichText.init),
-            marks: node.marks?.map { Mark(type: $0._type, attrs: $0.attrs.map { Attributes(href: $0.href) }) }
-        )
+        self.init(item: NewsItem(article.item), blocks: article.blocks.compactMap(ContentBlock.init))
     }
 
 }

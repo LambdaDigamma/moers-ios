@@ -52,11 +52,11 @@ final class APINewsServiceTests: XCTestCase {
                 title: "Day 1",
                 summary: nil,
                 publishedAt: Date(timeIntervalSince1970: 1_795_942_813),
-                image: NewsImage(url: URL(string: "https://example.com/a.jpg")!, width: 1080, height: 1350, alt: nil),
-                video: NewsVideo(url: URL(string: "https://example.com/a.m3u8")!, posterURL: URL(string: "https://example.com/p.jpg")!, width: 1080, height: 1920, duration: 34.5),
+                image: ContentImage(url: URL(string: "https://example.com/a.jpg")!, width: 1080, height: 1350, alt: nil),
+                video: ContentVideo(url: URL(string: "https://example.com/a.m3u8")!, posterURL: URL(string: "https://example.com/p.jpg")!, width: 1080, height: 1920, duration: 34.5),
                 url: URL(string: "https://www.instagram.com/reel/abc/")
             )],
-            link: NewsLink(title: "@moersfestival", url: URL(string: "https://www.instagram.com/moersfestival/")!)
+            link: ContentLink(title: "@moersfestival", url: URL(string: "https://www.instagram.com/moersfestival/")!)
         )]))
         XCTAssertEqual(counter.revalidating, 1)
         XCTAssertEqual(counter.cached, 0)
@@ -78,11 +78,11 @@ final class APINewsServiceTests: XCTestCase {
             .text(RichText(type: "doc", content: [RichText(type: "heading", attrs: .init(level: 2), content: [
                 RichText(type: "text", text: "Head", marks: [.init(type: "link", attrs: .init(href: "https://example.com"))])
             ])])),
-            .image(NewsImage(url: URL(string: "https://example.com/i.jpg")!, width: 800, height: 600, alt: "Stage"), caption: "On stage"),
-            .gallery([NewsImage(url: URL(string: "https://example.com/g.jpg")!)]),
-            .video(NewsVideo(url: URL(string: "https://example.com/v.m3u8")!, duration: 12.5), caption: nil),
+            .image(ContentImage(url: URL(string: "https://example.com/i.jpg")!, width: 800, height: 600, alt: "Stage"), caption: "On stage"),
+            .gallery([ContentImage(url: URL(string: "https://example.com/g.jpg")!)]),
+            .video(ContentVideo(url: URL(string: "https://example.com/v.m3u8")!, duration: 12.5), caption: nil),
             .quote(text: "Improvise!", source: "The festival"),
-            .link(NewsLink(title: "Programme", url: URL(string: "https://www.moers-festival.de/programm")!)),
+            .link(ContentLink(title: "Programme", url: URL(string: "https://www.moers-festival.de/programm")!)),
         ])
     }
 
