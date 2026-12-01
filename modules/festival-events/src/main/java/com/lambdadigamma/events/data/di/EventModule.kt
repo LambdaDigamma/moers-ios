@@ -6,12 +6,8 @@ import com.lambdadigamma.events.data.local.preferences.DefaultFavoriteEventsFilt
 import com.lambdadigamma.events.data.local.preferences.DefaultTimetableFilterRepository
 import com.lambdadigamma.events.data.local.preferences.FavoriteEventsFilterRepository
 import com.lambdadigamma.events.data.local.preferences.TimetableFilterRepository
-import com.lambdadigamma.events.domain.GetFavoriteEventsUseCase
-import com.lambdadigamma.events.domain.GetTimetableUseCase
 import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.events.domain.SearchEventsUseCase
-import com.lambdadigamma.events.presentation.mapper.toFavoriteEventsData
-import com.lambdadigamma.events.presentation.mapper.toTimetableData
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -27,23 +23,15 @@ import javax.inject.Singleton
 internal object EventModule {
 
     @Provides
-    fun provideGetTimetableUseCase(repository: EventRepository) =
-        GetTimetableUseCase { repository.events().asResults { it.toTimetableData() } }
-
-    @Provides
-    fun provideGetFavoriteEventsUseCase(repository: EventRepository) =
-        GetFavoriteEventsUseCase { repository.favoriteEvents().asResults { it.toFavoriteEventsData() } }
-
-    @Provides
     fun provideSearchEventsUseCase(repository: EventRepository) =
-        SearchEventsUseCase { query -> repository.searchEvents(query).asResults { it } }
+        SearchEventsUseCase { query -> repository.searchEvents(query).asResults() }
 
     @Provides
     fun provideRefreshEventsUseCase(repository: EventRepository) =
         RefreshEventsUseCase { resultOf { repository.refresh() } }
 
-    private fun <T, R> Flow<T>.asResults(transform: (T) -> R): Flow<Result<R>> =
-        map { Result.success(transform(it)) }.catch { emit(Result.failure(it)) }
+    private fun <T> Flow<T>.asResults(): Flow<Result<T>> =
+        map { Result.success(it) }.catch { emit(Result.failure(it)) }
 
     @Module
     @InstallIn(SingletonComponent::class)

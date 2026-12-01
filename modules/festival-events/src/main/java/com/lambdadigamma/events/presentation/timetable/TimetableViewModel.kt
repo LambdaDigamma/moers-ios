@@ -6,7 +6,6 @@ import com.lambdadigamma.core.extensions.resultOf
 import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.events.data.local.preferences.TimetableFilterRepository
-import com.lambdadigamma.events.domain.GetTimetableUseCase
 import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.events.presentation.filter.EventFilter
 import com.lambdadigamma.events.presentation.filter.EventVenueFilterOption
