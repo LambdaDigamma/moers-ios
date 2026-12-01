@@ -71,6 +71,7 @@ dependencies {
     implementation(project(":modules:core"))
     implementation(project(":modules:medialibrary"))
     implementation(project(":modules:prosemirror"))
+    implementation(project(":modules:festival-api"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
@@ -79,7 +80,9 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation)
     implementation(libs.navigation.hilt)
-//    implementation(libs.kotlin.serialization)
+    implementation(libs.kotlin.serialization)
+    implementation(libs.coil)
+    implementation(libs.coil.network)
     implementation(libs.compose.icons)
     implementation(libs.gson)
     implementation(libs.retrofit)

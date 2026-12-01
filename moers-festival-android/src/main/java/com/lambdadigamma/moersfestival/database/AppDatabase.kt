@@ -16,14 +16,16 @@ import com.lambdadigamma.events.data.local.model.FavoriteEventCached
 import com.lambdadigamma.events.data.local.model.LikedEventCached
 import com.lambdadigamma.events.data.local.model.PlaceCached
 import com.lambdadigamma.medialibrary.MediaDatabaseConverter
-import com.lambdadigamma.news.data.local.dao.PostConverter
-import com.lambdadigamma.news.data.local.dao.PostDao
-import com.lambdadigamma.news.data.local.models.PostCached
+import com.lambdadigamma.news.data.local.NewsDao
+import com.lambdadigamma.news.data.local.NewsPostCached
+import com.lambdadigamma.news.data.local.NewsSectionCached
+import com.lambdadigamma.news.data.local.NewsSectionPostCached
+import com.lambdadigamma.pages.content.BodyConverters
 import com.lambdadigamma.pages.data.local.dao.PageDao
 import com.lambdadigamma.pages.data.local.model.PageBlockCached
 import com.lambdadigamma.pages.data.local.model.PageCached
 
-private const val DATABASE_VERSION = 9
+private const val DATABASE_VERSION = 10
 
 // Migration from 1 to 2, Room 2.1.0.
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -80,11 +82,40 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/**
+ * Version 10 reads the festival API v2. The cached content tables are rebuilt and refilled on
+ * the next refresh; `liked_events` (the user's favourites, keyed by the unchanged event ids)
+ * is left untouched.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE IF EXISTS `posts`")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `news_posts` (`id` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, `summary` TEXT, `publishedAt` INTEGER, `image` TEXT, `video` TEXT, " +
+                "`url` TEXT NOT NULL, `body` TEXT, PRIMARY KEY(`id`))"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `news_sections` (`id` TEXT NOT NULL, `position` INTEGER NOT NULL, " +
+                "`layout` TEXT NOT NULL, `title` TEXT, `linkTitle` TEXT, `linkUrl` TEXT, PRIMARY KEY(`id`))"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `news_section_posts` (`sectionId` TEXT NOT NULL, `postId` INTEGER NOT NULL, " +
+                "`position` INTEGER NOT NULL, PRIMARY KEY(`sectionId`, `postId`), " +
+                "FOREIGN KEY(`sectionId`) REFERENCES `news_sections`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`postId`) REFERENCES `news_posts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_news_section_posts_postId` ON `news_section_posts` (`postId`)"
+        )
+    }
+}
+
 @TypeConverters(
     Converters::class,
     MediaDatabaseConverter::class,
     EventConverter::class,
-    PostConverter::class
+    BodyConverters::class,
 )
 @Database(
     entities = [
@@ -95,7 +126,9 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         PageCached::class,
         PageBlockCached::class,
         PlaceCached::class,
-        PostCached::class,
+        NewsPostCached::class,
+        NewsSectionCached::class,
+        NewsSectionPostCached::class,
    ],
     version = DATABASE_VERSION,
     autoMigrations = [
@@ -112,5 +145,5 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun placeDao(): PlaceDao
 
-    abstract fun postDao(): PostDao
+    abstract fun newsDao(): NewsDao
 }

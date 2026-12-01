@@ -91,6 +91,7 @@ dependencies {
     implementation(project(":modules:pages"))
     implementation(project(":modules:festival-map"))
     implementation(project(":modules:festival-news"))
+    implementation(project(":modules:festival-api"))
 
     implementation(platform(libs.compose.bom))
 

@@ -4,12 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import com.lambdadigamma.core.base.BaseViewModel
 import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
-import com.lambdadigamma.news.domain.usecase.GetPostsUseCase
-import com.lambdadigamma.news.domain.usecase.RefreshPostsUseCase
+import com.lambdadigamma.news.data.NewsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import timber.log.Timber
 import javax.inject.Inject
@@ -18,8 +20,7 @@ import javax.inject.Inject
 class NewsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     eventsInitialState: NewsListUiState,
-    private val refreshPostsUseCase: RefreshPostsUseCase,
-    private val getPostsUseCase: GetPostsUseCase,
+    private val repository: NewsRepository,
     private val refreshMetadataStore: RefreshMetadataStore,
 ): BaseViewModel<NewsListUiState, NewsListUiState.PartialState, NewsListEvents, NewsListIntent>(
     savedStateHandle = savedStateHandle,
@@ -54,7 +55,7 @@ class NewsViewModel @Inject constructor(
             is NewsListUiState.PartialState.Fetched -> previousState.copy(
                 isLoading = false,
                 isRefreshing = false,
-                data = partialState.data,
+                feed = partialState.feed,
                 isError = null,
             )
             is NewsListUiState.PartialState.Error -> previousState.copy(
@@ -80,54 +81,43 @@ class NewsViewModel @Inject constructor(
 
     }
 
-    private fun getNews(): Flow<NewsListUiState.PartialState> = flow {
-        getPostsUseCase()
-            .onStart {
-                emit(NewsListUiState.PartialState.Loading)
-            }
-            .collect { result ->
-                result
-                    .onSuccess { data ->
-                        emit(NewsListUiState.PartialState.Fetched(
-                            data = NewsListData(items = data)
-                        ))
-                    }
-                    .onFailure {
-                        emit(NewsListUiState.PartialState.Error(it))
-                    }
-            }
-    }
+    private fun getNews(): Flow<NewsListUiState.PartialState> = repository.feed()
+        .map<_, NewsListUiState.PartialState> { feed -> NewsListUiState.PartialState.Fetched(feed) }
+        .onStart { emit(NewsListUiState.PartialState.Loading) }
+        .catch { throwable -> emit(NewsListUiState.PartialState.Error(throwable)) }
 
     private fun refreshNews(): Flow<NewsListUiState.PartialState> = flow {
         emit(NewsListUiState.PartialState.Refreshing)
-        refreshPostsUseCase()
-            .onSuccess {
-                emit(NewsListUiState.PartialState.RefreshFinished)
-            }
-            .onFailure { throwable ->
-                if (uiState.value.data.items.isNotEmpty()) {
-                    publishEvent(NewsListEvents.ShowRefreshError(
+        try {
+            repository.refreshFeed()
+            emit(NewsListUiState.PartialState.RefreshFinished)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (throwable: Exception) {
+            if (!uiState.value.feed.isEmpty) {
+                publishEvent(
+                    NewsListEvents.ShowRefreshError(
                         throwable = throwable,
                         lastSuccessfulRefresh = getLastSuccessfulRefresh(),
-                    ))
-                    emit(NewsListUiState.PartialState.RefreshFailed(throwable))
-                } else {
-                    emit(NewsListUiState.PartialState.Error(throwable))
-                }
+                    )
+                )
+                emit(NewsListUiState.PartialState.RefreshFailed(throwable))
+            } else {
+                emit(NewsListUiState.PartialState.Error(throwable))
             }
+        }
     }
 
-    private suspend fun getLastSuccessfulRefresh() = runCatching {
+    private suspend fun getLastSuccessfulRefresh() = try {
         refreshMetadataStore.getLastSuccessfulRefresh(RefreshMetadataKey.NEWS)
-    }.getOrElse { throwable ->
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (throwable: Exception) {
         Timber.w(throwable, "Failed to read news refresh timestamp.")
         null
     }
 
     private fun showPost(id: Int): Flow<NewsListUiState.PartialState> {
-//        if (uri.startsWith(HTTP_PREFIX) || uri.startsWith(HTTPS_PREFIX)) {
-//            publishEvent(RocketsEvent.OpenWebBrowserWithDetails(uri))
-//        }
         publishEvent(NewsListEvents.ShowNews(id))
 
         return emptyFlow()

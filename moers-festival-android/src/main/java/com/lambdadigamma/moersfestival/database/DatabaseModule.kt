@@ -9,7 +9,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import com.lambdadigamma.news.data.local.dao.PostDao
+import com.lambdadigamma.news.data.local.NewsDao
 import com.lambdadigamma.pages.data.local.dao.PageDao
 import javax.inject.Singleton
 
@@ -29,7 +29,7 @@ internal object DatabaseModule {
             AppDatabase::class.java,
             APP_DATABASE_NAME,
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+            .addMigrations(MIGRATION_1_2, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
             .build()
     }
 
@@ -53,7 +53,7 @@ internal object DatabaseModule {
 
     @Singleton
     @Provides
-    fun providePostDao(database: AppDatabase): PostDao {
-        return database.postDao()
+    fun provideNewsDao(database: AppDatabase): NewsDao {
+        return database.newsDao()
     }
 }
