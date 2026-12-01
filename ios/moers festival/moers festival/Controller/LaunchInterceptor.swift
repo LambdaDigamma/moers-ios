@@ -180,7 +180,7 @@ class LaunchInterceptor {
             return
         }
         
-        let downloadScreen = DownloadEventsScreen()
+        let downloadScreen = ProgramDownloadScreen()
         let downloadViewController = UIHostingController(rootView: downloadScreen)
         
         let navigationController = UINavigationController(rootViewController: downloadViewController)

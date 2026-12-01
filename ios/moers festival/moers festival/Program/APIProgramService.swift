@@ -30,8 +30,8 @@ final class APIProgramService: EventService, PlaceService {
         async let loadedVenues = client.festival_v2_venues_index().ok.body.json.data
         let (events, venues) = try await (loadedEvents, loadedVenues)
 
-        let places = Dictionary(uniqueKeysWithValues: venues.map { ($0.id, Place($0)) })
-        await contentStore.save(Dictionary(uniqueKeysWithValues: events.map { ($0.id, EventContent($0)) }))
+        let places = Dictionary(venues.map { ($0.id, Place($0)) }, uniquingKeysWith: { _, last in last })
+        await contentStore.save(Dictionary(events.map { ($0.id, EventContent($0)) }, uniquingKeysWith: { _, last in last }))
 
         return ResourceCollection(events.map { Event($0, place: $0.venueId.flatMap { places[$0] }) })
     }

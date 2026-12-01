@@ -13,6 +13,8 @@ struct ContentBlocksView: View {
 
     let blocks: [ContentBlock]
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -48,9 +50,7 @@ struct ContentBlocksView: View {
                 .scrollIndicators(.hidden)
             case .video(let video, let caption):
                 VStack(alignment: .leading, spacing: 6) {
-                    VideoPlayer(player: AVPlayer(url: video.url))
-                        .aspectRatio(video.aspectRatio ?? 16 / 9, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    ContentVideoPlayer(video: video)
                     if let caption {
                         Text(caption).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -86,8 +86,25 @@ struct ContentBlocksView: View {
     }
 
     private func attributedText(_ text: RichText) -> AttributedString {
-        let rendered = RichTextRenderer(traits: UITraitCollection.current).attributedString(for: text)
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let rendered = RichTextRenderer(traits: traits).attributedString(for: text)
         return (try? AttributedString(rendered, including: \.uiKit)) ?? AttributedString(rendered.string)
+    }
+
+}
+
+/// Keeps one player per video for as long as the block is shown.
+private struct ContentVideoPlayer: View {
+
+    let video: ContentVideo
+    @State private var player: AVPlayer?
+
+    var body: some View {
+        VideoPlayer(player: player)
+            .aspectRatio(video.aspectRatio ?? 16 / 9, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .onAppear { player = player ?? AVPlayer(url: video.url) }
+            .onDisappear { player?.pause() }
     }
 
 }

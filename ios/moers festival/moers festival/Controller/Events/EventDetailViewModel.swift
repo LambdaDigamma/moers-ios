@@ -39,7 +39,6 @@ public class EventDetailViewModel: StandardViewModel {
         content?.image
     }
 
-    /// Reads the stored content of the event.
     public func reload() {
         guard let eventID else { return }
         Task { [weak self, contentStore] in
@@ -47,8 +46,8 @@ public class EventDetailViewModel: StandardViewModel {
         }
     }
 
-    /// Follows the event in the store. A program refresh writes the event and its content
-    /// together, so the content is read again whenever the event changes.
+    /// Follows the event in the store and reads the content again when the event changes. A
+    /// change to the body alone shows the next time the detail opens.
     private func observeEvent() {
         guard let eventID else { return }
         repository.eventDetail(id: eventID)

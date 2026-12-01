@@ -1,5 +1,7 @@
 import Events
+import FactoryKit
 import FestivalAPI
+import GRDB
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
@@ -77,6 +79,29 @@ final class APIProgramServiceTests: XCTestCase {
         XCTAssertEqual(places.map(\.id), [1])
         XCTAssertEqual(places.first?.streetName, "Filder Str.")
         XCTAssertEqual(places.first?.postalCode, "47447")
+    }
+
+
+    func testEventDetailReadsTheStoredContentOfItsEvent() async throws {
+        _ = try await service().index(cacheMode: .cached, withPages: false)
+        let database = try AppDatabase(try DatabaseQueue())
+        let repository = EventRepository(store: EventStore(writer: database.dbWriter, reader: database.reader), service: StaticEventService(events: .success([])), pageStore: nil)
+        Container.shared.eventRepository.register { repository }
+        Container.shared.eventContentStore.register { [contentStore] in contentStore! }
+        defer {
+            Container.shared.eventRepository.reset()
+            Container.shared.eventContentStore.reset()
+        }
+
+        let model = EventDetailViewModel(eventID: 460)
+        model.reload()
+        for _ in 0..<100 where model.content == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        XCTAssertEqual(model.image?.credits, "Photo")
+        XCTAssertEqual(model.content?.body.count, 1)
+        XCTAssertEqual(model.content.map(\.imageURLs), [URL(string: "https://example.com/e.jpg")!])
     }
 
 }

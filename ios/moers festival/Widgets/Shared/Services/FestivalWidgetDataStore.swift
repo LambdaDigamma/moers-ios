@@ -20,7 +20,7 @@ enum FestivalWidgetDataStore {
             async let loadedEvents = api.client.festival_v2_events_index().ok.body.json.data
             async let loadedVenues = loadVenues()
             let (events, venues) = try await (loadedEvents, loadedVenues)
-            let venuesByID = Dictionary(uniqueKeysWithValues: venues.map { ($0.id, $0) })
+            let venuesByID = Dictionary(venues.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
             let mapped = events.map { FestivalWidgetEvent($0, venue: $0.venueId.flatMap { venuesByID[$0] }) }
             try storeCache(mapped, named: WidgetConstants.eventsCacheFilename)
             return mapped
@@ -94,7 +94,7 @@ extension FestivalWidgetEvent {
             endDate: event.endDate,
             placeID: event.venueId,
             place: venue,
-            extras: FestivalWidgetEventExtras(openEnd: event.openEnd, scheduleDisplay: scheduleDisplay, isPreview: nil)
+            extras: FestivalWidgetEventExtras(openEnd: event.openEnd, scheduleDisplay: scheduleDisplay)
         )
     }
 

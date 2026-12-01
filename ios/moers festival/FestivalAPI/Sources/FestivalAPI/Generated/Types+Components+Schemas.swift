@@ -531,6 +531,8 @@ extension Components {
             public var openEnd: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/Event/artists`.
             public var artists: [Swift.String]
+            /// Null until the event is scheduled.
+            ///
             /// - Remark: Generated from `#/components/schemas/Event/venue_id`.
             public var venueId: Swift.Int?
             /// Left out when the event has no picture.
@@ -553,7 +555,7 @@ extension Components {
             ///   - scheduleDisplay: What of the start date to show: `date_time`, only the `date` (time not announced yet), or nothing (`hidden`).
             ///   - openEnd: The end date is only an estimate.
             ///   - artists:
-            ///   - venueId:
+            ///   - venueId: Null until the event is scheduled.
             ///   - image: Left out when the event has no picture.
             ///   - url: The page of the event on the festival website.
             ///   - body:

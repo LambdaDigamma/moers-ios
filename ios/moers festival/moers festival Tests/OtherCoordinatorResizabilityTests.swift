@@ -21,7 +21,7 @@ final class OtherCoordinatorResizabilityTests: XCTestCase {
         coordinator.showDebugFCMToken()
         XCTAssertTrue(coordinator.selectedDetailViewController is DebugFCMTokenViewController)
         coordinator.showDownload()
-        XCTAssertTrue(coordinator.selectedDetailViewController is UIHostingController<DownloadEventsScreen>)
+        XCTAssertTrue(coordinator.selectedDetailViewController is UIHostingController<ProgramDownloadScreen>)
         XCTAssertEqual(coordinator.navigationController.viewControllers.count, 1)
         XCTAssertFalse(coordinator.rootViewController.isViewLoaded)
     }

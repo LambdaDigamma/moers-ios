@@ -9,16 +9,15 @@ import FestivalAPI
 import Foundation
 import OSLog
 
-/// Venues and map layers from the festival API.
+/// Venues and map layers from the festival API. Only layers the map knows how to draw
+/// (FGDArchive.File) are downloaded; a failed download keeps the previous file.
 final class APILocationEventService: LocationEventService {
 
     private let api: FestivalAPI
-    private let session: URLSession
     private let logger = Logger(subsystem: "de.okfn.niederrhein.moers-festival", category: "Map")
 
-    init(api: FestivalAPI, session: URLSession = .shared) {
+    init(api: FestivalAPI) {
         self.api = api
-        self.session = session
     }
 
     func showVenue(id: Place.ID) async throws -> Place {
@@ -30,8 +29,9 @@ final class APILocationEventService: LocationEventService {
             let layers = try await api.client.festival_v2_map_layers_index().ok.body.json.data
             let files: [(key: String, source: URL, file: URL)] = await MainActor.run {
                 LocalFGDStore.createDirectoryIfNeeded()
+                let knownKeys = Set(FGDArchive.File.allCases.map { "\($0)" })
                 return layers.compactMap { layer in
-                    guard let source = URL(string: layer.url), let file = LocalFGDStore.getFileUrl(key: layer.key) else { return nil }
+                    guard knownKeys.contains(layer.key), let source = URL(string: layer.url), let file = LocalFGDStore.getFileUrl(key: layer.key) else { return nil }
                     return (layer.key, source, file)
                 }
             }
@@ -52,7 +52,11 @@ final class APILocationEventService: LocationEventService {
         let lastUpdate = LastUpdate(key: "fgd-\(key)")
         guard force || lastUpdate.shouldReload(ttl: .minutes(120)) else { return }
         do {
-            let (data, _) = try await session.data(from: source)
+            let (data, response) = try await URLSession.shared.data(from: source)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+                logger.error("Map layer \(key) answered \((response as? HTTPURLResponse)?.statusCode ?? 0)")
+                return
+            }
             try data.write(to: file, options: .atomic)
             lastUpdate.setNow()
         } catch {

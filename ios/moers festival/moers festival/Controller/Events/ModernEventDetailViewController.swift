@@ -14,7 +14,6 @@ import Pages
 import Combine
 import SwiftUI
 import NukeUI
-import MediaLibraryKit
 import OSLog
 import SafariServices
 import FactoryKit
@@ -75,7 +74,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         
-//        self.viewModel.load()
         self.viewModel.reload()
         
     }
