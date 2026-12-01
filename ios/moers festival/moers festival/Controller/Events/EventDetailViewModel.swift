@@ -12,7 +12,8 @@ import Observation
 import OSLog
 
 /// An event of the program: the event and its venue from the event store, its picture and
-/// body from the event content store. Both are filled by program refreshes.
+/// body from the event content store. Both are filled by program refreshes; the detail only
+/// reads them.
 @Observable
 public class EventDetailViewModel: StandardViewModel {
 
@@ -38,25 +39,16 @@ public class EventDetailViewModel: StandardViewModel {
         content?.image
     }
 
-    /// Shows the stored content. Reloads the program when it has none yet, e.g. when the event
-    /// is opened from a link before the first program refresh.
+    /// Reads the stored content of the event.
     public func reload() {
         guard let eventID else { return }
-
-        Task { [weak self, repository, contentStore] in
-            if let stored = await contentStore.content(of: eventID) {
-                self?.content = stored
-                return
-            }
-            do {
-                try await repository.reloadEvents()
-                self?.content = await contentStore.content(of: eventID)
-            } catch {
-                self?.logger.error("Loading event \(eventID) failed: \(error.localizedDescription)")
-            }
+        Task { [weak self, contentStore] in
+            self?.content = await contentStore.content(of: eventID)
         }
     }
 
+    /// Follows the event in the store. A program refresh writes the event and its content
+    /// together, so the content is read again whenever the event changes.
     private func observeEvent() {
         guard let eventID else { return }
         repository.eventDetail(id: eventID)
@@ -68,6 +60,7 @@ public class EventDetailViewModel: StandardViewModel {
             } receiveValue: { [weak self] event in
                 self?.event = event
                 self?.location = event?.place
+                self?.reload()
             }
             .store(in: &cancellables)
     }
