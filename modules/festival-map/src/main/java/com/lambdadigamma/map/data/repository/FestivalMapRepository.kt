@@ -35,7 +35,7 @@ internal class DefaultFestivalMapRepository @Inject constructor(
 ) : FestivalMapRepository {
 
     override suspend fun loadLayers(): List<FestivalMapLayer> = withContext(Dispatchers.IO) {
-        FestivalMapLayerType.ordered.map(::loadLayer)
+        FestivalMapLayerType.entries.map(::loadLayer)
     }
 
     override fun observePlaces(): Flow<List<FestivalMapPlace>> {
@@ -46,7 +46,7 @@ internal class DefaultFestivalMapRepository @Inject constructor(
     }
 
     override suspend fun refreshLayers(force: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
-        val dueLayers = FestivalMapLayerType.ordered.filter { layerType ->
+        val dueLayers = FestivalMapLayerType.entries.filter { layerType ->
             force || refreshTracker.shouldRefresh(layerType, ttlMinutes = REFRESH_TTL_MINUTES)
         }
         if (dueLayers.isEmpty()) {

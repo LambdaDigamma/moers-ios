@@ -39,7 +39,7 @@ class FestivalMapRepositoryTest {
     @Test
     fun `should fall back to bundled asset when cache is missing`() = kotlinx.coroutines.test.runTest {
         val assetSource = FakeFestivalMapAssetSource(
-            values = FestivalMapLayerType.ordered.associateWith { featureCollection("Bundled ${it.remoteKey}") },
+            values = FestivalMapLayerType.entries.associateWith { featureCollection("Bundled ${it.remoteKey}") },
         )
         val objectUnderTest = createRepository(
             assetSource = assetSource,
@@ -155,7 +155,7 @@ class FestivalMapRepositoryTest {
 }
 
 private class FakeFestivalMapAssetSource(
-    val values: Map<FestivalMapLayerType, String> = FestivalMapLayerType.ordered.associateWith {
+    val values: Map<FestivalMapLayerType, String> = FestivalMapLayerType.entries.associateWith {
         """
             {
               "type": "FeatureCollection",

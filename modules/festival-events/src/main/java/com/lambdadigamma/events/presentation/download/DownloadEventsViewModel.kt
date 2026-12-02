@@ -36,7 +36,6 @@ class DownloadEventsViewModel @Inject constructor(
 
         return when (intent) {
             is DownloadEventsIntent.GetEvents -> getEvents()
-            is DownloadEventsIntent.RefreshEvents -> refreshEvents()
             is DownloadEventsIntent.DownloadContent -> downloadEvents(
                 includeContent = intent.includeContent,
                 includeMedia = intent.includeMedia,
@@ -70,11 +69,6 @@ class DownloadEventsViewModel @Inject constructor(
         }
         .onStart { emit(DownloadEventsUiState.PartialState.Loading) }
         .catch { emit(DownloadEventsUiState.PartialState.Error(it)) }
-
-    private fun refreshEvents(): Flow<DownloadEventsUiState.PartialState> = flow {
-        resultOf { repository.refresh(force = false) }
-            .onFailure { emit(DownloadEventsUiState.PartialState.Error(it)) }
-    }
 
     /** Events come with their bodies, so downloading the content is a refresh of the program. */
     private fun downloadEvents(

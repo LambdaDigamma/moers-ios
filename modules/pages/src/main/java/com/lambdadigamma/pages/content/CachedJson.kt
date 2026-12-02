@@ -1,7 +1,6 @@
 package com.lambdadigamma.pages.content
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -30,9 +29,6 @@ object CachedJson {
     /** The decoded value, or null (logged) when the stored value is not one of [serializer]'s. */
     fun <T> decode(serializer: KSerializer<T>, value: String, column: String): T? = try {
         json.decodeFromString(serializer, value)
-    } catch (exception: SerializationException) {
-        Timber.w(exception, "Dropping the cached $column: it does not decode.")
-        null
     } catch (exception: IllegalArgumentException) {
         Timber.w(exception, "Dropping the cached $column: it does not decode.")
         null

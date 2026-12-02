@@ -12,7 +12,6 @@ import com.lambdadigamma.map.data.source.FestivalMapCacheSource
 import com.lambdadigamma.map.data.source.FestivalMapRefreshTracker
 import com.lambdadigamma.map.data.source.FestivalMapRemoteSource
 import com.lambdadigamma.map.domain.usecase.RefreshFestivalMapUseCase
-import com.lambdadigamma.map.domain.usecase.refreshFestivalMap
 import com.lambdadigamma.map.presentation.MapNavigationFactory
 import dagger.Binds
 import dagger.Module
@@ -55,8 +54,6 @@ internal object MapServiceModule {
     fun provideRefreshFestivalMapUseCase(
         repository: FestivalMapRepository,
     ): RefreshFestivalMapUseCase {
-        return RefreshFestivalMapUseCase { force ->
-            refreshFestivalMap(repository = repository, force = force)
-        }
+        return RefreshFestivalMapUseCase { force -> repository.refreshLayers(force = force) }
     }
 }
