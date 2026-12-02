@@ -17,8 +17,8 @@ public protocol LocationEventService {
 
     func showVenue(id: Place.ID) async throws -> Place
 
-    /// Downloads the map layers into the local archive, at most every two hours unless forced,
-    /// and posts `updateFestivalGeoData` when done.
+    /// Downloads the map layers into the local archive and posts `updateFestivalGeoData` when
+    /// done. HTTP caching decides what is fresh; `force` revalidates everything with the server.
     func updateLocalFestivalArchive(force: Bool) async
 
 }

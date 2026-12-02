@@ -10,7 +10,8 @@ import Foundation
 import OSLog
 
 /// Venues and map layers from the festival API. Only layers the map knows how to draw
-/// (FGDArchive.File) are downloaded; a failed download keeps the previous file.
+/// (FGDArchive.File) are downloaded; a failed download keeps the previous file, and a layer
+/// the server no longer offers is removed.
 ///
 /// Freshness comes from HTTP caching: an ordinary update may answer from the cache, a forced
 /// one (a "maps" push) revalidates the layer list and every file with the server.
@@ -40,6 +41,10 @@ final class APILocationEventService: LocationEventService {
             let files = layers.compactMap { layer -> (file: FGDArchive.File, source: URL)? in
                 guard let file = FGDArchive.File(rawValue: layer.key), let source = URL(string: layer.url) else { return nil }
                 return (file, source)
+            }
+            let offered = Set(files.map(\.file))
+            for file in FGDArchive.File.allCases where !offered.contains(file) {
+                try? FileManager.default.removeItem(at: archive.fileURL(for: file))
             }
             await withTaskGroup(of: Void.self) { group in
                 for layer in files {

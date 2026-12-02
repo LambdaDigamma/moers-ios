@@ -24,6 +24,7 @@ final class APILocationEventServiceTests: XCTestCase {
 
     func testForcedUpdateRevalidatesAndStoresTheLayersTheMapDraws() async throws {
         try Data("old".utf8).write(to: directory.appending(path: "medical_service.geojson"))
+        try Data("last year".utf8).write(to: directory.appending(path: "camping.geojson"))
         LayerFileProtocol.answers = [
             "https://files.example/stages.geojson": (200, "stages"),
             "https://files.example/medical.geojson": (500, "error"),
@@ -41,6 +42,7 @@ final class APILocationEventServiceTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: directory.appending(path: "stages.geojson"), encoding: .utf8), "stages")
         XCTAssertEqual(try String(contentsOf: directory.appending(path: "medical_service.geojson"), encoding: .utf8), "old", "A failed download keeps the previous file.")
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "unknown.geojson").path()))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "camping.geojson").path()), "A layer the server no longer offers is removed.")
         XCTAssertEqual(Set(LayerFileProtocol.requests.map(\.cachePolicy)), [.reloadRevalidatingCacheData])
         XCTAssertFalse(LayerFileProtocol.requests.contains { $0.url?.absoluteString == "https://files.example/unknown.geojson" })
     }
@@ -58,6 +60,17 @@ final class APILocationEventServiceTests: XCTestCase {
 
         XCTAssertEqual(try String(contentsOf: directory.appending(path: "stages.geojson"), encoding: .utf8), "stages")
         XCTAssertEqual(LayerFileProtocol.requests.map(\.cachePolicy), [.useProtocolCachePolicy])
+    }
+
+    func testMapDrawsTheLayersItHasWhenOthersAreMissing() throws {
+        let stages = #"{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"name": "Hauptbühne", "type": "stage"}, "geometry": {"type": "Polygon", "coordinates": [[[6.6257, 51.4506], [6.6258, 51.4506], [6.6258, 51.4507], [6.6257, 51.4506]]]}}]}"#
+        try Data(stages.utf8).write(to: directory.appending(path: "stages.geojson"))
+
+        let collection = try FGDArchiveDecoder().decode(directory)
+
+        XCTAssertFalse(collection.stages.isEmpty)
+        XCTAssertTrue(collection.camping.isEmpty)
+        XCTAssertTrue(collection.toilets.isEmpty)
     }
 
     private func layerClient(_ body: String) -> Client {
