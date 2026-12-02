@@ -1,0 +1,30 @@
+name: Festival API client
+
+# The iOS festival client is generated from api/openapi-festival.yml and committed. This check
+# regenerates it and fails when the committed sources differ. swift-openapi-generator runs on
+# Linux, so no macOS runner is needed; the Swift image matches the tools version the pinned
+# generator needs (6.2).
+
+on:
+  pull_request:
+    paths:
+      - "api/**"
+      - "ios/moers festival/FestivalAPI/**"
+      - ".github/workflows/festival-api-client.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generated-client:
+    name: Committed iOS client matches the API document
+    runs-on: ubuntu-latest
+    container:
+      image: swift:6.2@sha256:27e5cc21c07d96c69772d5ac5051c96fbb5c0ea4732ffcc598f173d8a29e4670
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Check the generated client
+        run: api/update-festival-api.sh --check
