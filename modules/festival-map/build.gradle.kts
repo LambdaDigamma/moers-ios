@@ -72,7 +72,6 @@ dependencies {
     implementation(project(":modules:festival-api"))
 
     implementation(platform(libs.compose.bom))
-    implementation(libs.coil)
     implementation(libs.compose.material3)
     implementation(libs.hilt)
     implementation(libs.kotlin.coroutines)
