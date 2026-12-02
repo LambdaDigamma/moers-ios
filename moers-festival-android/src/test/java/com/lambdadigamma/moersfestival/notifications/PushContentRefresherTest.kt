@@ -1,9 +1,14 @@
 package com.lambdadigamma.moersfestival.notifications
 
+import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
+import androidx.work.WorkManager
 import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.map.domain.usecase.RefreshFestivalMapUseCase
+import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import java.io.IOException
@@ -47,6 +52,21 @@ class PushContentRefresherTest {
             setOf("push-refresh-events", "push-refresh-maps"),
             PushRefreshContent.entries.map { it.uniqueWorkName }.toSet(),
         )
+    }
+
+    @Test
+    fun `a newer push replaces the waiting or running refresh of the same content`() {
+        val workManager = mockk<WorkManager>(relaxed = true)
+
+        WorkManagerPushRefreshScheduler { workManager }.schedule(PushRefreshContent.Events)
+
+        verify {
+            workManager.enqueueUniqueWork(
+                "push-refresh-events",
+                ExistingWorkPolicy.REPLACE,
+                match<OneTimeWorkRequest> { it.workSpec.input.getString(PushContentRefreshWorker.KEY_CONTENT) == "events" },
+            )
+        }
     }
 
     @Test

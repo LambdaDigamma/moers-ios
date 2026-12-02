@@ -32,13 +32,15 @@ import javax.inject.Inject
  * runs, so a coroutine started there can die with a cached process. A newer push replaces a
  * refresh of the same content that is still waiting or running, so the latest data is loaded.
  */
-class WorkManagerPushRefreshScheduler @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class WorkManagerPushRefreshScheduler(
+    private val workManager: () -> WorkManager,
 ) : PushRefreshScheduler {
 
+    @Inject
+    constructor(@ApplicationContext context: Context) : this({ WorkManager.getInstance(context) })
+
     override fun schedule(content: PushRefreshContent) {
-        WorkManager.getInstance(context)
-            .enqueueUniqueWork(content.uniqueWorkName, ExistingWorkPolicy.REPLACE, pushRefreshRequest(content))
+        workManager().enqueueUniqueWork(content.uniqueWorkName, ExistingWorkPolicy.REPLACE, pushRefreshRequest(content))
     }
 }
 
