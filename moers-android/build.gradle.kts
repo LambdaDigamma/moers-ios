@@ -275,19 +275,18 @@ tasks.create("incrementVersionCode") {
     }
 }
 
-val missingKeystoreMessage =
-    "Release signing needs ${keystorePropertiesFile.path}, which is missing; it is not built unsigned or debug-signed."
-val hasKeystoreProperties = keystoreProperties != null
-val releaseSigningTasks = setOf(
-    "writeReleaseSigningConfigVersions",
-    "packageRelease",
-    "packageReleaseUniversalApk",
-    "signReleaseBundle",
-)
-tasks.matching { it.name in releaseSigningTasks }.configureEach {
-    doFirst {
-        if (!hasKeystoreProperties) {
-            throw GradleException(missingKeystoreMessage)
+if (keystoreProperties == null) {
+    val missingKeystoreMessage =
+        "Release signing needs ${keystorePropertiesFile.path}, which is missing; it is not built unsigned or debug-signed."
+    val releaseSigningTasks = setOf(
+        "writeReleaseSigningConfigVersions",
+        "packageRelease",
+        "packageReleaseUniversalApk",
+        "signReleaseBundle",
+    )
+    tasks.configureEach {
+        if (name in releaseSigningTasks) {
+            doFirst { throw GradleException(missingKeystoreMessage) }
         }
     }
 }
