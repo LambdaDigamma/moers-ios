@@ -42,7 +42,7 @@ final class APILocationEventService: LocationEventService {
                 guard let file = FGDArchive.File(rawValue: layer.key), let source = URL(string: layer.url) else { return nil }
                 return (file, source)
             }
-            let offered = Set(files.map(\.file))
+            let offered = Set(layers.compactMap { FGDArchive.File(rawValue: $0.key) })
             for file in FGDArchive.File.allCases where !offered.contains(file) {
                 try? FileManager.default.removeItem(at: archive.fileURL(for: file))
             }
