@@ -1,6 +1,5 @@
 package com.lambdadigamma.news.presentation.list
 
-import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.lambdadigamma.core.refresh.FakeRefreshMetadataStore
 import com.lambdadigamma.core.refresh.RefreshMetadataKey
@@ -132,8 +131,6 @@ class NewsViewModelTest {
         }
 
         return NewsViewModel(
-            savedStateHandle = SavedStateHandle(),
-            eventsInitialState = NewsListUiState(),
             repository = NewsRepository(FakeNewsApi(failure = refreshFailure).both(), dao, refreshMetadataStore),
             refreshMetadataStore = refreshMetadataStore,
         )

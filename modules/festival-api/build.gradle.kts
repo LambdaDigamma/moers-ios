@@ -12,6 +12,7 @@ plugins {
 
 val festivalApiDocument = rootProject.layout.projectDirectory.file("api/openapi-festival.yml")
 val generatedClientDirectory = layout.buildDirectory.dir("generated/festival-api")
+val generateFestivalClient = tasks.named<GenerateTask>("openApiGenerate")
 
 /** The `info.version` of the document, which every request sends as `Moers-Version`. */
 val festivalApiVersion: String = providers.fileContents(festivalApiDocument).asText.map { document ->
@@ -29,7 +30,6 @@ android {
     defaultConfig {
         minSdk = 24
         buildConfigField("String", "MOERS_VERSION", "\"$festivalApiVersion\"")
-        consumerProguardFiles("consumer-rules.pro")
     }
 
     buildFeatures {
@@ -40,15 +40,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    sourceSets {
-        getByName("main") {
-            kotlin.srcDir(generatedClientDirectory.map { it.dir("src/main/kotlin") })
-        }
-    }
 }
 
 kotlin {
+    sourceSets.named("main") {
+        kotlin.srcDir(generateFestivalClient.flatMap { it.outputDir.dir("src/main/kotlin") })
+    }
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.addAll(
@@ -98,12 +95,8 @@ openApiGenerate {
     cleanupOutput.set(true)
 }
 
-val generateFestivalClient = tasks.named<GenerateTask>("openApiGenerate")
-
-tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") || it.name.startsWith("ksp") }
-    .configureEach { dependsOn(generateFestivalClient) }
-
 dependencies {
+    api(libs.okhttp)
     api(libs.retrofit)
     api(libs.kotlin.serialization)
     implementation(libs.kotlin.serialization.converter)

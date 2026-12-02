@@ -13,12 +13,9 @@ import androidx.core.app.TaskStackBuilder
 import androidx.core.net.toUri
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.lambdadigamma.events.domain.RefreshEventsUseCase
-import com.lambdadigamma.map.domain.usecase.RefreshFestivalMapUseCase
 import com.lambdadigamma.moersfestival.MainActivity
 import com.lambdadigamma.moersfestival.R
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -29,10 +26,7 @@ class MessagingService : FirebaseMessagingService() {
     lateinit var notificationManager: FestivalNotificationManager
 
     @Inject
-    lateinit var refreshEventsUseCase: RefreshEventsUseCase
-
-    @Inject
-    lateinit var refreshFestivalMapUseCase: RefreshFestivalMapUseCase
+    lateinit var pushContentRefresher: PushContentRefresher
 
     private val tag = "FcmService"
     private val channelId: String = "default_channel"
@@ -49,9 +43,7 @@ class MessagingService : FirebaseMessagingService() {
         Timber.i("Message received: %s", remoteMessage)
         Timber.i("Message data: %s", remoteMessage.data)
 
-        runBlocking {
-            handleRefreshContent(remoteMessage.data["refresh_content"])
-        }
+        pushContentRefresher.refresh(remoteMessage.data["refresh_content"])
 
         val payload = remoteMessage.toNotificationPayload() ?: return
 
@@ -77,24 +69,6 @@ class MessagingService : FirebaseMessagingService() {
                 .edit()
                 .putString("fb", token)
                 .apply()
-        }
-    }
-
-    private suspend fun handleRefreshContent(refreshContent: String?) {
-        when (refreshContent) {
-            "events" -> {
-                refreshEventsUseCase(true)
-                    .onFailure { throwable ->
-                        Timber.w(throwable, "Failed to refresh events after push notification.")
-                    }
-            }
-            "maps" -> {
-                refreshFestivalMapUseCase(true)
-                    .onFailure { throwable ->
-                        Timber.w(throwable, "Failed to refresh map data after push notification.")
-                    }
-            }
-            else -> Unit
         }
     }
 

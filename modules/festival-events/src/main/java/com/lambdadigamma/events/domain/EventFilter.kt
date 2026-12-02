@@ -1,8 +1,9 @@
-package com.lambdadigamma.events.presentation.filter
+package com.lambdadigamma.events.domain
 
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 
+/** Which events the timetable shows; the favourites use it without [showOnlyFavorites]. */
 @Parcelize
 data class EventFilter(
     val venueIds: List<Long> = emptyList(),
@@ -24,8 +25,4 @@ data class EventFilter(
     }
 }
 
-@Parcelize
-data class EventVenueFilterOption(
-    val id: Long,
-    val name: String,
-) : Parcelable
+typealias FavoriteEventsFilter = EventFilter

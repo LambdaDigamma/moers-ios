@@ -7,7 +7,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
     alias(libs.plugins.ksp)
     id("org.jetbrains.kotlin.plugin.parcelize")
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.composeCompiler)
 }
 
@@ -77,6 +76,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.coil)
     implementation(libs.coil.network)
+    runtimeOnly(libs.ktor.client.android)
     implementation(libs.compose.material3)
     implementation(libs.hilt)
     implementation(libs.kotlin.coroutines)

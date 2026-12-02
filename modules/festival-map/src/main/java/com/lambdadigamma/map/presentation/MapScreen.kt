@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lambdadigamma.events.presentation.venue.composable.VenueDetailContent
+import com.lambdadigamma.events.presentation.venue.VenueDetailIntent
 import com.lambdadigamma.events.presentation.venue.composable.VenueDetailStateProvider
 import com.lambdadigamma.map.R
 import com.lambdadigamma.map.presentation.composable.BoothDetailContent
@@ -122,10 +123,11 @@ internal fun MapScreen(
 
                         is MapSelection.Place -> VenueDetailStateProvider(
                             placeId = selection.value.id,
-                        ) { venueUiState ->
+                        ) { venueUiState, onVenueIntent ->
                             VenueDetailContent(
                                 uiState = venueUiState,
                                 onShowEvent = onShowEvent,
+                                onRetry = { onVenueIntent(VenueDetailIntent.Retry) },
                                 onDismiss = { onIntent(MapIntent.ClearSelection) },
                                 useSectionContainers = false,
                                 modifier = Modifier

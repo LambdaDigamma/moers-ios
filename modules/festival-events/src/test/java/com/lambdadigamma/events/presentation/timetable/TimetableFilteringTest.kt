@@ -3,7 +3,7 @@ package com.lambdadigamma.events.presentation.timetable
 import com.lambdadigamma.core.geo.Point
 import com.lambdadigamma.events.presentation.EventDisplayable
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
-import com.lambdadigamma.events.presentation.filter.EventFilter
+import com.lambdadigamma.events.domain.EventFilter
 import com.lambdadigamma.events.presentation.filter.EventVenueFilterOption
 import org.junit.jupiter.api.Test
 import java.util.Date

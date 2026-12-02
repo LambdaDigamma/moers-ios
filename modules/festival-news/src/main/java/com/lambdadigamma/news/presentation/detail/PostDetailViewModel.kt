@@ -1,64 +1,68 @@
 package com.lambdadigamma.news.presentation.detail
 
-import androidx.lifecycle.SavedStateHandle
-import com.lambdadigamma.core.base.BaseViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lambdadigamma.core.extensions.resultOf
 import com.lambdadigamma.news.data.NewsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import com.lambdadigamma.core.extensions.resultOf
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
+/**
+ * A post from Room while its current version loads. The post is read from the stored row only,
+ * so the saved state holds nothing but the id the screen was opened with. A post that is gone
+ * once loading finished (not on the server, or deleted by a feed refresh because it is not in
+ * the feed) is not found.
+ */
 @HiltViewModel(assistedFactory = PostDetailViewModel.Factory::class)
 class PostDetailViewModel @AssistedInject constructor(
     private val repository: NewsRepository,
-    savedStateHandle: SavedStateHandle,
     @param:Assisted private val postId: Int,
-    initialState: PostDetailUiState,
-) : BaseViewModel<PostDetailUiState, PostDetailUiState.PartialState, Nothing, PostDetailIntent>(
-    savedStateHandle = savedStateHandle,
-    initialState = initialState,
-) {
+) : ViewModel() {
+
+    private val articleLoad = MutableStateFlow<ArticleLoad>(ArticleLoad.Loading)
+
+    val uiState: StateFlow<PostDetailUiState> = combine(repository.article(postId), articleLoad) { article, load ->
+        PostDetailUiState(
+            isLoading = load == ArticleLoad.Loading,
+            article = article,
+            isError = (load as? ArticleLoad.Failed)?.throwable?.takeIf { article?.body == null },
+            isNotFound = article == null && load == ArticleLoad.Done,
+        )
+    }
+        .catch { throwable -> emit(PostDetailUiState(isError = throwable)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, PostDetailUiState(isLoading = true))
 
     init {
-        acceptIntent(PostDetailIntent.GetData)
+        loadArticle()
     }
 
-    override fun mapIntents(intent: PostDetailIntent): Flow<PostDetailUiState.PartialState> =
+    fun acceptIntent(intent: PostDetailIntent) {
         when (intent) {
-            PostDetailIntent.GetData -> merge(storedArticle(), refresh())
+            PostDetailIntent.Retry -> loadArticle()
         }
-
-    override fun reduceUiState(
-        previousState: PostDetailUiState,
-        partialState: PostDetailUiState.PartialState,
-    ): PostDetailUiState = when (partialState) {
-        PostDetailUiState.PartialState.Loading -> previousState.copy(isLoading = true, isError = null)
-        is PostDetailUiState.PartialState.Fetched -> previousState.copy(
-            isLoading = partialState.article?.body == null && previousState.isError == null,
-            article = partialState.article,
-        )
-        is PostDetailUiState.PartialState.Error -> previousState.copy(
-            isLoading = false,
-            isError = partialState.throwable.takeIf { previousState.article?.body == null },
-        )
     }
 
-    private fun storedArticle(): Flow<PostDetailUiState.PartialState> = repository.article(postId)
-        .map<_, PostDetailUiState.PartialState> { PostDetailUiState.PartialState.Fetched(it) }
-        .onStart { emit(PostDetailUiState.PartialState.Loading) }
-        .catch { emit(PostDetailUiState.PartialState.Error(it)) }
+    private fun loadArticle() {
+        viewModelScope.launch {
+            articleLoad.value = ArticleLoad.Loading
+            articleLoad.value = resultOf { repository.refreshArticle(postId) }
+                .fold(onSuccess = { ArticleLoad.Done }, onFailure = { ArticleLoad.Failed(it) })
+        }
+    }
 
-    private fun refresh(): Flow<PostDetailUiState.PartialState> = flow {
-        resultOf { repository.refreshArticle(postId) }
-            .onFailure { emit(PostDetailUiState.PartialState.Error(it)) }
+    private sealed interface ArticleLoad {
+        data object Loading : ArticleLoad
+        data object Done : ArticleLoad
+        data class Failed(val throwable: Throwable) : ArticleLoad
     }
 
     @AssistedFactory

@@ -3,7 +3,7 @@ package com.lambdadigamma.events.presentation.timetable
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import com.lambdadigamma.events.presentation.EventDisplayable
-import com.lambdadigamma.events.presentation.filter.EventFilter
+import com.lambdadigamma.events.domain.EventFilter
 import com.lambdadigamma.events.presentation.filter.EventVenueFilterOption
 import kotlinx.parcelize.Parcelize
 import java.util.Date

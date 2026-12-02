@@ -6,8 +6,6 @@ plugins {
     alias(libs.plugins.junit)
     id("org.jetbrains.kotlin.android")
     alias(libs.plugins.ksp)
-    id("org.jetbrains.kotlin.plugin.parcelize")
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.composeCompiler)
 
 }
@@ -87,6 +85,7 @@ dependencies {
     implementation(libs.room)
     implementation(libs.timber)
     testImplementation(libs.bundles.common.test)
+    testImplementation(libs.okhttp)
     testImplementation(libs.retrofit)
     androidTestImplementation(libs.bundles.common.android.test)
     debugImplementation(libs.debug.compose.manifest)

@@ -30,7 +30,7 @@ private fun RichText.toNode(): ProsemirrorNode? {
         "hardBreak" -> NodeHardBreak()
         "horizontalRule" -> NodeHorizontalRule()
         "bulletList" -> NodeBulletList(content = children)
-        "orderedList" -> NodeOrderedList(content = children)
+        "orderedList" -> NodeOrderedList(content = children, start = start ?: 1)
         "listItem" -> NodeListItem(content = children)
         "blockquote" -> NodeBlockquote(content = children)
         else -> when {

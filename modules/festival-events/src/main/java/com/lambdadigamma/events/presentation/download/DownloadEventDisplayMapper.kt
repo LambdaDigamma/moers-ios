@@ -11,7 +11,6 @@ internal fun EventDetail.toDownloadDisplayable(
     return EventDownloadDisplayable(
         id = event.id,
         name = event.title,
-        hasPageDownloaded = body.isNotEmpty(),
         hasMediaAvailable = hasMediaAvailable,
         hasMediaDownloaded = hasMediaAvailable && event.id in mediaDownloadedEventIds,
     )

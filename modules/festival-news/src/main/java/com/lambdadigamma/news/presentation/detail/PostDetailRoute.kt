@@ -21,6 +21,7 @@ fun PostDetailRoute(
     PostDetailScreen(
         uiState = uiState,
         onBack = onBack,
+        onRetry = { viewModel.acceptIntent(PostDetailIntent.Retry) },
     )
 
 }

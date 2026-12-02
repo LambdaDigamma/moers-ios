@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lambdadigamma.core.refresh.RefreshFailureMessageFormatter
 import com.lambdadigamma.core.ui.NavigationBackButton
@@ -30,6 +32,7 @@ import com.lambdadigamma.pages.content.PictureView
 fun PostDetailScreen(
     uiState: PostDetailUiState,
     onBack: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -43,17 +46,38 @@ fun PostDetailScreen(
         val error = uiState.isError
         when {
             article != null -> NativePostPage(article = article, isLoadingBody = uiState.isLoading, modifier = Modifier.padding(padding))
-            error != null -> Box(Modifier.padding(padding).fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = stringResource(R.string.news_load_error), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = RefreshFailureMessageFormatter.format(context = LocalContext.current, throwable = error),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
+            error != null -> PostMessage(
+                title = stringResource(R.string.news_load_error),
+                message = RefreshFailureMessageFormatter.format(context = LocalContext.current, throwable = error),
+                onRetry = onRetry,
+                modifier = Modifier.padding(padding),
+            )
+            uiState.isNotFound -> PostMessage(
+                title = stringResource(R.string.news_post_not_found),
+                message = null,
+                onRetry = onRetry,
+                modifier = Modifier.padding(padding),
+            )
             else -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostMessage(
+    title: String,
+    message: String?,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            message?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
+            Button(onClick = onRetry, modifier = Modifier.padding(top = 8.dp)) {
+                Text(text = stringResource(R.string.news_retry))
             }
         }
     }

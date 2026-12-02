@@ -6,6 +6,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VenueDetailViewModelTest {
@@ -72,6 +75,35 @@ class VenueDetailViewModelTest {
 
         assertEquals("Festivalhalle", viewModel.uiState.value.place?.name)
         assertNull(viewModel.uiState.value.isError)
+    }
+
+    @Test
+    fun `a retry after a failed load loads the program again`() = runTest(dispatcher) {
+        coEvery { repository.refresh(any()) } throws IOException("offline")
+        val viewModel = VenueDetailViewModel(repository, placeId = 3).also { advanceUntilIdle() }
+        val response = CompletableDeferred<Unit>()
+        coEvery { repository.refresh(true) } coAnswers { response.await(); stored.value = venue() }
+
+        viewModel.acceptIntent(VenueDetailIntent.Retry)
+
+        assertTrue(viewModel.uiState.value.isLoading)
+        assertNull(viewModel.uiState.value.isError)
+
+        response.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { repository.refresh(force = true) }
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertEquals("Festivalhalle", viewModel.uiState.value.place?.name)
+    }
+
+    @Test
+    fun `a venue missing after a successful load is not found`() = runTest(dispatcher) {
+        val state = VenueDetailViewModel(repository, placeId = 3).also { advanceUntilIdle() }.uiState.value
+
+        assertFalse(state.isLoading)
+        assertNull(state.place)
+        assertNull(state.isError)
     }
 
     private fun venue() = Venue(

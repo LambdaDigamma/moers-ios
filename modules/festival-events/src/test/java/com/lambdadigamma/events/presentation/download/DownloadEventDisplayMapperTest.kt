@@ -17,7 +17,6 @@ class DownloadEventDisplayMapperTest {
     fun `should hide image row state when event has no pictures`() {
         val displayable = eventDetail(body = listOf(BodyBlock.Text(RichText(type = "doc")))).toDownloadDisplayable()
 
-        assertTrue(displayable.hasPageDownloaded)
         assertFalse(displayable.hasMediaAvailable)
         assertFalse(displayable.hasMediaDownloaded)
     }
@@ -45,7 +44,14 @@ class DownloadEventDisplayMapperTest {
 
         assertTrue(withMedia.toDownloadDisplayable(mediaDownloadedEventIds = setOf(1, 2)).hasMediaDownloaded)
         assertFalse(withoutMedia.toDownloadDisplayable(mediaDownloadedEventIds = setOf(1, 2)).hasMediaDownloaded)
-        assertFalse(withoutMedia.toDownloadDisplayable().hasPageDownloaded)
+    }
+
+    @Test
+    fun `a stored event without body blocks counts as downloaded`() {
+        val row = eventDetail(body = emptyList()).toDownloadDisplayable().toRowState()
+
+        assertEquals(DownloadEventState.DOWNLOADED, row.contentState)
+        assertEquals(null, row.imageState)
     }
 
     private fun eventDetail(

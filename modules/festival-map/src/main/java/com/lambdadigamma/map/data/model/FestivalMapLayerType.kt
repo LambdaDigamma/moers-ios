@@ -62,16 +62,5 @@ internal enum class FestivalMapLayerType(
 
     companion object {
         fun fromKey(key: String): FestivalMapLayerType? = entries.firstOrNull { it.remoteKey == key }
-
-        val ordered = listOf(
-            Surfaces,
-            Camping,
-            Stages,
-            Transportation,
-            MedicalService,
-            Tickets,
-            Toilets,
-            Dorf,
-        )
     }
 }

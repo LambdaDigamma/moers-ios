@@ -10,7 +10,7 @@ import com.lambdadigamma.events.data.local.preferences.TimetableFilterRepository
 import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import com.lambdadigamma.events.presentation.EventDisplayable
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
-import com.lambdadigamma.events.presentation.filter.EventFilter
+import com.lambdadigamma.events.domain.EventFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
