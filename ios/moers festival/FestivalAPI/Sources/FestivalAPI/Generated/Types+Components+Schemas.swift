@@ -661,7 +661,7 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/schemas/MapLayer`.
         public struct MapLayer: Codable, Hashable, Sendable {
-            /// The resource is the layer's key.
+            /// Which layer this is, such as `stages` or `toilets`.
             ///
             /// - Remark: Generated from `#/components/schemas/MapLayer/key`.
             public var key: Swift.String
@@ -672,7 +672,7 @@ extension Components {
             /// Creates a new `MapLayer`.
             ///
             /// - Parameters:
-            ///   - key: The resource is the layer's key.
+            ///   - key: Which layer this is, such as `stages` or `toilets`.
             ///   - url: The GeoJSON file (`application/geo+json`).
             public init(
                 key: Swift.String,
@@ -715,14 +715,14 @@ extension Components {
         ///
         /// - Remark: Generated from `#/components/schemas/NewsFeed`.
         public struct NewsFeed: Codable, Hashable, Sendable {
-            /// The resource is the list of sections.
+            /// The sections that have posts, in display order.
             ///
             /// - Remark: Generated from `#/components/schemas/NewsFeed/sections`.
             public var sections: [Components.Schemas.NewsSection]
             /// Creates a new `NewsFeed`.
             ///
             /// - Parameters:
-            ///   - sections: The resource is the list of sections.
+            ///   - sections: The sections that have posts, in display order.
             public init(sections: [Components.Schemas.NewsSection]) {
                 self.sections = sections
             }
