@@ -7,7 +7,7 @@ import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.events.data.local.preferences.TimetableFilterRepository
 import com.lambdadigamma.events.domain.RefreshEventsUseCase
-import com.lambdadigamma.events.presentation.filter.EventFilter
+import com.lambdadigamma.events.domain.EventFilter
 import com.lambdadigamma.events.presentation.filter.EventVenueFilterOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow

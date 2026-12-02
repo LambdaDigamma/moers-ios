@@ -3,12 +3,11 @@ package com.lambdadigamma.events.presentation.favorites
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import com.lambdadigamma.events.presentation.EventDisplayable
-import com.lambdadigamma.events.presentation.filter.EventFilter
+import com.lambdadigamma.events.domain.FavoriteEventsFilter
 import com.lambdadigamma.events.presentation.filter.EventVenueFilterOption
 import kotlinx.parcelize.Parcelize
 import java.util.Date
 
-typealias FavoriteEventsFilter = EventFilter
 typealias FavoriteVenueFilterOption = EventVenueFilterOption
 
 @Parcelize

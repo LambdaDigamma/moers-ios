@@ -1,5 +1,6 @@
 package com.lambdadigamma.events.presentation.favorites
 
+import com.lambdadigamma.events.domain.FavoriteEventsFilter
 import androidx.lifecycle.SavedStateHandle
 import com.lambdadigamma.core.base.BaseViewModel
 import com.lambdadigamma.events.data.EventRepository
