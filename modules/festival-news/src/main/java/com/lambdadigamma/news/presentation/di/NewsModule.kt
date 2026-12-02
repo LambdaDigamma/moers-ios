@@ -2,7 +2,6 @@ package com.lambdadigamma.news.presentation.di
 
 import com.lambdadigamma.core.navigation.NavigationFactory
 import com.lambdadigamma.news.presentation.NewsNavigationFactory
-import com.lambdadigamma.news.presentation.detail.PostDetailUiState
 import com.lambdadigamma.news.presentation.list.NewsListUiState
 import dagger.Binds
 import dagger.Module
@@ -19,9 +18,6 @@ internal object NewsViewModelModule {
 
     @Provides
     fun provideInitialNewsListUiState(): NewsListUiState = NewsListUiState(isLoading = true)
-
-    @Provides
-    fun provideInitialPostDetailUiState(): PostDetailUiState = PostDetailUiState(isLoading = true)
 
 }
 
