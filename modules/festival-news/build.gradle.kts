@@ -6,7 +6,6 @@ plugins {
     alias(libs.plugins.junit)
     id("org.jetbrains.kotlin.android")
     alias(libs.plugins.ksp)
-    id("org.jetbrains.kotlin.plugin.parcelize")
     alias(libs.plugins.composeCompiler)
 
 }
