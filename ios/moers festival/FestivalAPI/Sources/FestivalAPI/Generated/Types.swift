@@ -44,7 +44,7 @@ public protocol APIProtocol: Sendable {
     /// - Remark: HTTP `GET /v2/festival/stream`.
     /// - Remark: Generated from `#/paths//v2/festival/stream/get(festival.v2.stream.show)`.
     func festival_v2_stream_show(_ input: Operations.Festival_v2_stream_show.Input) async throws -> Operations.Festival_v2_stream_show.Output
-    /// The venues of the current festival.
+    /// The venues of the current festival: the places of its scheduled events.
     ///
     /// - Remark: HTTP `GET /v2/festival/venues`.
     /// - Remark: Generated from `#/paths//v2/festival/venues/get(festival.v2.venues.index)`.
@@ -125,7 +125,7 @@ extension APIProtocol {
     public func festival_v2_stream_show(headers: Operations.Festival_v2_stream_show.Input.Headers = .init()) async throws -> Operations.Festival_v2_stream_show.Output {
         try await festival_v2_stream_show(Operations.Festival_v2_stream_show.Input(headers: headers))
     }
-    /// The venues of the current festival.
+    /// The venues of the current festival: the places of its scheduled events.
     ///
     /// - Remark: HTTP `GET /v2/festival/venues`.
     /// - Remark: Generated from `#/paths//v2/festival/venues/get(festival.v2.venues.index)`.

@@ -343,7 +343,7 @@ paths:
     get:
       tags:
         - Venues
-      summary: 'The venues of the current festival.'
+      summary: 'The venues of the current festival: the places of its scheduled events.'
       operationId: festival.v2.venues.index
       parameters:
         -
@@ -475,7 +475,7 @@ components:
         - text
       properties:
         type:
-          description: "Turns the body of a page into the typed blocks the apps render: `text` (a ProseMirror\ndocument), `image`, `gallery`, `video`, `quote` and `link`.\n\nThe post editor places typed nodes (PostContentNode) at the top level of a text; each\nbecomes a block of its own and splits the text around it. Block quotes of older texts become\n`quote` blocks the same way, so a text block never holds one."
+          description: "Turns the body of a page into the typed blocks the apps render: `text` (a ProseMirror\ndocument), `image`, `gallery`, `video`, `quote` and `link`.\n\nThe post editor places typed nodes (PostContentNode) at the top level of a text; each\nbecomes a block of its own and splits the text around it. Block quotes of older texts become\n`quote` blocks the same way, so a text block never holds one.\n\nLink and video blocks always carry http(s) URLs. A link mark in a text may also write an\ne-mail or call a phone number (`mailto:`, `tel:`); marks with other targets are removed and\ntheir text stays."
           type: string
           enum:
             - text
@@ -523,6 +523,7 @@ components:
         attrs:
           properties:
             href:
+              description: 'The target of a link mark: an http(s), `mailto:` or `tel:` URL; links to other targets are removed and their text kept.'
               type: string
           type: object
           additionalProperties: true
@@ -789,7 +790,7 @@ components:
           $ref: '#/components/schemas/Video'
           description: 'Left out when the post has no video.'
         url:
-          description: 'Where the post lives on the web: the Instagram post or the page on the festival website.'
+          description: 'Where the post lives on the web: its own link, such as the Instagram post, or else its page on the Mein Moers website.'
           type: string
           format: uri
       type: object

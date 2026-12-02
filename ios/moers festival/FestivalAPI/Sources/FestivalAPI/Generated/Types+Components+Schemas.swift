@@ -97,6 +97,10 @@ extension Components {
             /// becomes a block of its own and splits the text around it. Block quotes of older texts become
             /// `quote` blocks the same way, so a text block never holds one.
             ///
+            /// Link and video blocks always carry http(s) URLs. A link mark in a text may also write an
+            /// e-mail or call a phone number (`mailto:`, `tel:`); marks with other targets are removed and
+            /// their text stays.
+            ///
             /// - Remark: Generated from `#/components/schemas/TextBlock/type`.
             @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
                 case text = "text"
@@ -107,6 +111,10 @@ extension Components {
             /// The post editor places typed nodes (PostContentNode) at the top level of a text; each
             /// becomes a block of its own and splits the text around it. Block quotes of older texts become
             /// `quote` blocks the same way, so a text block never holds one.
+            ///
+            /// Link and video blocks always carry http(s) URLs. A link mark in a text may also write an
+            /// e-mail or call a phone number (`mailto:`, `tel:`); marks with other targets are removed and
+            /// their text stays.
             ///
             /// - Remark: Generated from `#/components/schemas/TextBlock/type`.
             public var _type: Components.Schemas.TextBlock._TypePayload
@@ -256,6 +264,8 @@ extension Components {
             public var _type: Swift.String
             /// - Remark: Generated from `#/components/schemas/RichTextMark/attrs`.
             public struct AttrsPayload: Codable, Hashable, Sendable {
+                /// The target of a link mark: an http(s), `mailto:` or `tel:` URL; links to other targets are removed and their text kept.
+                ///
                 /// - Remark: Generated from `#/components/schemas/RichTextMark/attrs/href`.
                 public var href: Swift.String?
                 /// A container of undocumented properties.
@@ -263,7 +273,7 @@ extension Components {
                 /// Creates a new `AttrsPayload`.
                 ///
                 /// - Parameters:
-                ///   - href:
+                ///   - href: The target of a link mark: an http(s), `mailto:` or `tel:` URL; links to other targets are removed and their text kept.
                 ///   - additionalProperties: A container of undocumented properties.
                 public init(
                     href: Swift.String? = nil,
@@ -748,7 +758,7 @@ extension Components {
             ///
             /// - Remark: Generated from `#/components/schemas/NewsItem/video`.
             public var video: Components.Schemas.Video?
-            /// Where the post lives on the web: the Instagram post or the page on the festival website.
+            /// Where the post lives on the web: its own link, such as the Instagram post, or else its page on the Mein Moers website.
             ///
             /// - Remark: Generated from `#/components/schemas/NewsItem/url`.
             public var url: Swift.String
@@ -762,7 +772,7 @@ extension Components {
             ///   - publishedAt:
             ///   - image: Left out when the post has no picture.
             ///   - video: Left out when the post has no video.
-            ///   - url: Where the post lives on the web: the Instagram post or the page on the festival website.
+            ///   - url: Where the post lives on the web: its own link, such as the Instagram post, or else its page on the Mein Moers website.
             public init(
                 id: Swift.Int,
                 kind: Components.Schemas.NewsItem.KindPayload,

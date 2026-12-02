@@ -1894,7 +1894,7 @@ public enum Operations {
             }
         }
     }
-    /// The venues of the current festival.
+    /// The venues of the current festival: the places of its scheduled events.
     ///
     /// - Remark: HTTP `GET /v2/festival/venues`.
     /// - Remark: Generated from `#/paths//v2/festival/venues/get(festival.v2.venues.index)`.
