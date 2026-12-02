@@ -35,8 +35,20 @@ class NewsRepository @Inject constructor(
             .onFailure { Timber.w(it, "Failed to store news refresh timestamp.") }
     }
 
+    /**
+     * Stores the current version of a post. A post the server does not know (404) is deleted, so
+     * a stale copy stops showing and the post reads as not found.
+     */
     suspend fun refreshArticle(postId: Int) {
-        val article = api.cached.festivalV2NewsShow(post = postId).requireBody().data.toDomain()
-        dao.upsertPost(article.toRow())
+        val response = api.cached.festivalV2NewsShow(post = postId)
+        if (response.code() == HTTP_NOT_FOUND) {
+            dao.deletePost(postId)
+            return
+        }
+        dao.upsertPost(response.requireBody().data.toDomain().toRow())
+    }
+
+    private companion object {
+        const val HTTP_NOT_FOUND = 404
     }
 }

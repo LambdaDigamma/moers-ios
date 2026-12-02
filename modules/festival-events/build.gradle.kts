@@ -71,7 +71,7 @@ dependencies {
 
     implementation(project(":modules:core"))
     implementation(project(":modules:festival-api"))
-    implementation(project(":modules:pages"))
+    api(project(":modules:pages"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.coil)
@@ -92,7 +92,6 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.core.ktx)
     testImplementation(libs.bundles.common.test)
-    testImplementation(libs.retrofit)
     androidTestImplementation(libs.bundles.common.android.test)
     debugImplementation(libs.debug.compose.manifest)
 

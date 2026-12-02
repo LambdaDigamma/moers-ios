@@ -8,6 +8,7 @@ import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.news.data.NewsRepository
 import com.lambdadigamma.news.domain.NewsFeed
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,8 @@ class NewsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val refresh = MutableStateFlow(RefreshState())
+    private var refreshJob: Job? = null
+    private var isForcedRefreshRunning = false
 
     private val eventChannel = Channel<NewsListEvents>(Channel.BUFFERED)
     val event: Flow<NewsListEvents> = eventChannel.receiveAsFlow()
@@ -62,8 +65,20 @@ class NewsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * One refresh at a time, so the spinner follows the refresh that is running: a request while
+     * one runs is covered by it, except that a forced refresh (pull to refresh) replaces an
+     * unforced one, which might answer from the HTTP cache. The spinner is cleared only once the
+     * refresh no longer suspends, so no request arrives while it looks idle but is not.
+     */
     private fun refreshNews(force: Boolean) {
-        viewModelScope.launch {
+        val runningJob = refreshJob?.takeIf { it.isActive }
+        if (runningJob != null && (isForcedRefreshRunning || !force)) {
+            return
+        }
+        runningJob?.cancel()
+        isForcedRefreshRunning = force
+        refreshJob = viewModelScope.launch {
             refresh.update { it.copy(isRefreshing = true, error = null) }
             resultOf { repository.refreshFeed(force) }
                 .onSuccess { refresh.value = RefreshState() }
@@ -71,11 +86,12 @@ class NewsViewModel @Inject constructor(
                     if (uiState.value.feed.isEmpty) {
                         refresh.value = RefreshState(error = throwable)
                     } else {
+                        val lastSuccessfulRefresh = getLastSuccessfulRefresh()
                         refresh.value = RefreshState()
                         publishEvent(
                             NewsListEvents.ShowRefreshError(
                                 throwable = throwable,
-                                lastSuccessfulRefresh = getLastSuccessfulRefresh(),
+                                lastSuccessfulRefresh = lastSuccessfulRefresh,
                             ),
                         )
                     }

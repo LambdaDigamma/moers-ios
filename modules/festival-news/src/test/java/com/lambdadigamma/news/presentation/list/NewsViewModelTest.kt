@@ -13,9 +13,13 @@ import com.lambdadigamma.news.data.local.NewsSectionPostCached
 import com.lambdadigamma.news.data.local.NewsPostSummaryCached
 import com.lambdadigamma.news.data.local.NewsSectionWithPostsCached
 import com.lambdadigamma.news.data.toDomain
+import com.lambdadigamma.news.domain.NewsFeed
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -32,6 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewsViewModelTest {
@@ -119,6 +124,53 @@ class NewsViewModelTest {
             assertEquals(throwable, objectUnderTest.uiState.value.isError)
             expectNoEvents()
         }
+    }
+
+    @Test
+    fun `pull to refresh during the first refresh keeps the spinner until the forced refresh ends`() = runTest(dispatcher) {
+        val unforcedResponse = CompletableDeferred<Unit>()
+        val forcedResponse = CompletableDeferred<Unit>()
+        val repository = mockk<NewsRepository> {
+            every { feed() } returns MutableStateFlow(NewsFeed())
+            coEvery { refreshFeed(false) } coAnswers { unforcedResponse.await() }
+            coEvery { refreshFeed(true) } coAnswers { forcedResponse.await() }
+        }
+        val objectUnderTest = NewsViewModel(repository, FakeRefreshMetadataStore())
+
+        objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = false))
+        objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
+        unforcedResponse.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(objectUnderTest.uiState.value.isRefreshing)
+
+        forcedResponse.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(objectUnderTest.uiState.value.isRefreshing)
+        coVerify(exactly = 1) { repository.refreshFeed(true) }
+    }
+
+    @Test
+    fun `an unforced refresh during a forced one does not start another`() = runTest(dispatcher) {
+        val forcedResponse = CompletableDeferred<Unit>()
+        val repository = mockk<NewsRepository> {
+            every { feed() } returns MutableStateFlow(NewsFeed())
+            coEvery { refreshFeed(true) } coAnswers { forcedResponse.await() }
+        }
+        val objectUnderTest = NewsViewModel(repository, FakeRefreshMetadataStore())
+
+        objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
+        objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = false))
+        advanceUntilIdle()
+
+        assertTrue(objectUnderTest.uiState.value.isRefreshing)
+        coVerify(exactly = 0) { repository.refreshFeed(false) }
+
+        forcedResponse.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(objectUnderTest.uiState.value.isRefreshing)
     }
 
     private fun buildViewModel(

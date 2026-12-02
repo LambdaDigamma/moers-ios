@@ -107,6 +107,7 @@ dependencies {
     implementation(libs.compose.webview)
     implementation(libs.core.ktx)
     implementation(libs.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation.hilt)
     implementation(libs.kotlin.serialization)

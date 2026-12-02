@@ -43,6 +43,9 @@ interface NewsDao {
     @Insert
     suspend fun insertEntries(entries: List<NewsSectionPostCached>)
 
+    @Query("DELETE FROM news_posts WHERE id = :postId")
+    suspend fun deletePost(postId: Int)
+
     @Query("DELETE FROM news_sections")
     suspend fun deleteSections()
 

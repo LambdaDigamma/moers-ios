@@ -89,9 +89,22 @@ class NewsRepositoryTest {
     }
 
     @Test
-    fun `a missing article is an HTTP error`() = runTest {
+    fun `an article the server does not know is deleted instead of failing`() = runTest {
         val repository = NewsRepository(FakeNewsApi().both(), dao, refreshMetadataStore)
 
-        assertThrows<HttpException> { repository.refreshArticle(1) }
+        repository.refreshArticle(1)
+
+        coVerify { dao.deletePost(1) }
+        coVerify(exactly = 0) { dao.upsertPost(any()) }
+    }
+
+    @Test
+    fun `any other HTTP error keeps the stored article`() = runTest {
+        val repository = NewsRepository(FakeNewsApi(articleErrorCode = 500).both(), dao, refreshMetadataStore)
+
+        val error = assertThrows<HttpException> { repository.refreshArticle(1) }
+
+        assertEquals(500, error.code())
+        coVerify(exactly = 0) { dao.deletePost(any()) }
     }
 }
