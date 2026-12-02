@@ -17,7 +17,7 @@ public class FGDArchiveDecoder {
         let archive = FGDArchive(directory: fgdDirectory)
         let camping = try decodeFeatures(CampingFeature.self, from: .camping, in: archive)
         let dorf = try decodeFeatures(DorfFeature.self, from: .dorf, in: archive)
-        let medicalService = try decodeFeatures(MedicalServiceFeature.self, from: .medical_service, in: archive)
+        let medicalService = try decodeFeatures(MedicalServiceFeature.self, from: .medicalService, in: archive)
         let stages = try decodeFeatures(StageFeature.self, from: .stages, in: archive)
         let surfaces = try decodeFeatures(SurfaceFeature.self, from: .surfaces, in: archive)
         let tickets = try decodeFeatures(TicketFeature.self, from: .tickets, in: archive)

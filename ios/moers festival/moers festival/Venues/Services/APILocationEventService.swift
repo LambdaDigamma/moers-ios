@@ -11,13 +11,20 @@ import OSLog
 
 /// Venues and map layers from the festival API. Only layers the map knows how to draw
 /// (FGDArchive.File) are downloaded; a failed download keeps the previous file.
+///
+/// Freshness comes from HTTP caching: an ordinary update may answer from the cache, a forced
+/// one (a "maps" push) revalidates the layer list and every file with the server.
 final class APILocationEventService: LocationEventService {
 
     private let api: FestivalAPI
+    private let session: URLSession
+    private let directory: URL?
     private let logger = Logger(subsystem: "de.okfn.niederrhein.moers-festival", category: "Map")
 
-    init(api: FestivalAPI) {
+    init(api: FestivalAPI, session: URLSession = .shared, directory: URL? = LocalFGDStore.directory()) {
         self.api = api
+        self.session = session
+        self.directory = directory
     }
 
     func showVenue(id: Place.ID) async throws -> Place {
@@ -26,18 +33,17 @@ final class APILocationEventService: LocationEventService {
 
     func updateLocalFestivalArchive(force: Bool) async {
         do {
-            let layers = try await api.client.festival_v2_map_layers_index().ok.body.json.data
-            let files: [(key: String, source: URL, file: URL)] = await MainActor.run {
-                LocalFGDStore.createDirectoryIfNeeded()
-                let knownKeys = Set(FGDArchive.File.allCases.map { "\($0)" })
-                return layers.compactMap { layer in
-                    guard knownKeys.contains(layer.key), let source = URL(string: layer.url), let file = LocalFGDStore.getFileUrl(key: layer.key) else { return nil }
-                    return (layer.key, source, file)
-                }
+            guard let directory else { return }
+            let layers = try await api.client(revalidating: force).festival_v2_map_layers_index().ok.body.json.data
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let archive = FGDArchive(directory: directory)
+            let files = layers.compactMap { layer -> (file: FGDArchive.File, source: URL)? in
+                guard let file = FGDArchive.File(rawValue: layer.key), let source = URL(string: layer.url) else { return nil }
+                return (file, source)
             }
             await withTaskGroup(of: Void.self) { group in
                 for layer in files {
-                    group.addTask { await self.download(layer.source, to: layer.file, key: layer.key, force: force) }
+                    group.addTask { await self.download(layer.source, to: archive.fileURL(for: layer.file), force: force) }
                 }
             }
         } catch {
@@ -48,19 +54,18 @@ final class APILocationEventService: LocationEventService {
         }
     }
 
-    private func download(_ source: URL, to file: URL, key: String, force: Bool) async {
-        let lastUpdate = LastUpdate(key: "fgd-\(key)")
-        guard force || lastUpdate.shouldReload(ttl: .minutes(120)) else { return }
+    private func download(_ source: URL, to file: URL, force: Bool) async {
+        var request = URLRequest(url: source)
+        request.cachePolicy = force ? .reloadRevalidatingCacheData : .useProtocolCachePolicy
         do {
-            let (data, response) = try await URLSession.shared.data(from: source)
+            let (data, response) = try await session.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                logger.error("Map layer \(key) answered \((response as? HTTPURLResponse)?.statusCode ?? 0)")
+                logger.error("Map layer \(file.lastPathComponent) answered \((response as? HTTPURLResponse)?.statusCode ?? 0)")
                 return
             }
             try data.write(to: file, options: .atomic)
-            lastUpdate.setNow()
         } catch {
-            logger.error("Downloading map layer \(key) failed: \(error.localizedDescription)")
+            logger.error("Downloading map layer \(file.lastPathComponent) failed: \(error.localizedDescription)")
         }
     }
 

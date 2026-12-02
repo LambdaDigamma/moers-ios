@@ -24,26 +24,6 @@ public class LocalFGDStore {
         
     }
     
-    public static func createDirectoryIfNeeded() {
-        
-        guard let directory = directory() else { return }
-        
-        if !fileManager.fileExists(atPath: directory.path) {
-            do {
-                try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-            } catch {
-                print("Error creating directory: \(error.localizedDescription)")
-            }
-        }
-        
-    }
-    
-    public static func getFileUrl(key: String) -> URL? {
-        
-        return directory()?.appendingPathComponent("\(key).geojson")
-        
-    }
-
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 }

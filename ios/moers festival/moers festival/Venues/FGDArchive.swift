@@ -27,11 +27,12 @@ public struct FGDArchive {
         baseDirectory = directory
     }
     
-    public enum File: CaseIterable {
+    /// The map layers the app draws; the raw value is the layer's `key` in the festival API.
+    public enum File: String, CaseIterable {
         
         case camping
         case dorf
-        case medical_service
+        case medicalService = "medical_service"
         case stages
         case surfaces
         case tickets
@@ -39,7 +40,7 @@ public struct FGDArchive {
         case transportation
         
         public var filename: String {
-            return "\(self).geojson"
+            return "\(rawValue).geojson"
         }
         
     }
