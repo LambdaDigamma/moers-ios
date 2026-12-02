@@ -36,8 +36,12 @@ public class VenueDetailViewModel: StandardViewModel {
     var mapItem: MKMapItem?
     
     var events: [EventListItemViewModel] = []
+
+    /// The venue's picture, when the festival has one.
+    var picture: ContentImage?
     
     private let eventRepository: EventRepository
+    @ObservationIgnored private let venuePictures: VenuePictureStore
     @ObservationIgnored private var enrichmentTask: Task<Void, Never>?
     private var enrichmentSignature: String?
     
@@ -46,6 +50,7 @@ public class VenueDetailViewModel: StandardViewModel {
         self.name = ""
         self.subtitle = ""
         self.eventRepository = Container.shared.eventRepository()
+        self.venuePictures = Container.shared.venuePictureStore()
         super.init()
         self.setupListener()
         if let initialPlace { updatePlace(initialPlace) }
@@ -63,6 +68,17 @@ public class VenueDetailViewModel: StandardViewModel {
         website = place.url.flatMap { URL(string: $0) }.flatMap { ($0.scheme == "http" || $0.scheme == "https") ? $0 : nil }
         refreshMapKitEnrichment()
         onChange?()
+        loadPicture()
+    }
+
+    /// Reads the picture stored with the venue; program refreshes and venue loads store it.
+    private func loadPicture() {
+        Task { [weak self, venuePictures, placeID] in
+            let picture = await venuePictures.content(of: placeID)
+            guard let self, picture != self.picture else { return }
+            self.picture = picture
+            self.onChange?()
+        }
     }
     
     nonisolated deinit {

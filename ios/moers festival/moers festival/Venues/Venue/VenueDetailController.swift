@@ -183,6 +183,13 @@ public class VenueDetailController: UIViewController {
                 content.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor)
             ])
         }
+        let pictureCell = UICollectionView.CellRegistration<UICollectionViewCell, VenueDetailItem> { [weak self] cell, _, _ in
+            guard let picture = self?.viewModel.picture else { return }
+            cell.contentConfiguration = UIHostingConfiguration {
+                ContentPicture(image: picture, showsCredits: true)
+            }
+            .margins(.all, 0)
+        }
         let eventCell = UICollectionView.CellRegistration<UICollectionViewListCell, Event.ID> { [weak self] cell, _, id in
             guard let event = self?.eventsByID[id] else { return }
             // The same row the programme uses.
@@ -221,7 +228,7 @@ public class VenueDetailController: UIViewController {
                 content.imageProperties.tintColor = .tintColor
                 cell.contentConfiguration = content
                 cell.accessibilityTraits = .button
-            case .actions, .ribbon, .event:
+            case .picture, .actions, .ribbon, .event:
                 break
             }
         }
@@ -237,6 +244,8 @@ public class VenueDetailController: UIViewController {
         }
         dataSource = .init(collectionView: collectionView) { collection, indexPath, item in
             switch item {
+            case .picture:
+                return collection.dequeueConfiguredReusableCell(using: pictureCell, for: indexPath, item: item)
             case .actions, .ribbon:
                 return collection.dequeueConfiguredReusableCell(using: headerCell, for: indexPath, item: item)
             case .event(let id):
@@ -275,6 +284,7 @@ public class VenueDetailController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<VenueDetailSection, VenueDetailItem>()
         sectionTitles = [:]
         snapshot.appendSections([.header])
+        if viewModel.picture != nil { snapshot.appendItems([.picture], toSection: .header) }
         snapshot.appendItems([.actions], toSection: .header)
         if !ribbonItems().isEmpty { snapshot.appendItems([.ribbon], toSection: .header) }
         var seen = Set<Event.ID>()

@@ -18,18 +18,22 @@ import OSLog
 final class APILocationEventService: LocationEventService {
 
     private let api: FestivalAPI
+    private let venuePictures: VenuePictureStore?
     private let session: URLSession
     private let directory: URL?
     private let logger = Logger(subsystem: "de.okfn.niederrhein.moers-festival", category: "Map")
 
-    init(api: FestivalAPI, session: URLSession = .shared, directory: URL? = LocalFGDStore.directory()) {
+    init(api: FestivalAPI, venuePictures: VenuePictureStore? = nil, session: URLSession = .shared, directory: URL? = LocalFGDStore.directory()) {
         self.api = api
+        self.venuePictures = venuePictures
         self.session = session
         self.directory = directory
     }
 
     func showVenue(id: Place.ID) async throws -> Place {
-        Place(try await api.client.festival_v2_venues_show(path: .init(venue: id)).ok.body.json.data)
+        let venue = try await api.client.festival_v2_venues_show(path: .init(venue: id)).ok.body.json.data
+        await venuePictures?.save(venue.picture, of: venue.id)
+        return Place(venue)
     }
 
     func updateLocalFestivalArchive(force: Bool) async {

@@ -13,7 +13,7 @@ public extension Container {
     @MainActor
     var locationEventService: Factory<LocationEventService> {
         self {
-            APILocationEventService(api: self.festivalAPI())
+            APILocationEventService(api: self.festivalAPI(), venuePictures: self.venuePictureStore())
         }
         .singleton
     }

@@ -32,14 +32,16 @@ final class APIProgramServiceTests: XCTestCase {
     }
 
     private var contentStore: EventContentStore!
+    private var venuePictures: VenuePictureStore!
 
     override func setUp() async throws {
         try await super.setUp()
         contentStore = EventContentStore(fileURL: URL.temporaryDirectory.appending(path: "event-content-\(UUID().uuidString).json"))
+        venuePictures = VenuePictureStore(fileURL: URL.temporaryDirectory.appending(path: "venue-pictures-\(UUID().uuidString).json"))
     }
 
     private func service(log: OperationLog? = nil) -> APIProgramService {
-        APIProgramService(api: api(log: log), contentStore: contentStore)
+        APIProgramService(api: api(log: log), contentStore: contentStore, venuePictures: venuePictures)
     }
 
     private func api(log: OperationLog? = nil) -> FestivalAPI {
@@ -56,7 +58,10 @@ final class APIProgramServiceTests: XCTestCase {
             """,
             "festival.v2.venues.index": """
             {"data": [{"id": 1, "name": "Festivalhalle", "street_name": "Filder Str.", "street_number": "142", "address_addition": null,
-                       "postal_code": "47447", "postal_town": "Moers", "coordinate": {"latitude": 51.451, "longitude": 6.624}}]}
+                       "postal_code": "47447", "postal_town": "Moers", "coordinate": {"latitude": 51.451, "longitude": 6.624},
+                       "image": {"url": "https://example.com/hall.jpg", "width": 1600, "height": 900, "alt": "The hall", "credits": "Venue photo"}},
+                      {"id": 2, "name": "Park", "street_name": null, "street_number": null, "address_addition": null,
+                       "postal_code": null, "postal_town": null, "coordinate": {"latitude": 51.45, "longitude": 6.62}}]}
             """,
             "festival.v2.events.show": """
             {"data": {"id": 460, "title": "Opening Night", "start_date": "2025-06-06T15:00:00Z", "end_date": "2025-06-06T15:45:00Z",
@@ -99,6 +104,26 @@ final class APIProgramServiceTests: XCTestCase {
         XCTAssertEqual(unscheduled, EventContent(body: []))
     }
 
+    /// `Place` has no picture; the venue pictures are kept next to it.
+    func testVenuePicturesAreKeptForTheVenueDetail() async throws {
+        let places = try await service().getPlaces().data
+
+        let picture = await venuePictures.content(of: 1)
+        XCTAssertEqual(picture?.url, URL(string: "https://example.com/hall.jpg"))
+        XCTAssertEqual(picture?.width, 1600)
+        XCTAssertEqual(picture?.credits, "Venue photo")
+        let none = await venuePictures.content(of: 2)
+        XCTAssertNil(none)
+
+        Container.shared.venuePictureStore.register { [venuePictures] in venuePictures! }
+        defer { Container.shared.venuePictureStore.reset() }
+        let model = VenueDetailViewModel(placeID: 1, initialPlace: places.first)
+        for _ in 0..<100 where model.picture == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(model.picture?.alt, "The hall")
+    }
+
     /// Pull to refresh asks the server; an ordinary load may answer from the HTTP cache.
     func testRefreshUsesTheRevalidatingClient() async throws {
         func client(title: String) -> Client {
@@ -107,7 +132,7 @@ final class APIProgramServiceTests: XCTestCase {
                 "festival.v2.venues.index": #"{"data": []}"#,
             ]))
         }
-        let service = APIProgramService(api: FestivalAPI(client: client(title: "Cached"), revalidatingClient: client(title: "Fresh")), contentStore: contentStore)
+        let service = APIProgramService(api: FestivalAPI(client: client(title: "Cached"), revalidatingClient: client(title: "Fresh")), contentStore: contentStore, venuePictures: venuePictures)
 
         let loaded = try await service.index(cacheMode: .cached, withPages: false).data
         let refreshed = try await service.index(cacheMode: .revalidate, withPages: false).data
@@ -127,7 +152,7 @@ final class APIProgramServiceTests: XCTestCase {
     func testVenuesBecomePlaces() async throws {
         let places = try await service().getPlaces().data
 
-        XCTAssertEqual(places.map(\.id), [1])
+        XCTAssertEqual(places.map(\.id), [1, 2])
         XCTAssertEqual(places.first?.streetName, "Filder Str.")
         XCTAssertEqual(places.first?.postalCode, "47447")
     }

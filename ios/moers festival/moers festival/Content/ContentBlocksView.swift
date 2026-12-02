@@ -34,7 +34,7 @@ struct ContentBlocksView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             case .image(let image, let caption):
                 VStack(alignment: .leading, spacing: 6) {
-                    picture(image)
+                    ContentPicture(image: image)
                     if let caption {
                         Text(caption).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -43,7 +43,7 @@ struct ContentBlocksView: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(Array(images.enumerated()), id: \.offset) { _, image in
-                            picture(image).frame(height: 220)
+                            ContentPicture(image: image).frame(height: 220)
                         }
                     }
                 }
@@ -70,20 +70,6 @@ struct ContentBlocksView: View {
                     Label(link.title, systemImage: "arrow.up.right.square")
                 }
         }
-    }
-
-    private func picture(_ image: ContentImage) -> some View {
-        LazyImage(url: image.url) { state in
-            if let loaded = state.image {
-                loaded.resizable().scaledToFit()
-            } else {
-                Color.secondary.opacity(0.1)
-            }
-        }
-        .aspectRatio(image.aspectRatio ?? 4 / 3, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .accessibilityLabel(image.alt ?? "")
-        .accessibilityHidden(image.alt == nil)
     }
 
     private func attributedText(_ text: RichText) -> AttributedString {
