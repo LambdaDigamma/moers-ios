@@ -46,16 +46,21 @@ import Testing
         #expect(try await client.festival_v2_appConfig_show(query: .init(platform: .ios)).ok.body.json.data.forceUpdate == false)
     }
 
-    @Test func requestsArePinnedToTheGeneratedVersion() async throws {
-        let middleware = FestivalHeadersMiddleware(version: festivalAPIVersion, preferredLanguages: ["de-DE", "en"])
+    @Test func bothClientsPinTheGeneratedVersionAndAskForTheUsersLanguages() async throws {
         let recorder = RequestRecorder()
-        _ = try await middleware.intercept(HTTPRequest(method: .get, scheme: "https", authority: "moers.app", path: "/api"), body: nil, baseURL: URL(string: "https://moers.app")!, operationID: "") { request, _, _ in
-            await recorder.record(request)
-            return (HTTPResponse(status: .ok), nil)
+        let api = FestivalAPI(serverURL: URL(string: "https://moers.app/api")!, preferredLanguages: ["de-DE", "en"]) { policy in
+            RecordingTransport(policy: policy, recorder: recorder)
         }
-        let request = try #require(await recorder.request)
-        #expect(request.headerFields[HTTPField.Name("Moers-Version")!] == festivalAPIVersion)
-        #expect(request.headerFields[.acceptLanguage] == "de-DE, en;q=0.9")
+
+        _ = try await api.client.festival_v2_stream_show()
+        _ = try await api.revalidatingClient.festival_v2_stream_show()
+
+        let requests = await recorder.requests
+        #expect(requests.map(\.policy) == [.useProtocolCachePolicy, .reloadRevalidatingCacheData])
+        for (_, request) in requests {
+            #expect(request.headerFields[HTTPField.Name("Moers-Version")!] == festivalAPIVersion)
+            #expect(request.headerFields[.acceptLanguage] == "de-DE, en;q=0.9")
+        }
     }
 
     @Test func generatedVersionMatchesTheDocument() throws {
@@ -70,8 +75,19 @@ import Testing
 }
 
 private actor RequestRecorder {
-    var request: HTTPRequest?
-    func record(_ request: HTTPRequest) { self.request = request }
+    var requests: [(policy: URLRequest.CachePolicy, request: HTTPRequest)] = []
+    func record(_ request: HTTPRequest, policy: URLRequest.CachePolicy) { requests.append((policy, request)) }
+}
+
+/// Records each request with the cache policy of its client and answers with a stream.
+private struct RecordingTransport: ClientTransport {
+    let policy: URLRequest.CachePolicy
+    let recorder: RequestRecorder
+
+    func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String) async throws -> (HTTPResponse, HTTPBody?) {
+        await recorder.record(request, policy: policy)
+        return (HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]), HTTPBody(#"{"data": {"url": null, "starts_at": null, "event_ids": []}}"#))
+    }
 }
 
 private struct FixtureTransport: ClientTransport {

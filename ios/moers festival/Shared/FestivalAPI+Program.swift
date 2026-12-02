@@ -2,8 +2,8 @@
 //  FestivalAPI+Program.swift
 //  moers festival
 //
-//  Shared by the app and tvOS: the festival API of the chosen server, and how its events and
-//  venues become the shared Event and Place types.
+//  Shared by the app and tvOS: the festival API of the server chosen at launch, and how its
+//  events and venues become the shared Event and Place types.
 //
 
 import Events
@@ -11,24 +11,20 @@ import FactoryKit
 import FestivalAPI
 import Foundation
 import MediaLibraryKit
-import ModernNetworking
-
-extension ServerEnvironment {
-
-    /// The base URL of the API; the festival endpoints live below it.
-    var apiURL: URL {
-        URL(string: "\(scheme)://\(host)/api")!
-    }
-
-}
 
 extension Container {
 
-    /// The festival API of the server environment chosen at launch.
+    /// The festival API of the server chosen at launch, with its own HTTP cache.
     @MainActor
     var festivalAPI: Factory<FestivalAPI> {
-        self { FestivalAPI(serverURL: (NetworkingConfiguration.environment ?? .production).apiURL) }
-            .cached
+        self {
+            guard let apiURL = NetworkingConfiguration.apiURL else {
+                preconditionFailure("The server is chosen at launch (NetworkingConfiguration) before the festival API is used.")
+            }
+            let cache = URLCache(memoryCapacity: 4_000_000, diskCapacity: 50_000_000, directory: URL.cachesDirectory.appending(path: "festival-api"))
+            return FestivalAPI(serverURL: apiURL, cache: cache)
+        }
+        .cached
     }
 
 }

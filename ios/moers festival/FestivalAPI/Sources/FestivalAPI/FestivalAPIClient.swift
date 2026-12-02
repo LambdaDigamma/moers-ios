@@ -15,22 +15,20 @@ public struct FestivalAPI: Sendable {
     /// Asks the server whether cached responses are still current, e.g. for pull to refresh.
     public let revalidatingClient: Client
 
-    public init(serverURL: URL, cache: URLCache = .shared, preferredLanguages: [String] = Locale.preferredLanguages) {
-        let middleware = FestivalHeadersMiddleware(version: festivalAPIVersion, preferredLanguages: preferredLanguages)
-
-        func makeClient(_ policy: URLRequest.CachePolicy) -> Client {
+    public init(serverURL: URL, cache: URLCache, preferredLanguages: [String] = Locale.preferredLanguages) {
+        self.init(serverURL: serverURL, preferredLanguages: preferredLanguages) { policy in
             let configuration = URLSessionConfiguration.default
             configuration.urlCache = cache
             configuration.requestCachePolicy = policy
-            return Client(
-                serverURL: serverURL,
-                transport: URLSessionTransport(configuration: .init(session: URLSession(configuration: configuration))),
-                middlewares: [middleware]
-            )
+            return URLSessionTransport(configuration: .init(session: URLSession(configuration: configuration)))
         }
+    }
 
-        client = makeClient(.useProtocolCachePolicy)
-        revalidatingClient = makeClient(.reloadRevalidatingCacheData)
+    /// Both clients with the headers every request needs, over a transport per cache policy.
+    init(serverURL: URL, preferredLanguages: [String], transport: (URLRequest.CachePolicy) -> any ClientTransport) {
+        let middleware = FestivalHeadersMiddleware(version: festivalAPIVersion, preferredLanguages: preferredLanguages)
+        client = Client(serverURL: serverURL, transport: transport(.useProtocolCachePolicy), middlewares: [middleware])
+        revalidatingClient = Client(serverURL: serverURL, transport: transport(.reloadRevalidatingCacheData), middlewares: [middleware])
     }
 
     /// Clients with other transports, e.g. for tests.
@@ -47,19 +45,19 @@ public struct FestivalAPI: Sendable {
 }
 
 /// Adds `Moers-Version` and `Accept-Language` to every request.
-public struct FestivalHeadersMiddleware: ClientMiddleware {
+struct FestivalHeadersMiddleware: ClientMiddleware {
 
     private let version: String
     private let acceptLanguage: String
 
-    public init(version: String, preferredLanguages: [String]) {
+    init(version: String, preferredLanguages: [String]) {
         self.version = version
         self.acceptLanguage = preferredLanguages.prefix(4).enumerated()
             .map { index, language in index == 0 ? language : "\(language);q=\(String(format: "%.1f", 1 - Double(index) * 0.1))" }
             .joined(separator: ", ")
     }
 
-    public func intercept(
+    func intercept(
         _ request: HTTPRequest,
         body: HTTPBody?,
         baseURL: URL,

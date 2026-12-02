@@ -147,6 +147,7 @@
       ],
     },
     { "kind": "folder", "path": "Shared", "target-membership": [ "moers festival", "moers festival tvOS" ] },
+    { "kind": "folder", "path": "AppGroup", "target-membership": [ "moers festival", "moers festival tvOS", "WidgetsExtension" ] },
     { "kind": "folder", "path": "moers festival Watch App", "target-membership": [ "moers festival Watch App" ] },
     { "kind": "folder", "path": "moers festival Watch Watch AppTests", "target-membership": [ "moers festival Watch Watch AppTests" ] },
     { "kind": "folder", "path": "moers festival Watch Watch AppUITests", "target-membership": [ "moers festival Watch Watch AppUITests" ] },

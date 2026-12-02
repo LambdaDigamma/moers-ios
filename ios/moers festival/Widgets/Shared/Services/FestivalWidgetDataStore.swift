@@ -13,7 +13,10 @@ import Foundation
 /// app group and is used while there is no connection.
 enum FestivalWidgetDataStore {
 
-    private static let api = FestivalAPI(serverURL: WidgetConstants.apiURL)
+    private static let api = FestivalAPI(
+        serverURL: FestivalAppGroup.apiURL,
+        cache: URLCache(memoryCapacity: 1_000_000, diskCapacity: 10_000_000, directory: URL.cachesDirectory.appending(path: "festival-api"))
+    )
 
     static func loadEvents() async throws -> [FestivalWidgetEvent] {
         do {
@@ -48,8 +51,7 @@ enum FestivalWidgetDataStore {
     }
 
     static func loadFavoriteEventIDs() -> Set<Int> {
-        let defaults = UserDefaults(suiteName: WidgetConstants.appGroupID)
-        let ids = defaults?.array(forKey: WidgetConstants.favoriteEventIDsKey) as? [Int] ?? []
+        let ids = FestivalAppGroup.defaults?.array(forKey: FestivalAppGroup.favoriteEventIDsKey) as? [Int] ?? []
         return Set(ids)
     }
 
@@ -69,7 +71,7 @@ enum FestivalWidgetDataStore {
     }
 
     private static func cacheFileURL(named filename: String) throws -> URL {
-        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: WidgetConstants.appGroupID) {
+        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: FestivalAppGroup.identifier) {
             return containerURL.appendingPathComponent(filename, isDirectory: false)
         }
         return FileManager.default.temporaryDirectory.appendingPathComponent(filename, isDirectory: false)

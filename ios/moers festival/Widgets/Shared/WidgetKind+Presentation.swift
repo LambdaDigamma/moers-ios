@@ -1,20 +1,11 @@
 //
-//  WidgetKind.swift
+//  WidgetKind+Presentation.swift
 //  moers festival
 //
-//  Created by Lennart Fischer on 05.04.26.
-//  Copyright © 2026 Code for Niederrhein. All rights reserved.
-//
-
 
 import Foundation
-import SwiftUI
-import WidgetKit
 
-enum WidgetKind: String, Sendable {
-    
-    case upcoming = "de.okfn.niederrhein.moers-festival.widget.upcoming"
-    case favorites = "de.okfn.niederrhein.moers-festival.widget.favorites"
+extension WidgetKind {
 
     var title: String {
         switch self {
@@ -33,4 +24,5 @@ enum WidgetKind: String, Sendable {
             return WidgetConstants.favoritesURL
         }
     }
+
 }

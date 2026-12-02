@@ -12,15 +12,6 @@ import FactoryKit
 import Events
 import WidgetKit
 
-enum FestivalWidgetSharedConstants {
-
-    static let appGroupID = "group.de.okfn.niederrhein.moers-festival"
-    static let favoriteEventIDsKey = "widget.favorite-event-ids"
-    static let upcomingWidgetKind = "de.okfn.niederrhein.moers-festival.widget.upcoming"
-    static let favoritesWidgetKind = "de.okfn.niederrhein.moers-festival.widget.favorites"
-
-}
-
 extension Container {
 
     var widgetFavoritesSyncBridge: Factory<WidgetFavoritesSyncBridge> {
@@ -40,7 +31,7 @@ extension Container {
 final class WidgetFavoritesSyncBridge {
 
     private let favoriteEventsStore: FavoriteEventsStore?
-    private let sharedDefaults = UserDefaults(suiteName: FestivalWidgetSharedConstants.appGroupID)
+    private let sharedDefaults = FestivalAppGroup.defaults
     private var cancellables = Set<AnyCancellable>()
     private var hasStarted = false
 
@@ -64,9 +55,9 @@ final class WidgetFavoritesSyncBridge {
             }
             .replaceError(with: [])
             .sink { [weak self] favoriteIDs in
-                self?.sharedDefaults?.set(favoriteIDs, forKey: FestivalWidgetSharedConstants.favoriteEventIDsKey)
-                WidgetCenter.shared.reloadTimelines(ofKind: FestivalWidgetSharedConstants.upcomingWidgetKind)
-                WidgetCenter.shared.reloadTimelines(ofKind: FestivalWidgetSharedConstants.favoritesWidgetKind)
+                self?.sharedDefaults?.set(favoriteIDs, forKey: FestivalAppGroup.favoriteEventIDsKey)
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.upcoming.rawValue)
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.favorites.rawValue)
             }
             .store(in: &cancellables)
     }
