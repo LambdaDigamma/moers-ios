@@ -14,6 +14,7 @@ import com.lambdadigamma.news.data.local.NewsPostSummaryCached
 import com.lambdadigamma.news.data.local.NewsSectionWithPostsCached
 import com.lambdadigamma.news.data.toDomain
 import com.lambdadigamma.news.domain.NewsFeed
+import com.lambdadigamma.news.domain.NewsLayout
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -173,6 +174,25 @@ class NewsViewModelTest {
         assertFalse(objectUnderTest.uiState.value.isRefreshing)
     }
 
+    @Test
+    fun `each section keeps its layout, an unknown stored one becomes a list`() = runTest(dispatcher) {
+        val stored = listOf("Hero", "Videos", "List", "Grid", "Carousel").mapIndexed { position, layout ->
+            storedSection(
+                postId = position + 1,
+                sectionId = "section-$position",
+                layout = layout,
+                position = position,
+            )
+        }
+        val objectUnderTest = buildViewModel(posts = stored, refreshFailure = IOException("offline"))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(NewsLayout.Hero, NewsLayout.Videos, NewsLayout.List, NewsLayout.Grid, NewsLayout.List),
+            objectUnderTest.uiState.value.feed.sections.map { it.layout },
+        )
+    }
+
     private fun buildViewModel(
         posts: List<NewsSectionWithPostsCached>,
         refreshFailure: Exception,
@@ -188,18 +208,23 @@ class NewsViewModelTest {
         )
     }
 
-    private fun storedSection(postId: Int) = NewsSectionWithPostsCached(
+    private fun storedSection(
+        postId: Int,
+        sectionId: String = "latest",
+        layout: String = "List",
+        position: Int = 0,
+    ) = NewsSectionWithPostsCached(
         section = NewsSectionCached(
-            id = "latest",
-            position = 0,
-            layout = "List",
+            id = sectionId,
+            position = position,
+            layout = layout,
             title = "News",
             linkTitle = null,
             linkUrl = null,
         ),
         entries = listOf(
             NewsSectionEntryCached(
-                entry = NewsSectionPostCached(sectionId = "latest", postId = postId, position = 0),
+                entry = NewsSectionPostCached(sectionId = sectionId, postId = postId, position = 0),
                 post = NewsPostSummaryCached(
                     id = postId,
                     kind = "Article",

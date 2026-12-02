@@ -2,6 +2,7 @@ package com.lambdadigamma.events.presentation.venue
 
 import com.lambdadigamma.events.data.EventRepository
 import com.lambdadigamma.events.domain.Venue
+import com.lambdadigamma.pages.content.Picture
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -104,6 +105,22 @@ class VenueDetailViewModelTest {
         assertFalse(state.isLoading)
         assertNull(state.place)
         assertNull(state.isError)
+    }
+
+    @Test
+    fun `the venue's picture reaches the screen`() = runTest(dispatcher) {
+        val picture = Picture(
+            url = "https://www.moers-festival.de/venue.jpg",
+            width = 1200,
+            height = 800,
+            alt = "The festival hall",
+            credits = "Photo: Jane Doe",
+        )
+        stored.value = venue().copy(image = picture)
+
+        val state = VenueDetailViewModel(repository, placeId = 3).also { advanceUntilIdle() }.uiState.value
+
+        assertEquals(picture, state.place?.image)
     }
 
     private fun venue() = Venue(

@@ -73,6 +73,7 @@ fun VenueDetailScreen(
             uiState = uiState,
             onShowEvent = onShowEvent,
             onRetry = onRetry,
+            showsPicture = true,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
@@ -80,6 +81,10 @@ fun VenueDetailScreen(
     }
 }
 
+/**
+ * A venue and its events. [showsPicture] puts the venue's picture on top; the map's sheet leaves
+ * it out, so the name and the close button stay in its peek height.
+ */
 @Composable
 fun VenueDetailContent(
     uiState: VenueDetailUiState,
@@ -88,6 +93,7 @@ fun VenueDetailContent(
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
     useSectionContainers: Boolean = true,
+    showsPicture: Boolean = false,
     topContent: (@Composable () -> Unit)? = null,
 ) {
     LazyColumn(
@@ -159,6 +165,14 @@ fun VenueDetailContent(
 
             else -> {
                 val place = requireNotNull(uiState.place)
+
+                if (showsPicture) {
+                    place.image?.let { picture ->
+                        item(key = "venue-picture") {
+                            VenuePicture(picture = picture)
+                        }
+                    }
+                }
 
                 item(key = "venue-info") {
                     VenueInfoPanel(

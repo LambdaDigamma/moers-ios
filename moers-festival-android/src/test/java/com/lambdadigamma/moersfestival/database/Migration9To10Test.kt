@@ -1,101 +1,97 @@
 package com.lambdadigamma.moersfestival.database
 
-import androidx.sqlite.db.SupportSQLiteDatabase
-import io.mockk.every
-import io.mockk.mockk
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.execSQL
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Checks MIGRATION_9_10 against the exported Room schemas: every new or changed table is
- * created exactly as Room expects it (after dropping the old one), every removed table is
- * dropped, and the favourites in `liked_events` are not touched.
- *
- * Runs on the JVM with a strict recording database (any call other than execSQL(String) fails).
- * It does not execute the SQL: Room's MigrationTestHelper needs a device or an SQLite driver for
- * the host JVM, and neither is available without a new dependency.
+ * Runs MIGRATION_9_10 on a database created from the exported 9.json and validates the result
+ * against 10.json with Room's MigrationTestHelper, on the bundled SQLite driver of the JVM.
  */
 class Migration9To10Test {
 
-    private val statements = mutableListOf<String>()
-    private val database = mockk<SupportSQLiteDatabase> {
-        every { execSQL(any<String>()) } answers { statements += firstArg<String>() }
-    }
+    @TempDir
+    lateinit var directory: File
 
-    private val version9 = tables(9)
-    private val version10 = tables(10)
+    private val file by lazy { File(directory, "festival.db") }
 
     @Test
-    fun `creates every new or changed table as Room expects it`() {
-        MIGRATION_9_10.migrate(database)
+    fun `migrates to the schema of version 10`() {
+        val helper = migrationTestHelper(file)
+        helper.createDatabase(9).use { version9 ->
+            version9.execSQL(
+                "INSERT INTO places (id, lat, lng, name, tags) VALUES (7, 51.4, 6.6, 'Festivalhalle', '[]')",
+            )
+        }
 
-        val changed = version10.filter { (name, table) -> version9[name]?.createSql != table.createSql }
-        for ((name, table) in changed) {
-            val creation = statements.indexOf(table.createSql)
-            assertTrue(creation >= 0, "creates $name as in 10.json")
-            if (name in version9) {
-                val drop = statements.indexOf("DROP TABLE IF EXISTS `$name`")
-                assertTrue(drop in 0 until creation, "drops the old $name before creating it")
+        helper.runMigrationsAndValidate(10, listOf(MIGRATION_9_10)).use { version10 ->
+            val tables = version10.tableNames()
+            val created = listOf(
+                "events",
+                "venues",
+                "event_search_index",
+                "news_posts",
+                "news_sections",
+                "news_section_posts",
+            )
+            assertTrue(tables.containsAll(created), "creates $created, has $tables")
+            listOf("places", "pages", "page_blocks", "favorite_events", "posts").forEach { removed ->
+                assertTrue(removed !in tables, "drops $removed")
             }
-            table.indices.forEach { index -> assertTrue(index in statements, "creates index of $name: $index") }
-        }
-    }
-
-    @Test
-    fun `drops removed tables`() {
-        MIGRATION_9_10.migrate(database)
-
-        for (name in version9.keys - version10.keys) {
-            assertTrue("DROP TABLE IF EXISTS `$name`" in statements, "drops $name")
-        }
-    }
-
-    @Test
-    fun `rebuilds the search index of the dropped events with its indices`() {
-        MIGRATION_9_10.migrate(database)
-
-        val searchIndex = version10.getValue("event_search_index")
-        val drop = statements.indexOf("DROP TABLE IF EXISTS `event_search_index`")
-        val creation = statements.indexOf(searchIndex.createSql)
-        assertTrue(drop in 0 until creation, "drops the search index before creating it again")
-        assertEquals(3, searchIndex.indices.size)
-        searchIndex.indices.forEach { index ->
-            assertTrue(statements.indexOf(index) > creation, "creates $index after the table")
+            assertTrue("image" in version10.columnNames("venues"), "venues store their picture")
         }
     }
 
     @Test
     fun `keeps the favourites`() {
-        MIGRATION_9_10.migrate(database)
+        val helper = migrationTestHelper(file)
+        helper.createDatabase(9).use { version9 ->
+            version9.execSQL("INSERT INTO liked_events (id, eventId) VALUES (1, 42)")
+            version9.execSQL("INSERT INTO liked_events (id, eventId) VALUES (2, 1337)")
+        }
 
-        assertEquals(version9.getValue("liked_events"), version10.getValue("liked_events"))
-        assertTrue(statements.none { "liked_events" in it }, "no statement touches liked_events")
-        assertTrue(statements.none { it.startsWith("DROP TABLE IF EXISTS `liked_events`") })
-    }
-
-    private data class Table(val createSql: String, val indices: List<String>)
-
-    private fun tables(version: Int): Map<String, Table> {
-        val file = File("schemas/com.lambdadigamma.moersfestival.database.AppDatabase/$version.json")
-        val schema = Json.parseToJsonElement(file.readText()).jsonObject
-        return schema.getValue("database").jsonObject.getValue("entities").jsonArray.associate { element ->
-            val entity = element.jsonObject
-            val name = entity.string("tableName")
-            name to Table(
-                createSql = entity.string("createSql").replace("\${TABLE_NAME}", name),
-                indices = entity["indices"]?.jsonArray.orEmpty().map {
-                    it.jsonObject.string("createSql").replace("\${TABLE_NAME}", name)
-                },
+        helper.runMigrationsAndValidate(10, listOf(MIGRATION_9_10)).use { version10 ->
+            assertEquals(
+                listOf(1L to 42L, 2L to 1337L),
+                version10.rows("SELECT id, eventId FROM liked_events ORDER BY id") { getLong(0) to getLong(1) },
             )
         }
     }
 
-    private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content
+    @Test
+    fun `the app opens a migrated database and reads its favourites`() = runBlocking {
+        migrationTestHelper(file).createDatabase(9).use { version9 ->
+            version9.execSQL("INSERT INTO liked_events (id, eventId) VALUES (1, 42)")
+        }
+
+        val database = openAppDatabase(file)
+        try {
+            assertTrue(database.eventDao().isFavoriteEvent(42))
+            assertEquals(emptyList(), database.eventDao().getVenues().first())
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun SQLiteConnection.tableNames(): Set<String> =
+        rows("SELECT name FROM sqlite_master WHERE type = 'table'") { getText(0) }.toSet()
+
+    private fun SQLiteConnection.columnNames(table: String): List<String> =
+        rows("PRAGMA table_info(`$table`)") { getText(1) }
+
+    private fun <T> SQLiteConnection.rows(sql: String, read: SQLiteStatement.() -> T): List<T> =
+        prepare(sql).use { statement ->
+            buildList {
+                while (statement.step()) {
+                    add(statement.read())
+                }
+            }
+        }
 }

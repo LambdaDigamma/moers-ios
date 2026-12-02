@@ -6,4 +6,5 @@
     <string name="news_empty">Noch keine News verfügbar.</string>
     <string name="news_empty_hint">Aktualisiere, um nach neuen Beiträgen zu suchen.</string>
     <string name="news_post_not_found">Dieser Beitrag ist nicht mehr verfügbar.</string>
+    <string name="news_video">Video</string>
 </resources>
