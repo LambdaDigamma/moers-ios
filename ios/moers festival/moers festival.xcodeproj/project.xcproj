@@ -141,7 +141,6 @@
           "target": "moers festival tvOS",
           "exclusions": [
             "/Localized: Localizable.strings",
-            "Config/NetworkingConfiguration.swift",
             "Info.plist",
           ],
         },
@@ -475,6 +474,10 @@
         "resources",
       ],
       "package-product-members": [
+        {
+          "product-name": "FestivalAPI",
+          "build-phase": { "build-phase": "frameworks" },
+        },
         {
           "product-name": "AppScaffold",
           "build-phase": { "build-phase": "frameworks" },

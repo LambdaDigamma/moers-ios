@@ -28,6 +28,10 @@ final class APIProgramServiceTests: XCTestCase {
     }
 
     private func service() -> APIProgramService {
+        APIProgramService(api: api(), contentStore: contentStore)
+    }
+
+    private func api() -> FestivalAPI {
         let client = Client(serverURL: URL(string: "https://moers.app/api")!, transport: StubTransport(bodies: [
             "festival.v2.events.index": """
             {"data": [
@@ -43,8 +47,11 @@ final class APIProgramServiceTests: XCTestCase {
             {"data": [{"id": 1, "name": "Festivalhalle", "street_name": "Filder Str.", "street_number": "142", "address_addition": null,
                        "postal_code": "47447", "postal_town": "Moers", "coordinate": {"latitude": 51.451, "longitude": 6.624}}]}
             """,
+            "festival.v2.stream.show": """
+            {"data": {"url": "https://stream.example.com/live.m3u8", "starts_at": "2025-06-06T15:00:00Z", "event_ids": [461, 999, 460]}}
+            """,
         ]))
-        return APIProgramService(api: FestivalAPI(client: client, revalidatingClient: client), contentStore: contentStore)
+        return FestivalAPI(client: client, revalidatingClient: client)
     }
 
     func testProgramMapsEventsWithTheirVenueAndKeepsTheirContent() async throws {
@@ -119,6 +126,16 @@ final class APIProgramServiceTests: XCTestCase {
         XCTAssertEqual(opening.headerMedia?.responsiveWidth, 1200)
         XCTAssertEqual(opening.headerMedia?.credits, "Photo")
         XCTAssertNil(stored[1].headerMedia)
+    }
+
+
+    func testStreamListsItsEventsInOrderAndLeavesOutUnknownOnes() async throws {
+        let stream = try await api().streamConfig()
+
+        XCTAssertEqual(stream.processedStreamURL, URL(string: "https://stream.example.com/live.m3u8"))
+        XCTAssertEqual(stream.startDate, Date(timeIntervalSince1970: 1_749_222_000))
+        XCTAssertEqual(stream.events.map(\.id), [461, 460])
+        XCTAssertEqual(stream.events.last?.name, "Opening Night")
     }
 
 }
