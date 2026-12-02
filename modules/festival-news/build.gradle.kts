@@ -87,6 +87,7 @@ dependencies {
     implementation(libs.room)
     implementation(libs.timber)
     testImplementation(libs.bundles.common.test)
+    testImplementation(libs.okhttp)
     testImplementation(libs.retrofit)
     androidTestImplementation(libs.bundles.common.android.test)
     debugImplementation(libs.debug.compose.manifest)

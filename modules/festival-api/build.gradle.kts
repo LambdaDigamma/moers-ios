@@ -97,6 +97,7 @@ openApiGenerate {
 }
 
 dependencies {
+    api(libs.okhttp)
     api(libs.retrofit)
     api(libs.kotlin.serialization)
     implementation(libs.kotlin.serialization.converter)
