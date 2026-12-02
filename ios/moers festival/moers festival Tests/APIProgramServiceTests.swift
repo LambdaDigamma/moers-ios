@@ -11,12 +11,23 @@ import XCTest
 @MainActor
 final class APIProgramServiceTests: XCTestCase {
 
+    /// The operations a stub transport was asked for.
+    private final class OperationLog: @unchecked Sendable {
+        private let lock = NSLock()
+        private var operations: [String] = []
+
+        func record(_ operationID: String) { lock.withLock { operations.append(operationID) } }
+        func count(of operationID: String) -> Int { lock.withLock { operations.filter { $0 == operationID }.count } }
+    }
+
     /// Answers each operation with its body.
     private struct StubTransport: ClientTransport {
+        var log: OperationLog?
         let bodies: [String: String]
 
         func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String) async throws -> (HTTPResponse, HTTPBody?) {
-            (HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]), HTTPBody(bodies[operationID] ?? "{}"))
+            log?.record(operationID)
+            return (HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]), HTTPBody(bodies[operationID] ?? "{}"))
         }
     }
 
@@ -27,12 +38,12 @@ final class APIProgramServiceTests: XCTestCase {
         contentStore = EventContentStore(fileURL: URL.temporaryDirectory.appending(path: "event-content-\(UUID().uuidString).json"))
     }
 
-    private func service() -> APIProgramService {
-        APIProgramService(api: api(), contentStore: contentStore)
+    private func service(log: OperationLog? = nil) -> APIProgramService {
+        APIProgramService(api: api(log: log), contentStore: contentStore)
     }
 
-    private func api() -> FestivalAPI {
-        let client = Client(serverURL: URL(string: "https://moers.app/api")!, transport: StubTransport(bodies: [
+    private func api(log: OperationLog? = nil) -> FestivalAPI {
+        let client = Client(serverURL: URL(string: "https://moers.app/api")!, transport: StubTransport(log: log, bodies: [
             "festival.v2.events.index": """
             {"data": [
               {"id": 460, "title": "Opening Night", "start_date": "2025-06-06T15:00:00Z", "end_date": "2025-06-06T15:45:00Z",
@@ -105,6 +116,14 @@ final class APIProgramServiceTests: XCTestCase {
         XCTAssertEqual(refreshed.map(\.name), ["Fresh"])
     }
 
+    /// Unchanged refreshes must not rewrite every event: the store skips equal records.
+    func testMappingTheSameProgramTwiceGivesEqualRecords() async throws {
+        let first = try await service().index(cacheMode: .cached, withPages: false).data.map { $0.toRecord() }
+        let second = try await service().index(cacheMode: .cached, withPages: false).data.map { $0.toRecord() }
+
+        XCTAssertEqual(first, second)
+    }
+
     func testVenuesBecomePlaces() async throws {
         let places = try await service().getPlaces().data
 
@@ -140,8 +159,9 @@ final class APIProgramServiceTests: XCTestCase {
 
     /// An event opened from a push or a link before the first program refresh.
     func testEventDetailLoadsItsEventWhenItsContentWasNeverStored() async throws {
+        let log = OperationLog()
         let database = try AppDatabase(try DatabaseQueue())
-        let repository = EventRepository(store: EventStore(writer: database.dbWriter, reader: database.reader), service: service(), placeStore: PlaceStore(writer: database.dbWriter, reader: database.reader), pageStore: nil)
+        let repository = EventRepository(store: EventStore(writer: database.dbWriter, reader: database.reader), service: service(log: log), placeStore: PlaceStore(writer: database.dbWriter, reader: database.reader), pageStore: nil)
         Container.shared.eventRepository.register { repository }
         Container.shared.eventContentStore.register { [contentStore] in contentStore! }
         defer {
@@ -155,6 +175,8 @@ final class APIProgramServiceTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(10))
         }
 
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(log.count(of: "festival.v2.events.show"), 1, "The detail loads its event once, not on every store update.")
         XCTAssertEqual(model.event?.name, "Opening Night")
         XCTAssertEqual(model.location?.name, "Festivalhalle")
         XCTAssertEqual(model.content?.body.count, 1)

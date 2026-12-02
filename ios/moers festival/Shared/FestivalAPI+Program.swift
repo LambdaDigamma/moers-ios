@@ -45,10 +45,11 @@ nonisolated extension Event {
             url: event.url,
             startDate: event.startDate,
             endDate: event.endDate,
-            image: event.image.flatMap { URL(string: $0.url) },
             extras: extras,
             artists: event.artists,
             placeID: event.venueId,
+            createdAt: nil,
+            updatedAt: nil,
             mediaCollections: MediaCollectionsContainer(collections: event.image.map { ["header": [Media(eventImage: $0, eventID: event.id)]] } ?? [:])
         )
         self.place = place
@@ -59,7 +60,8 @@ nonisolated extension Event {
 nonisolated extension Media {
 
     /// The event picture as the shared timetable reads it (`Event.headerMedia`, the only picture
-    /// the event store keeps). Fields v2 does not send are left empty.
+    /// the event store keeps). Fields v2 does not send are left empty; no timestamps, so mapping
+    /// the same event twice gives equal values and the store skips unchanged refreshes.
     init(eventImage image: Components.Schemas.Image, eventID: Event.ID) {
         self.init(
             id: eventID,
@@ -73,7 +75,9 @@ nonisolated extension Media {
             size: 0,
             alt: image.alt,
             caption: nil,
-            credits: image.credits
+            credits: image.credits,
+            createdAt: nil,
+            updatedAt: nil
         )
         responsiveWidth = image.width
         responsiveHeight = image.height

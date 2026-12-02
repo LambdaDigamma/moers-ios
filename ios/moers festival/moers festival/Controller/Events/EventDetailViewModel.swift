@@ -51,7 +51,8 @@ public class EventDetailViewModel: StandardViewModel {
     }
 
     /// Loads the event with its body from the server once; the event store and the content
-    /// store then update the detail.
+    /// store then update the detail. After a failure the next reload (opening the detail
+    /// again) tries again.
     private func loadEvent(_ eventID: Event.ID) {
         guard !hasRequestedEvent else { return }
         hasRequestedEvent = true
@@ -62,6 +63,7 @@ public class EventDetailViewModel: StandardViewModel {
                 self?.content = content
             } catch {
                 logger.error("Loading event \(eventID) failed: \(error.localizedDescription)")
+                self?.hasRequestedEvent = false
             }
         }
     }
