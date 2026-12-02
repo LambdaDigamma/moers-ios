@@ -1,6 +1,10 @@
 package com.lambdadigamma.news.presentation.detail
 
+import com.lambdadigamma.core.refresh.FakeRefreshMetadataStore
+import com.lambdadigamma.news.data.FakeNewsApi
 import com.lambdadigamma.news.data.NewsRepository
+import com.lambdadigamma.news.data.local.NewsDao
+import com.lambdadigamma.news.data.local.NewsPostCached
 import com.lambdadigamma.news.domain.NewsArticle
 import com.lambdadigamma.news.domain.NewsKind
 import com.lambdadigamma.news.domain.NewsPost
@@ -104,6 +108,35 @@ class PostDetailViewModelTest {
 
         assertEquals("Post 7", viewModel.uiState.value.article?.post?.title)
         assertFalse(viewModel.uiState.value.isNotFound)
+    }
+
+    @Test
+    fun `a stored post the server no longer has is not found, not a failing retry`() = runTest(dispatcher) {
+        val row = MutableStateFlow<NewsPostCached?>(
+            NewsPostCached(
+                id = 1,
+                kind = "Article",
+                title = "Post 1",
+                summary = null,
+                publishedAt = null,
+                image = null,
+                video = null,
+                url = "https://moers-festival.de/news/1",
+                body = "[]",
+            ),
+        )
+        val dao = mockk<NewsDao>(relaxed = true) {
+            every { getPost(1) } returns row
+            coEvery { deletePost(1) } coAnswers { row.value = null }
+        }
+        val realRepository = NewsRepository(FakeNewsApi().both(), dao, FakeRefreshMetadataStore())
+
+        val viewModel = PostDetailViewModel(realRepository, postId = 1).also { advanceUntilIdle() }
+
+        assertTrue(viewModel.uiState.value.isNotFound)
+        assertNull(viewModel.uiState.value.article)
+        assertNull(viewModel.uiState.value.isError)
+        assertFalse(viewModel.uiState.value.isLoading)
     }
 
     private fun article(body: List<BodyBlock>?) = NewsArticle(

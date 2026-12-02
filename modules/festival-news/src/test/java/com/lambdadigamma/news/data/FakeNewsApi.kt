@@ -9,7 +9,10 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 
 /** Answers with the recorded API responses in the fixtures. */
-class FakeNewsApi(private val failure: Exception? = null) : NewsApi {
+class FakeNewsApi(
+    private val failure: Exception? = null,
+    private val articleErrorCode: Int = 404,
+) : NewsApi {
 
     var feedRequests = 0
         private set
@@ -35,7 +38,7 @@ class FakeNewsApi(private val failure: Exception? = null) : NewsApi {
     ): Response<FestivalV2NewsShow200Response> {
         failure?.let { throw it }
         if (post != 78) {
-            return Response.error(404, """{"message":"Not Found"}""".toResponseBody())
+            return Response.error(articleErrorCode, """{"message":"Error"}""".toResponseBody())
         }
         return Response.success(fixture("news-article"))
     }
