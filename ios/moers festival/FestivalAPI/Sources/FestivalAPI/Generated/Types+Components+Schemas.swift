@@ -90,31 +90,13 @@ extension Components {
         }
         /// - Remark: Generated from `#/components/schemas/TextBlock`.
         public struct TextBlock: Codable, Hashable, Sendable {
-            /// Turns the body of a page into the typed blocks the apps render: `text` (a ProseMirror
-            /// document), `image`, `gallery`, `video`, `quote` and `link`.
-            ///
-            /// The post editor places typed nodes (PostContentNode) at the top level of a text; each
-            /// becomes a block of its own and splits the text around it. Block quotes of older texts become
-            /// `quote` blocks the same way, so a text block never holds one.
-            ///
-            /// Link and video blocks always carry http(s) URLs. A link mark in a text may also write an
-            /// e-mail or call a phone number (`mailto:`, `tel:`); marks with other targets are removed and
-            /// their text stays.
+            /// Always `text`.
             ///
             /// - Remark: Generated from `#/components/schemas/TextBlock/type`.
             @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
                 case text = "text"
             }
-            /// Turns the body of a page into the typed blocks the apps render: `text` (a ProseMirror
-            /// document), `image`, `gallery`, `video`, `quote` and `link`.
-            ///
-            /// The post editor places typed nodes (PostContentNode) at the top level of a text; each
-            /// becomes a block of its own and splits the text around it. Block quotes of older texts become
-            /// `quote` blocks the same way, so a text block never holds one.
-            ///
-            /// Link and video blocks always carry http(s) URLs. A link mark in a text may also write an
-            /// e-mail or call a phone number (`mailto:`, `tel:`); marks with other targets are removed and
-            /// their text stays.
+            /// Always `text`.
             ///
             /// - Remark: Generated from `#/components/schemas/TextBlock/type`.
             public var _type: Components.Schemas.TextBlock._TypePayload
@@ -125,7 +107,7 @@ extension Components {
             /// Creates a new `TextBlock`.
             ///
             /// - Parameters:
-            ///   - _type: Turns the body of a page into the typed blocks the apps render: `text` (a ProseMirror
+            ///   - _type: Always `text`.
             ///   - text: A ProseMirror document (`type: doc`).
             public init(
                 _type: Components.Schemas.TextBlock._TypePayload,

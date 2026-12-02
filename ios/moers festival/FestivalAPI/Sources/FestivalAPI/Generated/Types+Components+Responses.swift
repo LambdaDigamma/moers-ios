@@ -35,8 +35,7 @@ extension Components {
             @frozen public enum Body: Sendable, Hashable {
                 /// - Remark: Generated from `#/components/responses/UnknownVersion/content/json`.
                 public struct JsonPayload: Codable, Hashable, Sendable {
-                    /// Parameters, headers, responses and schemas every API document shares. Scanned by each
-                    /// document in config/l5-swagger.php; the class itself is never used.
+                    /// Why the version was rejected.
                     ///
                     /// - Remark: Generated from `#/components/responses/UnknownVersion/content/json/message`.
                     public var message: Swift.String
@@ -45,7 +44,7 @@ extension Components {
                     /// Creates a new `JsonPayload`.
                     ///
                     /// - Parameters:
-                    ///   - message: Parameters, headers, responses and schemas every API document shares. Scanned by each
+                    ///   - message: Why the version was rejected.
                     ///   - supportedVersions:
                     public init(
                         message: Swift.String,
