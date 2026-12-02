@@ -10,7 +10,6 @@
 import UIKit
 import AppScaffold
 import ModernNetworking
-import Cache
 import Core
 @preconcurrency import Events
 @preconcurrency import FactoryKit
@@ -49,11 +48,6 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
     private func setupEvents() {
         
         EventPackageConfiguration.eventActiveMinuteThreshold = .init(value: 30, unit: .minutes)
-//        let service = StaticEventService(events: .success([
-//            .stub(withID: 1).setting(\.startDate, to: Date()),
-//            .stub(withID: 2).setting(\.startDate, to: Date().addingTimeInterval(60 * 60 * 24)),
-//            .stub(withID: 3).setting(\.startDate, to: Date().addingTimeInterval(60 * 60 * 24 * 2)),
-//        ]))
         
         Container.shared.eventRepository.scope(.cached).register {
             let database = Container.shared.appDatabase.resolve()
@@ -68,20 +62,6 @@ class EventsFrameworkConfiguration: BootstrappingProcedureStep {
         
     }
     
-//    private func eventService() -> EventService {
-//
-//        if LaunchArguments().useMockedData() {
-//
-//        } else {
-//
-//            let service = DefaultEventService(loader)
-//
-//            return service
-//
-//        }
-//
-//    }
-
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 }

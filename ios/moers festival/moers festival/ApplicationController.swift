@@ -9,7 +9,6 @@
 import Core
 import UIKit
 import OSLog
-import Cache
 import ModernNetworking
 import BLTNBoard
 import AppScaffold

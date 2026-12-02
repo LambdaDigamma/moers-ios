@@ -94,15 +94,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
         
         var rightBarButtonsItems: [UIBarButtonItem] = []
         
-//        rightBarButtonsItems.append(UIBarButtonItem(
-//            image: UIImage(systemName: "square.and.arrow.up"),
-//            style: .plain,
-//            target: self,
-//            action: #selector(showSharesheet)
-//        ))
-        
-        
-        
         likeBarButtonItem = UIBarButtonItem(
             image: UIImage(systemName: "heart"),
             style: .plain,
@@ -138,20 +129,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
 
     // MARK: - Actions -
 
-    @objc private func showSharesheet() {
-        
-        guard let url = viewModel.event?.url.flatMap(URL.init(string:)) else {
-            return
-        }
-
-#if !os(tvOS)
-        let items = [url]
-        let ac = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        present(ac, animated: true)
-#endif
-        
-    }
-    
     @objc private func toggleLike() {
 
 #if os(iOS)
