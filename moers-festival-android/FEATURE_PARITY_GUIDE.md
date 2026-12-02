@@ -36,7 +36,7 @@ That means parity work should focus less on rebuilding the basic app shell and m
 | Push notifications | Basic FCM display | FCM + onboarding + topic subscription + silent refresh | Important gap |
 | Deep linking | Custom scheme only | Universal links + quick actions + user activities | Important gap |
 | Widgets / home screen surfacing | Missing | Implemented | Clear parity gap |
-| Page block rendering | Partial | Richer native page rendering | Clear parity risk |
+| Body block rendering | All v2 block types | Implemented | Keep in step with the API |
 | Localization breadth | EN/DE only in Android app resources | iOS has broader localization footprint | Medium gap |
 
 ## What To Implement First
@@ -283,48 +283,20 @@ Relevant Android files:
 
 Treat this as medium priority. It matters for completeness, but it is less critical than notifications, onboarding, map location, and favorites filtering.
 
-### 7. Close the page-rendering gap before content starts drifting
-
-This is the biggest hidden technical parity risk.
+### 7. Keep body rendering in step with the API
 
 #### Android current state
 
-The Android `pages` module declares several block types:
+Event, venue and news bodies come from the v2 festival API as `ContentBlock`s (`text`, `image`, `gallery`, `video`, `quote`, `link`). `modules/pages` maps every block type to a `BodyBlock` and renders it:
 
-- `youtube-video`
-- `soundcloud`
-- `externalLink`
-- `link-list`
-- `tip-tap-text-with-media`
-- `image-collection`
+- `modules/pages/src/main/java/com/lambdadigamma/pages/content/BodyMapping.kt`
+- `modules/pages/src/main/java/com/lambdadigamma/pages/content/BodyRenderer.kt`
 
-But the current deserialization and rendering only support:
-
-- `TextBlock`
-- `ImageCollectionBlock`
-
-Relevant Android references:
-
-- `modules/pages/src/main/java/com/lambdadigamma/pages/data/remote/model/BlockType.kt`
-- `modules/pages/src/main/java/com/lambdadigamma/pages/data/mapper/BlockDataMapper.kt`
-- `modules/pages/src/main/java/com/lambdadigamma/pages/presentation/PageBlockRenderer.kt`
-
-#### Why this matters
-
-Event pages, venue pages, and news detail pages all depend on page blocks. If the CMS starts using link lists, external links, audio, or video blocks that iOS already renders correctly, Android will silently fall behind.
+Both use exhaustive `when`s, so a new block type in `api/openapi-festival.yml` does not compile until Android maps and draws it.
 
 #### Required work
 
-- Audit which page block types are currently emitted by the festival backend.
-- Implement Android renderers for any block types that are already used in production.
-- Keep page rendering consistent across:
-  - event detail pages;
-  - venue detail pages;
-  - native news pages.
-
-#### Priority note
-
-If the backend currently uses only text and image blocks, this can remain medium priority. If any unsupported block types are already live, it becomes a release blocker.
+- When the API gains a block type, add it to `BodyBlock`, the mapping and the renderer.
 
 ### 8. Add Android home-screen widgets
 
