@@ -5,6 +5,7 @@ import com.lambdadigamma.festival.api.FestivalJson
 import com.lambdadigamma.prosemirror.nodes.MarkType
 import com.lambdadigamma.prosemirror.nodes.NodeHardBreak
 import com.lambdadigamma.prosemirror.nodes.NodeHeadline
+import com.lambdadigamma.prosemirror.nodes.NodeOrderedList
 import com.lambdadigamma.prosemirror.nodes.NodeParagraph
 import com.lambdadigamma.prosemirror.nodes.NodeText
 import org.junit.jupiter.api.Test
@@ -65,6 +66,26 @@ class BodyTest {
     }
 
     private enum class RoundTrip { Kept }
+
+    @Test
+    fun `an ordered list keeps the number of its first item`() {
+        val document = FestivalJson.decodeFromString<ContentBlock>(
+            """
+            {"type": "text", "text": {"type": "doc", "content": [
+              {"type": "orderedList", "attrs": {"start": 3}, "content": [
+                {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Third"}]}]},
+                {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Fourth"}]}]}
+              ]},
+              {"type": "orderedList", "content": []}
+            ]}}
+            """.trimIndent(),
+        ).toBodyBlock()
+
+        val lists = assertIs<BodyBlock.Text>(document).document.toDocument().content
+        val numbered = assertIs<NodeOrderedList>(lists[0])
+        assertEquals(listOf(3, 4), numbered.content!!.indices.map(numbered::numberAt))
+        assertEquals(1, assertIs<NodeOrderedList>(lists[1]).numberAt(0))
+    }
 
     @Test
     fun `rich text becomes the renderer's document with headings, known marks and the text of unknown nodes`() {
