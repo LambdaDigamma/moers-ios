@@ -30,7 +30,6 @@ android {
     defaultConfig {
         minSdk = 24
         buildConfigField("String", "MOERS_VERSION", "\"$festivalApiVersion\"")
-        consumerProguardFiles("consumer-rules.pro")
     }
 
     buildFeatures {
