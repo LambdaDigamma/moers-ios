@@ -94,7 +94,6 @@ dependencies {
     implementation(libs.flexible.bottomsheet.material3)
     testImplementation(libs.bundles.common.test)
     testImplementation(libs.junit)
-    testImplementation(project(":modules:pages"))
     androidTestImplementation(libs.bundles.common.android.test)
     debugImplementation(libs.debug.compose.manifest)
 

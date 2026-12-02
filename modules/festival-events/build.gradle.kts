@@ -71,7 +71,7 @@ dependencies {
 
     implementation(project(":modules:core"))
     implementation(project(":modules:festival-api"))
-    implementation(project(":modules:pages"))
+    api(project(":modules:pages"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.coil)
