@@ -51,6 +51,7 @@ struct ContentBlocksView: View {
             case .video(let video, let caption):
                 VStack(alignment: .leading, spacing: 6) {
                     ContentVideoPlayer(video: video)
+                        .id(video.url)
                     if let caption {
                         Text(caption).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -93,7 +94,8 @@ struct ContentBlocksView: View {
 
 }
 
-/// Keeps one player per video for as long as the block is shown.
+/// Keeps one player per video for as long as the block is shown; a different video at the
+/// same place gets its own view (`.id(video.url)`) and so its own player.
 private struct ContentVideoPlayer: View {
 
     let video: ContentVideo
