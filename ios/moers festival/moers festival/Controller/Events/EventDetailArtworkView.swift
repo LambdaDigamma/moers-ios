@@ -15,12 +15,11 @@ struct EventDetailArtworkView: View {
                         .scaledToFill()
                         .accessibilityLabel(self.image.alt ?? "")
                         .accessibilityHidden(self.image.alt == nil)
-                } else if let error = state.error {
-                    Text((error as? ImagePipeline.Error)?.description ?? error.localizedDescription)
-                        .multilineTextAlignment(.center)
-                        .font(.footnote)
-                        .frame(minWidth: 200)
-                        .padding()
+                } else if state.error != nil {
+                    // A picture that cannot load (offline, server error) leaves a quiet area,
+                    // not the error text.
+                    Color(.secondarySystemBackground)
+                        .accessibilityHidden(true)
                 } else {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
