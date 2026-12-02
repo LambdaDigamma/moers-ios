@@ -38,7 +38,6 @@
     <string name="download_timetable_finish">Fertig</string>
     <string name="download_timetable_content_option">Inhalte herunterladen</string>
     <string name="download_timetable_media_option">Bilder herunterladen</string>
-    <string name="content">Inhalt</string>
     <string name="images">Bilder</string>
     <string name="no_favorites">Stelle deinen eigenen Plan zum moers festival zusammen.</string>
     <string name="no_favorites_hint">Öffne den Spielplan und tippe auf das Herz bei Veranstaltungen, die du nicht verpassen möchtest.</string>

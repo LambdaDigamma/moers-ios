@@ -47,10 +47,9 @@ class DownloadEventDisplayMapperTest {
     }
 
     @Test
-    fun `a stored event without body blocks counts as downloaded`() {
+    fun `a stored event without pictures has no image state`() {
         val row = eventDetail(body = emptyList()).toDownloadDisplayable().toRowState()
 
-        assertEquals(DownloadEventState.DOWNLOADED, row.contentState)
         assertEquals(null, row.imageState)
     }
 

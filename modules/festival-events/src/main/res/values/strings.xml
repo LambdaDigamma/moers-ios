@@ -38,7 +38,6 @@
     <string name="download_timetable_finish">Finish</string>
     <string name="download_timetable_content_option">Download content</string>
     <string name="download_timetable_media_option">Download images</string>
-    <string name="content">Content</string>
     <string name="images">Images</string>
     <string name="no_favorites">Put together your own plan for the moers festival.</string>
     <string name="no_favorites_hint">Open the timetable and tap the heart on events you do not want to miss.</string>
