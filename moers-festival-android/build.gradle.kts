@@ -120,6 +120,9 @@ dependencies {
     implementation(libs.firebase.crashlytics)
 
     testImplementation(libs.bundles.common.test)
+    testImplementation(project(":modules:festival-api"))
+    testImplementation(libs.room.testing)
+    testImplementation(libs.sqlite.bundled.jvm)
 
     ksp(libs.hilt.compiler)
     ksp(libs.room.compiler)
