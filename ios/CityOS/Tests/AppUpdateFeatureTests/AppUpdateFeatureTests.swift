@@ -42,23 +42,6 @@ struct AppUpdateFeatureTests {
         #expect(update.storeURL.absoluteString == "https://apps.apple.com/app/id123456")
     }
 
-    @Test("Decodes remote force update config")
-    func decodesRemoteForceUpdateConfig() throws {
-        let envelope = try JSONDecoder().decode(
-            RemoteAppUpdateConfigurationEnvelope.self,
-            from: Data("""
-            {
-                "data": {
-                    "force_update": true,
-                    "enable_closing": true
-                }
-            }
-            """.utf8)
-        )
-
-        #expect(envelope.data == RemoteAppUpdateConfiguration(forceUpdate: true, enableClosing: true))
-    }
-
     @MainActor
     @Test("Persists banner dismissal per version")
     func persistsBannerDismissalPerVersion() throws {

@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated public struct RemoteAppUpdateConfiguration: Codable, Equatable, Sendable {
+nonisolated public struct RemoteAppUpdateConfiguration: Equatable, Sendable {
     public static let disabled = RemoteAppUpdateConfiguration(forceUpdate: false, enableClosing: false)
 
     public let forceUpdate: Bool
@@ -9,11 +9,6 @@ nonisolated public struct RemoteAppUpdateConfiguration: Codable, Equatable, Send
     public init(forceUpdate: Bool, enableClosing: Bool) {
         self.forceUpdate = forceUpdate
         self.enableClosing = enableClosing
-    }
-
-    nonisolated enum CodingKeys: String, CodingKey {
-        case forceUpdate = "force_update"
-        case enableClosing = "enable_closing"
     }
 }
 
