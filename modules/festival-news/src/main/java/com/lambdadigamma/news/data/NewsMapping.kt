@@ -114,10 +114,14 @@ private fun NewsPost.toSummaryRow() = NewsPostSummaryCached(
 
 // Room -> domain: rows that no longer decode are left out (a cache miss, see CachedJson)
 
+/**
+ * The stored feed. A section whose layout this app version does not know is kept and drawn as
+ * a list: the layout only decides how its posts look.
+ */
 fun List<NewsSectionWithPostsCached>.toDomain() = NewsFeed(
-    sections = mapNotNull { row ->
+    sections = map { row ->
         val layout = CachedJson.decodeEnum<NewsLayout>(row.section.layout, "news section layout")
-            ?: return@mapNotNull null
+            ?: NewsLayout.List
         NewsSection(
             id = row.section.id,
             layout = layout,

@@ -5,6 +5,7 @@ import com.lambdadigamma.festival.api.generated.models.FestivalV2NewsShow200Resp
 import com.lambdadigamma.news.data.local.NewsSectionEntryCached
 import com.lambdadigamma.news.data.local.NewsSectionWithPostsCached
 import com.lambdadigamma.news.domain.NewsKind
+import com.lambdadigamma.news.domain.NewsLayout
 import com.lambdadigamma.pages.content.BodyBlock
 import org.junit.jupiter.api.Test
 import java.util.Date
@@ -76,13 +77,25 @@ class NewsMappingTest {
             )
         }
 
-        val feed = listOf(
-            NewsSectionWithPostsCached(section, damaged),
-            NewsSectionWithPostsCached(section.copy(id = "other", layout = "Carousel"), damaged),
-        ).toDomain()
+        val feed = listOf(NewsSectionWithPostsCached(section, damaged)).toDomain()
 
         assertEquals(listOf(section.id), feed.sections.map { it.id })
         assertEquals(entries.drop(2).map { it.postId }, feed.sections.single().posts.map { it.id })
+    }
+
+    @Test
+    fun `a stored section of an unknown layout is drawn as a list`() {
+        val rows = feedDto.toDomain().toRows()
+        val section = rows.sections.first()
+        val postsById = rows.posts.associateBy { it.id }
+        val entries = rows.entries
+            .filter { it.sectionId == section.id }
+            .map { NewsSectionEntryCached(entry = it, post = postsById.getValue(it.postId)) }
+
+        val feed = listOf(NewsSectionWithPostsCached(section.copy(layout = "Carousel"), entries)).toDomain()
+
+        assertEquals(NewsLayout.List, feed.sections.single().layout)
+        assertEquals(entries.map { it.entry.postId }, feed.sections.single().posts.map { it.id })
     }
 
     @Test
