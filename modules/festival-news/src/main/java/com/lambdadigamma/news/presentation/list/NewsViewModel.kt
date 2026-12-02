@@ -68,7 +68,8 @@ class NewsViewModel @Inject constructor(
     /**
      * One refresh at a time, so the spinner follows the refresh that is running: a request while
      * one runs is covered by it, except that a forced refresh (pull to refresh) replaces an
-     * unforced one, which might answer from the HTTP cache.
+     * unforced one, which might answer from the HTTP cache. The spinner is cleared only once the
+     * refresh no longer suspends, so no request arrives while it looks idle but is not.
      */
     private fun refreshNews(force: Boolean) {
         val runningJob = refreshJob?.takeIf { it.isActive }
@@ -85,11 +86,12 @@ class NewsViewModel @Inject constructor(
                     if (uiState.value.feed.isEmpty) {
                         refresh.value = RefreshState(error = throwable)
                     } else {
+                        val lastSuccessfulRefresh = getLastSuccessfulRefresh()
                         refresh.value = RefreshState()
                         publishEvent(
                             NewsListEvents.ShowRefreshError(
                                 throwable = throwable,
-                                lastSuccessfulRefresh = getLastSuccessfulRefresh(),
+                                lastSuccessfulRefresh = lastSuccessfulRefresh,
                             ),
                         )
                     }
