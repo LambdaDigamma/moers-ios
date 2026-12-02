@@ -69,6 +69,7 @@ dependencies {
     implementation(libs.kotlin.serialization)
     implementation(libs.coil)
     implementation(libs.coil.network)
+    runtimeOnly(libs.ktor.client.android)
     implementation(libs.timber)
 
     testImplementation(libs.bundles.common.test)

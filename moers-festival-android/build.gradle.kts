@@ -109,8 +109,6 @@ dependencies {
     implementation(libs.compose.webview)
     implementation(libs.core.ktx)
     implementation(libs.datastore.preferences)
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.android)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation.hilt)
     implementation(libs.kotlin.serialization)

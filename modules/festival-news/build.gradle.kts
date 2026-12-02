@@ -7,7 +7,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
     alias(libs.plugins.ksp)
     id("org.jetbrains.kotlin.plugin.parcelize")
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.composeCompiler)
 
 }
