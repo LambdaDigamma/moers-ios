@@ -44,6 +44,7 @@ fun Venue.toPresentationModel() = PlaceDisplayable(
     point = Point(latitude, longitude),
     addressLine1 = addressLine1,
     addressLine2 = addressLine2,
+    image = image,
 )
 
 /** The timetable: events grouped by festival day, undated events last. */
