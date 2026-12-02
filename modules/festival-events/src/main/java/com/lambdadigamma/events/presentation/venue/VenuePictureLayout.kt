@@ -11,7 +11,11 @@ private const val MAX_ASPECT_RATIO = 21f / 9f
  * is unknown (the picture then takes the height it loads with).
  */
 fun Picture.headerAspectRatio(): Float? {
-    val width = width?.takeIf { it > 0 } ?: return null
-    val height = height?.takeIf { it > 0 } ?: return null
-    return (width.toFloat() / height).coerceIn(MIN_ASPECT_RATIO, MAX_ASPECT_RATIO)
+    val width = width?.takeIf { it > 0 }
+    val height = height?.takeIf { it > 0 }
+    return if (width != null && height != null) {
+        (width.toFloat() / height).coerceIn(MIN_ASPECT_RATIO, MAX_ASPECT_RATIO)
+    } else {
+        null
+    }
 }
