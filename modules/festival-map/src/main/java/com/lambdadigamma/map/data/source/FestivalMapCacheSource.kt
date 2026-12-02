@@ -34,7 +34,15 @@ internal class AndroidFestivalMapCacheSource @Inject constructor(
             directory.mkdirs()
         }
 
-        fileFor(type).writeText(rawJson)
+        // A refresh from a push and one from the map can write the same layer at once; writing a
+        // temporary file and renaming it means a reader never sees half a file; if the rename
+        // fails, the previous file stays.
+        val target = fileFor(type)
+        val temporary = File.createTempFile(target.name, ".tmp", directory)
+        temporary.writeText(rawJson)
+        if (!temporary.renameTo(target)) {
+            temporary.delete()
+        }
     }
 
     private fun cacheDirectory(): File = File(context.filesDir, CACHE_DIRECTORY)
