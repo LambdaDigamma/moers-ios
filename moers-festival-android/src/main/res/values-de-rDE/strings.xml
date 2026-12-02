@@ -4,6 +4,9 @@
     <string name="app_information_paragraph2">"Weitere Informationen zum moers festival können auf der offiziellen Webseite gefunden werden: "</string>
     <string name="about_this_app">Über diese App</string>
     <string name="notification_channel_default_description">Benachrichtigungen zum moers festival</string>
+    <string name="content_refresh_notification_channel_name">Inhaltsaktualisierungen</string>
+    <string name="content_refresh_notification_channel_description">Wird kurz angezeigt, während die App per Push-Mitteilung angekündigte Änderungen lädt.</string>
+    <string name="content_refresh_notification_title">Festivalinhalte werden aktualisiert</string>
     <string name="navigation_news">News</string>
     <string name="navigation_events">Spielplan</string>
     <string name="navigation_info">Info</string>

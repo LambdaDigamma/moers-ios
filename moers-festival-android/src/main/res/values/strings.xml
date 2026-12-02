@@ -57,6 +57,10 @@
     <string name="default_notification_channel_id" translatable="false">default_channel</string>
     <string name="default_notification_channel_name">Notifications</string>
     <string name="default_notification_channel_description">Get information about schedule changes, weather and other short-term notices.</string>
+    <string name="content_refresh_notification_channel_id" translatable="false">content_refresh</string>
+    <string name="content_refresh_notification_channel_name">Content updates</string>
+    <string name="content_refresh_notification_channel_description">Shown briefly while the app loads changes announced by a push notification.</string>
+    <string name="content_refresh_notification_title">Updating festival content</string>
     <string name="onboarding_welcome_eyebrow">moers festival</string>
     <string name="onboarding_welcome_title">Discover the moers festival</string>
     <string name="onboarding_welcome_description">The moers festival app helps you find your way through the program. You can also build your own schedule in the app and get many more important festival details.</string>
