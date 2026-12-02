@@ -6,7 +6,6 @@ import com.lambdadigamma.map.data.FestivalMapGeoJsonParser
 import com.lambdadigamma.map.data.model.FestivalMapLayerType
 import com.lambdadigamma.map.data.source.FestivalMapAssetSource
 import com.lambdadigamma.map.data.source.FestivalMapCacheSource
-import com.lambdadigamma.map.data.source.FestivalMapRefreshTracker
 import com.lambdadigamma.map.data.source.FestivalMapRemoteSource
 import io.mockk.every
 import io.mockk.mockk
@@ -77,6 +76,24 @@ class FestivalMapRepositoryTest {
     }
 
     @Test
+    fun `every refresh downloads the layers and only a forced one revalidates them`() = kotlinx.coroutines.test.runTest {
+        val cacheSource = FakeFestivalMapCacheSource()
+        val remoteSource = FakeFestivalMapRemoteSource(
+            values = mutableMapOf(FestivalMapLayerType.Stages to Result.success(featureCollection("Remote"))),
+        )
+        val objectUnderTest = createRepository(cacheSource = cacheSource, remoteSource = remoteSource)
+
+        assertTrue(objectUnderTest.refreshLayers(force = false).isSuccess)
+        assertTrue(objectUnderTest.refreshLayers(force = false).isSuccess)
+        assertEquals(listOf(false, false, false, false), remoteSource.forcedRequests)
+
+        remoteSource.forcedRequests.clear()
+        assertTrue(objectUnderTest.refreshLayers(force = true).isSuccess)
+        assertEquals(listOf(true, true), remoteSource.forcedRequests)
+        assertEquals("Remote", cacheSource.values[FestivalMapLayerType.Stages]?.let(::extractName))
+    }
+
+    @Test
     fun `should observe the venues of the program as places`() = kotlinx.coroutines.test.runTest {
         val venue = Venue(
             id = 3,
@@ -109,7 +126,6 @@ class FestivalMapRepositoryTest {
         return DefaultFestivalMapRepository(
             assetSource = assetSource,
             cacheSource = cacheSource,
-            refreshTracker = FakeFestivalMapRefreshTracker(),
             remoteSource = remoteSource,
             parser = FestivalMapGeoJsonParser(),
             eventRepository = eventRepository,
@@ -207,21 +223,16 @@ private class FakeFestivalMapRemoteSource(
     private val values: MutableMap<FestivalMapLayerType, Result<String>> = mutableMapOf(),
 ) : FestivalMapRemoteSource {
 
-    override suspend fun fetchLayerUrls(force: Boolean): Map<FestivalMapLayerType, String> =
-        values.keys.associateWith { type -> "https://moers.app/fgd/${type.remoteKey}.geojson" }
+    val forcedRequests = mutableListOf<Boolean>()
+
+    override suspend fun fetchLayerUrls(force: Boolean): Map<FestivalMapLayerType, String> {
+        forcedRequests += force
+        return values.keys.associateWith { type -> "https://moers.app/fgd/${type.remoteKey}.geojson" }
+    }
 
     override suspend fun download(url: String, force: Boolean): String {
+        forcedRequests += force
         val type = values.keys.first { url.endsWith("/${it.remoteKey}.geojson") }
         return values.getValue(type).getOrThrow()
     }
-}
-
-private class FakeFestivalMapRefreshTracker : FestivalMapRefreshTracker {
-
-    override fun shouldRefresh(
-        type: FestivalMapLayerType,
-        ttlMinutes: Long,
-    ): Boolean = true
-
-    override fun markRefreshed(type: FestivalMapLayerType) = Unit
 }

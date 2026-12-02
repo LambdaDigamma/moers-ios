@@ -9,7 +9,6 @@ import com.lambdadigamma.map.data.model.FestivalMapLayerType
 import com.lambdadigamma.map.data.model.FestivalMapPlace
 import com.lambdadigamma.map.data.source.FestivalMapAssetSource
 import com.lambdadigamma.map.data.source.FestivalMapCacheSource
-import com.lambdadigamma.map.data.source.FestivalMapRefreshTracker
 import com.lambdadigamma.map.data.source.FestivalMapRemoteSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +27,6 @@ internal interface FestivalMapRepository {
 internal class DefaultFestivalMapRepository @Inject constructor(
     private val assetSource: FestivalMapAssetSource,
     private val cacheSource: FestivalMapCacheSource,
-    private val refreshTracker: FestivalMapRefreshTracker,
     private val remoteSource: FestivalMapRemoteSource,
     private val parser: FestivalMapGeoJsonParser,
     private val eventRepository: EventRepository,
@@ -45,25 +43,21 @@ internal class DefaultFestivalMapRepository @Inject constructor(
             }
     }
 
+    /**
+     * Downloads every layer the API lists. Without [force], fresh responses come from the HTTP
+     * cache (see FestivalApi), so opening the map does not reach the server each time.
+     */
     override suspend fun refreshLayers(force: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
-        val dueLayers = FestivalMapLayerType.entries.filter { layerType ->
-            force || refreshTracker.shouldRefresh(layerType, ttlMinutes = REFRESH_TTL_MINUTES)
-        }
-        if (dueLayers.isEmpty()) {
-            return@withContext Result.success(Unit)
-        }
-
         resultOf<Unit> {
             val urls = remoteSource.fetchLayerUrls(force)
             var firstFailure: Exception? = null
 
-            dueLayers.forEach { layerType ->
+            FestivalMapLayerType.entries.forEach { layerType ->
                 val url = urls[layerType] ?: return@forEach
                 resultOf {
                     val rawJson = remoteSource.download(url, force)
                     parser.parseLayer(layerType, rawJson)
                     cacheSource.writeLayer(layerType, rawJson)
-                    refreshTracker.markRefreshed(layerType)
                 }.onFailure { throwable ->
                     if (firstFailure == null) {
                         firstFailure = throwable as? Exception
@@ -88,10 +82,6 @@ internal class DefaultFestivalMapRepository @Inject constructor(
             type = type,
             rawJson = assetSource.readLayer(type),
         )
-    }
-
-    private companion object {
-        const val REFRESH_TTL_MINUTES = 120L
     }
 }
 
