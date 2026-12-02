@@ -18,7 +18,7 @@ final class ProgramDownloadViewModel {
     enum State: Equatable {
         case idle
         case loading
-        case done(pictures: Int)
+        case done
         case failed
     }
 
@@ -38,29 +38,32 @@ final class ProgramDownloadViewModel {
         state = .loading
         do {
             try await repository.refreshEvents()
-            var pictures = 0
             if includesPictures {
-                pictures = await prefetchPictures()
+                await prefetchPictures()
             }
-            state = .done(pictures: pictures)
+            state = .done
         } catch {
             logger.error("Downloading the program failed: \(error.localizedDescription)")
             state = .failed
         }
     }
 
-    /// Loads every event picture into the image cache and returns how many were loaded.
-    private func prefetchPictures() async -> Int {
-        let urls = await contentStore.load().values.flatMap(\.imageURLs)
-        return await withTaskGroup(of: Bool.self) { group in
-            for url in urls {
-                group.addTask { (try? await ImagePipeline.shared.image(for: url)) != nil }
+    /// Loads every event picture and every picture in the event bodies into the image cache.
+    /// A picture that fails to load is simply loaded again when it is shown.
+    private func prefetchPictures() async {
+        var urls = await contentStore.allContent().values.flatMap(\.imageURLs)
+        do {
+            for try await events in repository.events().values {
+                urls += events.compactMap { $0.headerMedia?.fullURL.flatMap(URL.init(string:)) }
+                break
             }
-            var loaded = 0
-            for await succeeded in group where succeeded {
-                loaded += 1
+        } catch {
+            logger.error("Reading the stored events failed: \(error.localizedDescription)")
+        }
+        await withTaskGroup(of: Void.self) { group in
+            for url in Set(urls) {
+                group.addTask { _ = try? await ImagePipeline.shared.image(for: url) }
             }
-            return loaded
         }
     }
 
@@ -68,9 +71,9 @@ final class ProgramDownloadViewModel {
 
 nonisolated extension EventContent {
 
-    /// The event picture and the pictures in the body.
+    /// The pictures in the body.
     var imageURLs: [URL] {
-        let bodyImages: [URL] = body.flatMap { block -> [URL] in
+        body.flatMap { block -> [URL] in
             switch block {
                 case .image(let image, _): [image.url]
                 case .gallery(let images): images.map(\.url)
@@ -78,7 +81,6 @@ nonisolated extension EventContent {
                 default: []
             }
         }
-        return (image.map { [$0.url] } ?? []) + bodyImages
     }
 
 }
@@ -106,7 +108,7 @@ struct ProgramDownloadScreen: View {
                 case .loading:
                     ProgressView()
                 case .done:
-                    Label(EventPackageStrings.Download.downloadTimetable, systemImage: "checkmark.circle.fill")
+                    Label(String(localized: "Program downloaded"), systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 case .failed:
                     Label(String(localized: "Check your connection and try again."), systemImage: "wifi.exclamationmark")

@@ -11,9 +11,9 @@ import Foundation
 import Observation
 import OSLog
 
-/// An event of the program: the event and its venue from the event store, its picture and
-/// body from the event content store. Both are filled by program refreshes; the detail only
-/// reads them.
+/// An event of the program: the event, its venue and picture from the event store, its body
+/// from the event content store. Program refreshes fill both; an event whose body was never
+/// stored (opened from a push or a link before the first refresh) is loaded once.
 @Observable
 public class EventDetailViewModel: StandardViewModel {
 
@@ -26,6 +26,7 @@ public class EventDetailViewModel: StandardViewModel {
 
     @ObservationIgnored private let repository: EventRepository
     @ObservationIgnored private let contentStore: EventContentStore
+    @ObservationIgnored private var hasRequestedEvent = false
 
     public init(eventID: Event.ID?) {
         self.eventID = eventID
@@ -36,13 +37,32 @@ public class EventDetailViewModel: StandardViewModel {
     }
 
     var image: ContentImage? {
-        content?.image
+        event?.headerMedia.flatMap(ContentImage.init)
     }
 
     public func reload() {
         guard let eventID else { return }
         Task { [weak self, contentStore] in
-            self?.content = await contentStore.content(of: eventID)
+            let content = await contentStore.content(of: eventID)
+            guard let self else { return }
+            self.content = content
+            if content == nil { loadEvent(eventID) }
+        }
+    }
+
+    /// Loads the event with its body from the server once; the event store and the content
+    /// store then update the detail.
+    private func loadEvent(_ eventID: Event.ID) {
+        guard !hasRequestedEvent else { return }
+        hasRequestedEvent = true
+        Task { [weak self, repository, contentStore, logger] in
+            do {
+                try await repository.refreshEvent(for: eventID)
+                let content = await contentStore.content(of: eventID)
+                self?.content = content
+            } catch {
+                logger.error("Loading event \(eventID) failed: \(error.localizedDescription)")
+            }
         }
     }
 

@@ -30,9 +30,14 @@ public class StaticEventService: EventService {
         
     }
     
+    /// The event with that ID from the list; fails like the list, or when the list has no
+    /// such event.
     public func show(event eventID: Event.ID, cacheMode: CacheMode) async throws -> Resource<Event> {
         
-        return Resource(data: .stub(withID: 1))
+        guard let event = try events.get().first(where: { $0.id == eventID }) else {
+            throw URLError(.fileDoesNotExist)
+        }
+        return Resource(data: event)
         
     }
     

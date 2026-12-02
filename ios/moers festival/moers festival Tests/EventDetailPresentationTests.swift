@@ -1,5 +1,7 @@
 import Events
 import FactoryKit
+import FestivalAPI
+import MediaLibraryKit
 import GRDB
 import Pages
 import SwiftUI
@@ -43,7 +45,8 @@ final class EventDetailPresentationTests: XCTestCase {
     }
 
     func testNativeTitleAppearsAfterArtworkAndClearsOnReturn() async throws {
-        model.content = EventContent(image: makeImage(), body: makeBody())
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let navigation = UINavigationController()
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter(),
@@ -98,7 +101,7 @@ final class EventDetailPresentationTests: XCTestCase {
         await settle(window)
         XCTAssertEqual(navigationItem.title, model.event?.name)
 
-        model.content = nil
+        showArtwork(false)
         await settle(window)
         XCTAssertNil(navigationItem.title, "Removing the artwork must clear the scrolled title.")
     }
@@ -120,7 +123,8 @@ final class EventDetailPresentationTests: XCTestCase {
     }
 
     func testPullStretchesArtworkAndExtensionWithoutChangingLayout() async throws {
-        model.content = EventContent(image: makeImage(), body: makeBody())
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -153,7 +157,8 @@ final class EventDetailPresentationTests: XCTestCase {
     }
 
     func testArtworkHeightRespondsToViewportWithoutChangingScrollPosition() async throws {
-        model.content = EventContent(image: makeImage(), body: makeBody())
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -177,7 +182,8 @@ final class EventDetailPresentationTests: XCTestCase {
     }
 
     func testScrollViewExtendsUnderBarsWithAsymmetricSafeAreas() async throws {
-        model.content = EventContent(image: makeImage(), body: makeBody())
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -246,8 +252,12 @@ final class EventDetailPresentationTests: XCTestCase {
         XCTAssertEqual(scroll.contentSize, originalContentSize)
     }
 
-    private func makeImage() -> ContentImage {
-        ContentImage(url: imageURL, alt: "Event artwork", credits: "Photo credit")
+    /// Puts the artwork on the event, where the detail reads it from.
+    private func showArtwork(_ isShown: Bool) {
+        let image = Components.Schemas.Image(url: imageURL.absoluteString, alt: "Event artwork", credits: "Photo credit")
+        model.event?.mediaCollections = MediaCollectionsContainer(
+            collections: isShown ? ["header": [Media(eventImage: image, eventID: 10)]] : [:]
+        )
     }
 
     private func makeBody() -> [ContentBlock] {

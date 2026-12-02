@@ -1,5 +1,7 @@
 import Events
 import FactoryKit
+import FestivalAPI
+import MediaLibraryKit
 import GRDB
 import Pages
 import SwiftUI
@@ -42,7 +44,8 @@ final class EventDetailContentLayoutTests: XCTestCase {
     }
 
     func testContentFollowsWidthAndSafeAreaChangesWithoutHorizontalOverflow() async throws {
-        model.content = EventContent(image: makeImage(), body: makeBody())
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -92,8 +95,12 @@ final class EventDetailContentLayoutTests: XCTestCase {
         }
     }
 
-    private func makeImage() -> ContentImage {
-        ContentImage(url: imageURL, alt: "Event artwork", credits: "Photo credit")
+    /// Puts the artwork on the event, where the detail reads it from.
+    private func showArtwork(_ isShown: Bool) {
+        let image = Components.Schemas.Image(url: imageURL.absoluteString, alt: "Event artwork", credits: "Photo credit")
+        model.event?.mediaCollections = MediaCollectionsContainer(
+            collections: isShown ? ["header": [Media(eventImage: image, eventID: 10)]] : [:]
+        )
     }
 
     private func makeBody() -> [ContentBlock] {

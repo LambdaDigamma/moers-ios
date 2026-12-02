@@ -69,7 +69,7 @@ nonisolated extension ResourceCollection {
 nonisolated extension EventContent {
 
     init(_ event: Components.Schemas.Event) {
-        self.init(image: event.image.flatMap(ContentImage.init), body: event.body.compactMap(ContentBlock.init))
+        self.init(body: event.body.compactMap(ContentBlock.init))
     }
 
 }

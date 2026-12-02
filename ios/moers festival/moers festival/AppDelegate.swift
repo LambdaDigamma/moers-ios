@@ -133,7 +133,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
         
         Task {
             do {
-                try await Container.shared.eventRepository().reloadEvents()
+                try await Container.shared.eventRepository().refreshEvents()
                 completionHandler(.newData)
             } catch {
                 completionHandler(.failed)

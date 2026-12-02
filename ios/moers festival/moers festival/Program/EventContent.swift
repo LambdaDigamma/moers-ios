@@ -5,56 +5,80 @@
 
 import Events
 import Foundation
+import MediaLibraryKit
 import OSLog
 
-/// The parts of a festival event that the shared `Event` type has no place for: the picture
-/// with its size and credits, and the body.
+/// The part of a festival event that the shared `Event` type has no place for: its body. The
+/// picture travels with the event itself (`Event.headerMedia`).
 nonisolated struct EventContent: Codable, Equatable, Sendable {
 
-    var image: ContentImage?
     var body: [ContentBlock]
 
 }
 
 /// Keeps the content of the festival's events on disk, written with each program refresh next
-/// to the events in the database, so event details show it without a connection.
-nonisolated struct EventContentStore: Sendable {
+/// to the events in the database, so event details show it without a connection. The file is
+/// read once and kept in memory.
+actor EventContentStore {
 
-    var fileURL: URL = URL.applicationSupportDirectory.appending(path: "event-content.json")
+    let fileURL: URL
+    private var contents: [Event.ID: EventContent]?
 
-    private var logger: Logger { Logger(subsystem: "de.okfn.niederrhein.moers-festival", category: "EventContent") }
+    private let logger = Logger(subsystem: "de.okfn.niederrhein.moers-festival", category: "EventContent")
 
-    /// Empty when nothing was saved yet or the file is from an incompatible app version.
-    @concurrent
-    func load() async -> [Event.ID: EventContent] {
-        guard let data = try? Data(contentsOf: fileURL) else { return [:] }
-        do {
-            return try JSONDecoder().decode([Event.ID: EventContent].self, from: data)
-        } catch {
-            logger.error("Stored event content could not be read: \(error.localizedDescription)")
-            return [:]
-        }
+    init(fileURL: URL = URL.applicationSupportDirectory.appending(path: "event-content.json")) {
+        self.fileURL = fileURL
     }
 
-    @concurrent
-    func save(_ content: [Event.ID: EventContent]) async {
+    func content(of eventID: Event.ID) -> EventContent? {
+        allContent()[eventID]
+    }
+
+    /// Replaces the content of every event.
+    func save(_ contents: [Event.ID: EventContent]) {
+        self.contents = contents
+        write(contents)
+    }
+
+    /// Replaces the content of one event and keeps the others.
+    func save(_ content: EventContent, of eventID: Event.ID) {
+        var contents = allContent()
+        contents[eventID] = content
+        save(contents)
+    }
+
+    /// Empty when nothing was saved yet or the file is from an incompatible app version.
+    func allContent() -> [Event.ID: EventContent] {
+        if let contents { return contents }
+        var loaded: [Event.ID: EventContent] = [:]
+        if let data = try? Data(contentsOf: fileURL) {
+            do {
+                loaded = try JSONDecoder().decode([Event.ID: EventContent].self, from: data)
+            } catch {
+                logger.error("Stored event content could not be read: \(error.localizedDescription)")
+            }
+        }
+        contents = loaded
+        return loaded
+    }
+
+    private func write(_ contents: [Event.ID: EventContent]) {
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(content).write(to: fileURL, options: .atomic)
+            try JSONEncoder().encode(contents).write(to: fileURL, options: .atomic)
         } catch {
             logger.error("Event content could not be saved: \(error.localizedDescription)")
         }
     }
 
-    func content(of eventID: Event.ID) async -> EventContent? {
-        await load()[eventID]
-    }
+}
 
-    /// Replaces the content of one event and keeps the others.
-    func save(_ content: EventContent, of eventID: Event.ID) async {
-        var all = await load()
-        all[eventID] = content
-        await save(all)
+nonisolated extension ContentImage {
+
+    /// The picture of an event as the event store keeps it.
+    init?(_ media: Media) {
+        guard let url = media.fullURL.flatMap(URL.init(string:)) else { return nil }
+        self.init(url: url, width: media.responsiveWidth, height: media.responsiveHeight, alt: media.alt, credits: media.credits)
     }
 
 }

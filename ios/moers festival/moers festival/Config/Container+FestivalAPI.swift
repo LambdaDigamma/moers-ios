@@ -15,9 +15,11 @@ extension Container {
             .cached
     }
 
+    /// One store for the app: it keeps the content in memory.
     @MainActor
     var eventContentStore: Factory<EventContentStore> {
         self { EventContentStore() }
+            .singleton
     }
 
 }
