@@ -237,10 +237,11 @@ final class EventDetailPresentationTests: XCTestCase {
                 XCTAssertGreaterThan(Int(color[2]) - Int(color[0]), 40, "Artwork must fill the pulled top and side region.")
             }
             if #available(iOS 26, *) {
-                let colors = try (0..<Int(scroll.bounds.width)).map { try rgba(pulled, x: $0, y: row) }
-                for (previous, current) in zip(colors, colors.dropFirst()) {
+                // The last column is the view's anti-aliased edge, not part of the image row.
+                let colors = try (0..<Int(scroll.bounds.width) - 1).map { try rgba(pulled, x: $0, y: row) }
+                for (x, (previous, current)) in zip(colors, colors.dropFirst()).enumerated() {
                     let delta = zip(previous, current).prefix(3).map { abs(Int($0.0) - Int($0.1)) }.max() ?? 0
-                    XCTAssertLessThan(delta, 48, "The uniform image row must have no sharp seam, including displaced seams.")
+                    XCTAssertLessThan(delta, 48, "The uniform image row must have no sharp seam, including displaced seams (x \(x + 1), row \(row): \(previous) → \(current)).")
                 }
             }
         }
@@ -277,12 +278,18 @@ final class EventDetailPresentationTests: XCTestCase {
         return image
     }
 
+    /// The row of the red marker line drawn into the blue fixture artwork. The artwork's
+    /// progressive blur softens the line into a band at rest, so the marker is the row where red
+    /// rises most above the rows 8 points above and below it (the fade to white at the bottom
+    /// rises steadily and has no such peak).
     private func firstRedRow(_ image: UIImage, x: Int) throws -> Int? {
-        for y in 0..<150 {
+        let redOverBlue = try (0..<158).map { y -> Int in
             let color = try rgba(image, x: x, y: y)
-            if color[0] > 200 && color[1] < 80 && color[2] < 80 { return y }
+            return Int(color[0]) - Int(color[2])
         }
-        return nil
+        let peaks = (8..<150).map { y in (y: y, height: redOverBlue[y] - max(redOverBlue[y - 8], redOverBlue[y + 8])) }
+        guard let marker = peaks.max(by: { $0.height < $1.height }), marker.height > 12 else { return nil }
+        return marker.y
     }
 
     private func rgba(_ image: UIImage, x: Int, y: Int) throws -> [UInt8] {
