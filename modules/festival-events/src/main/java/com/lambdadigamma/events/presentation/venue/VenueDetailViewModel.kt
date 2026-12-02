@@ -10,16 +10,18 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
  * A venue and its events from the stored program. When the venue is not stored yet, the program
- * is loaded once from the server, as on the event detail; a venue still missing afterwards is
- * not found. A failed load shows its error until the program is stored by any refresh.
+ * is loaded from the server, as on the event detail; a venue still missing afterwards is not
+ * found. A failed load shows its error with a retry until the program is stored by any refresh.
  */
 @HiltViewModel(assistedFactory = VenueDetailViewModel.Factory::class)
 class VenueDetailViewModel @AssistedInject constructor(
@@ -27,27 +29,49 @@ class VenueDetailViewModel @AssistedInject constructor(
     @param:Assisted private val placeId: Long,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(VenueDetailUiState(isLoading = true))
-    val uiState = _uiState
+    private val programLoad = MutableStateFlow<ProgramLoad>(ProgramLoad.Loading)
+
+    val uiState: StateFlow<VenueDetailUiState> = combine(
+        eventRepository.venue(placeId),
+        eventRepository.eventsAtVenue(placeId),
+        programLoad,
+    ) { venue, events, load ->
+        VenueDetailUiState(
+            isLoading = venue == null && load == ProgramLoad.Loading,
+            place = venue?.toPresentationModel(),
+            events = events.map { it.toPresentationModel() },
+            isError = (load as? ProgramLoad.Failed)?.throwable?.takeIf { venue == null },
+        )
+    }
+        .catch { throwable -> emit(VenueDetailUiState(isLoading = false, isError = throwable)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, VenueDetailUiState(isLoading = true))
 
     init {
         viewModelScope.launch {
-            val refreshError = if (eventRepository.venue(placeId).first() == null) {
-                resultOf { eventRepository.refresh(force = true) }.exceptionOrNull()
+            if (eventRepository.venue(placeId).first() == null) {
+                loadProgram()
             } else {
-                null
+                programLoad.value = ProgramLoad.Done
             }
-            combine(eventRepository.venue(placeId), eventRepository.eventsAtVenue(placeId)) { venue, events ->
-                VenueDetailUiState(
-                    isLoading = false,
-                    place = venue?.toPresentationModel(),
-                    events = events.map { it.toPresentationModel() },
-                    isError = refreshError.takeIf { venue == null },
-                )
-            }
-                .catch { throwable -> emit(VenueDetailUiState(isLoading = false, isError = throwable)) }
-                .collect { state -> _uiState.update { state } }
         }
+    }
+
+    fun acceptIntent(intent: VenueDetailIntent) {
+        when (intent) {
+            VenueDetailIntent.Retry -> viewModelScope.launch { loadProgram() }
+        }
+    }
+
+    private suspend fun loadProgram() {
+        programLoad.value = ProgramLoad.Loading
+        programLoad.value = resultOf { eventRepository.refresh(force = true) }
+            .fold(onSuccess = { ProgramLoad.Done }, onFailure = { ProgramLoad.Failed(it) })
+    }
+
+    private sealed interface ProgramLoad {
+        data object Loading : ProgramLoad
+        data object Done : ProgramLoad
+        data class Failed(val throwable: Throwable) : ProgramLoad
     }
 
     @AssistedFactory

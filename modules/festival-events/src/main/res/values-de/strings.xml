@@ -70,6 +70,7 @@
     <string name="venue_detail_events">Veranstaltungen an diesem Ort</string>
     <string name="venue_detail_close">Ortsdetails schließen</string>
     <string name="venue_detail_no_events">Diesem Ort sind derzeit keine Veranstaltungen zugeordnet.</string>
+    <string name="venue_detail_retry">Erneut versuchen</string>
     <string name="venue_detail_not_found">Ort wurde nicht gefunden.</string>
     <string name="event_detail_not_found">Veranstaltung wurde nicht gefunden.</string>
 </resources>

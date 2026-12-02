@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lambdadigamma.core.R as CoreR
 import com.lambdadigamma.core.ui.ElevatedNavigationButton
@@ -48,6 +50,7 @@ fun VenueDetailScreen(
     uiState: VenueDetailUiState,
     onBack: () -> Unit,
     onShowEvent: (Int) -> Unit,
+    onRetry: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -69,6 +72,7 @@ fun VenueDetailScreen(
         VenueDetailContent(
             uiState = uiState,
             onShowEvent = onShowEvent,
+            onRetry = onRetry,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
@@ -80,6 +84,7 @@ fun VenueDetailScreen(
 fun VenueDetailContent(
     uiState: VenueDetailUiState,
     onShowEvent: (Int) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
     useSectionContainers: Boolean = true,
@@ -119,12 +124,21 @@ fun VenueDetailContent(
                             .padding(24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = RefreshFailureMessageFormatter.format(
-                                context = LocalContext.current,
-                                throwable = uiState.isError,
-                            ),
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(
+                                text = RefreshFailureMessageFormatter.format(
+                                    context = LocalContext.current,
+                                    throwable = uiState.isError,
+                                ),
+                                textAlign = TextAlign.Center,
+                            )
+                            Button(onClick = onRetry) {
+                                Text(text = stringResource(R.string.venue_detail_retry))
+                            }
+                        }
                     }
                 }
             }
