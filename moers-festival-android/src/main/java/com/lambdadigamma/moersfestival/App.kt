@@ -42,6 +42,7 @@ import com.lambdadigamma.moersfestival.ui.BottomBar
 import com.lambdadigamma.moersfestival.ui.LicensesRoute
 import com.lambdadigamma.news.presentation.detail.PostDetailRoute
 import com.lambdadigamma.news.presentation.list.NewsListRoute
+import com.lambdadigamma.news.presentation.page.PageRoute
 
 @Composable
 fun App(
@@ -211,7 +212,26 @@ private fun MainAppShell(
                         onShowUrl = { url ->
                             navigator.navigate(FestivalNavKey.Web(url))
                         },
-                        onShowPage = { _, _ -> },
+                        onShowPage = { pageId, title ->
+                            navigator.navigate(FestivalNavKey.Page(pageId, title))
+                        },
+                    )
+                }
+
+                entry<FestivalNavKey.Page> { key ->
+                    PageRoute(
+                        pageId = key.pageId,
+                        title = key.title,
+                        onBack = navigator::navigateBack,
+                        onShowPost = { postId ->
+                            navigator.navigate(FestivalNavKey.NewsDetail(postId))
+                        },
+                        onShowUrl = { url ->
+                            navigator.navigate(FestivalNavKey.Web(url))
+                        },
+                        onShowPage = { pageId, title ->
+                            navigator.navigate(FestivalNavKey.Page(pageId, title))
+                        },
                     )
                 }
 
