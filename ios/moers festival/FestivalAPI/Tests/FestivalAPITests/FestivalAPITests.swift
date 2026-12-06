@@ -40,6 +40,25 @@ import Testing
         #expect(text.text._type == "doc")
     }
 
+    @Test func pagesDecode() async throws {
+        let screen = try await client.festival_v2_screens_news().ok.body.json.data
+        #expect(screen.blocks.map(\.blockType) == ["text", "banner", "section", "section", "text"])
+        guard case .banner(let banner) = screen.blocks[1] else {
+            Issue.record("Expected a banner")
+            return
+        }
+        #expect(banner.page?.id == "01a24c06-f161-701c-be69-4c919f287973")
+        #expect(banner.image.width == 1600)
+
+        let page = try await client.festival_v2_pages_show(path: .init(page: "01a24c06-f161-701c-be69-4c919f287973")).ok.body.json.data
+        #expect(page.title == "Anreise")
+        guard case .text(let text) = page.blocks.first else {
+            Issue.record("Expected a text block")
+            return
+        }
+        #expect(text.text.content?.last?._type == "bulletList")
+    }
+
     @Test func appSettingsDecode() async throws {
         #expect(try await client.festival_v2_map_layers_index().ok.body.json.data.map(\.key).contains("stages"))
         #expect(try await client.festival_v2_stream_show().ok.body.json.data.eventIds.isEmpty)
@@ -96,10 +115,21 @@ private struct FixtureTransport: ClientTransport {
             "festival.v2.events.index": "events", "festival.v2.events.show": "event",
             "festival.v2.venues.index": "venues", "festival.v2.venues.show": "venue",
             "festival.v2.news.feed": "news-feed", "festival.v2.news.show": "news-article",
+            "festival.v2.screens.news": "news-screen", "festival.v2.pages.show": "page",
             "festival.v2.map.layers.index": "map-layers", "festival.v2.stream.show": "stream",
             "festival.v2.app-config.show": "app-config",
         ][operationID]!
         let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
         return (HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"]), HTTPBody(try Data(contentsOf: url)))
+    }
+}
+
+private extension Components.Schemas.PageBlock {
+    var blockType: String {
+        switch self {
+        case .section: "section"
+        case .text: "text"
+        case .banner: "banner"
+        }
     }
 }
