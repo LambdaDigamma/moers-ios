@@ -47,7 +47,7 @@ class Migration10To11Test {
             assertEquals(
                 listOf(
                     listOf("latest", "0", "Section", "Neuigkeiten", "List", null, null),
-                    listOf("instagram", "1", "Section", "Instagram", "Grid", "@moersfestival", "https://www.instagram.com/moersfestival/"),
+                    listOf("instagram", "1", "Section", "Instagram", "Grid", "@moersfestival", INSTAGRAM_URL),
                 ),
                 version11.rows(
                     "SELECT id, position, type, title, layout, linkTitle, linkUrl FROM news_blocks ORDER BY position",
@@ -95,12 +95,16 @@ class Migration10To11Test {
         execSQL(
             "INSERT INTO news_sections (id, position, layout, title, linkTitle, linkUrl) VALUES " +
                 "('latest', 0, 'List', 'Neuigkeiten', NULL, NULL), " +
-                "('instagram', 1, 'Grid', 'Instagram', '@moersfestival', 'https://www.instagram.com/moersfestival/')",
+                "('instagram', 1, 'Grid', 'Instagram', '@moersfestival', '$INSTAGRAM_URL')",
         )
         execSQL(
             "INSERT INTO news_section_posts (sectionId, postId, position) VALUES " +
                 "('latest', 2, 0), ('latest', 1, 1), ('instagram', 1, 0)",
         )
+    }
+
+    private companion object {
+        const val INSTAGRAM_URL = "https://www.instagram.com/moersfestival/"
     }
 
     private fun SQLiteConnection.tableNames(): Set<String> =

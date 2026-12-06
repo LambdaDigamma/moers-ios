@@ -58,7 +58,10 @@ class NewsRepositoryTest {
         assertEquals("Neuigkeiten" to "List", latest.title to latest.layout)
         assertEquals("Willkommen", blocks.captured[0].title)
         assertTrue(blocks.captured[0].text!!.contains("\"doc\""))
-        assertEquals(listOf(78, 79, 80, 81, 82, 83), entries.captured.filter { it.blockId == "latest" }.sortedBy { it.position }.map { it.postId })
+        assertEquals(
+            listOf(78, 79, 80, 81, 82, 83),
+            entries.captured.filter { it.blockId == "latest" }.sortedBy { it.position }.map { it.postId },
+        )
         assertEquals(18, entries.captured.count { it.blockId == "instagram" })
         assertEquals(24, posts.captured.size)
         val first = posts.captured.first { it.id == 78 }
@@ -88,7 +91,9 @@ class NewsRepositoryTest {
 
     @Test
     fun `a failed refresh keeps the stored page`() = runTest {
-        assertThrows<IOException> { repository(FakeNewsApi(failure = IOException("offline"))).refreshPage(force = true) }
+        val repository = repository(FakeNewsApi(failure = IOException("offline")))
+
+        assertThrows<IOException> { repository.refreshPage(force = true) }
 
         coVerify(exactly = 0) { dao.replacePage(any(), any(), any()) }
         assertTrue(refreshMetadataStore.markedKeys.isEmpty())

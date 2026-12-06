@@ -21,6 +21,7 @@ import com.lambdadigamma.news.R
 import com.lambdadigamma.news.domain.hasContent
 import com.lambdadigamma.news.presentation.list.NewsLoadingState
 import com.lambdadigamma.news.presentation.list.NewsMessageState
+import com.lambdadigamma.news.presentation.list.PageBlockActions
 import com.lambdadigamma.news.presentation.list.PageBlockList
 
 /** A page's blocks under its title, drawn as on the news tab. */
@@ -30,9 +31,7 @@ fun PageScreen(
     title: String,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    onShowPost: (Int) -> Unit,
-    onShowUrl: (String) -> Unit,
-    onShowPage: (id: String, title: String) -> Unit,
+    actions: PageBlockActions,
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -64,9 +63,7 @@ fun PageScreen(
             when {
                 page != null && page.blocks.hasContent -> PageBlockList(
                     blocks = page.blocks,
-                    onShowPost = onShowPost,
-                    onOpenUrl = onShowUrl,
-                    onShowPage = onShowPage,
+                    actions = actions,
                     bottomPadding = paddingValues.calculateBottomPadding(),
                 )
                 uiState.isLoading -> NewsLoadingState()
