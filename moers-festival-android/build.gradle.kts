@@ -43,6 +43,11 @@ android {
         targetSdk = 35
         versionCode = versionProperties[Keys.VERSION_CODE].toString().toInt()
         versionName = versionProperties[Keys.VERSION_NAME].toString()
+        // Plain HTTP only for a build pointed at a local API server (-PfestivalApiBaseUrl=http://…).
+        manifestPlaceholders["usesCleartextTraffic"] = providers.gradleProperty("festivalApiBaseUrl")
+            .getOrElse("")
+            .startsWith("http://")
+            .toString()
     }
 
     buildFeatures {

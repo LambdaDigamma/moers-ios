@@ -23,6 +23,9 @@ val festivalApiVersion: String = providers.fileContents(festivalApiDocument).asT
         ?: error("api/openapi-festival.yml has no info.version")
 }.get()
 
+/** The API server: production, or another one (such as a local backend) with `-PfestivalApiBaseUrl=<…/api/>`. */
+val festivalApiBaseUrl: String = providers.gradleProperty("festivalApiBaseUrl").getOrElse("https://moers.app/api/")
+
 android {
     namespace = "com.lambdadigamma.festival.api"
     compileSdk = 36
@@ -30,6 +33,7 @@ android {
     defaultConfig {
         minSdk = 24
         buildConfigField("String", "MOERS_VERSION", "\"$festivalApiVersion\"")
+        buildConfigField("String", "BASE_URL", "\"$festivalApiBaseUrl\"")
     }
 
     buildFeatures {

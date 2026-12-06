@@ -20,6 +20,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MoersFestival"
+        android:usesCleartextTraffic="${usesCleartextTraffic}"
         tools:targetApi="33">
 
         <meta-data
