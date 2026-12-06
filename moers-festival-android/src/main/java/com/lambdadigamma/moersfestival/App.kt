@@ -211,6 +211,7 @@ private fun MainAppShell(
                         onShowUrl = { url ->
                             navigator.navigate(FestivalNavKey.Web(url))
                         },
+                        onShowPage = { _, _ -> },
                     )
                 }
 

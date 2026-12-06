@@ -10,25 +10,26 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface NewsDao {
 
+    /** The blocks of the news tab's page, in order. */
     @Transaction
-    @Query("SELECT * FROM news_sections ORDER BY position ASC")
-    fun getFeed(): Flow<List<NewsSectionWithPostsCached>>
+    @Query("SELECT * FROM news_blocks ORDER BY position ASC")
+    fun getPage(): Flow<List<NewsBlockWithPostsCached>>
 
     @Query("SELECT * FROM news_posts WHERE id = :postId")
     fun getPost(postId: Int): Flow<NewsPostCached?>
 
-    /** Replaces the feed; bodies of posts that stay in it are kept. */
+    /** Replaces the page; bodies of posts that stay on it are kept. */
     @Transaction
-    suspend fun replaceFeed(
-        sections: List<NewsSectionCached>,
+    suspend fun replacePage(
+        blocks: List<NewsBlockCached>,
         posts: List<NewsPostSummaryCached>,
-        entries: List<NewsSectionPostCached>,
+        entries: List<NewsBlockPostCached>,
     ) {
-        deleteSections()
+        deleteBlocks()
         upsertPostSummaries(posts)
-        insertSections(sections)
+        insertBlocks(blocks)
         insertEntries(entries)
-        deletePostsOutsideFeed()
+        deletePostsOutsidePage()
     }
 
     @Upsert
@@ -38,17 +39,17 @@ interface NewsDao {
     suspend fun upsertPostSummaries(posts: List<NewsPostSummaryCached>)
 
     @Insert
-    suspend fun insertSections(sections: List<NewsSectionCached>)
+    suspend fun insertBlocks(blocks: List<NewsBlockCached>)
 
     @Insert
-    suspend fun insertEntries(entries: List<NewsSectionPostCached>)
+    suspend fun insertEntries(entries: List<NewsBlockPostCached>)
 
     @Query("DELETE FROM news_posts WHERE id = :postId")
     suspend fun deletePost(postId: Int)
 
-    @Query("DELETE FROM news_sections")
-    suspend fun deleteSections()
+    @Query("DELETE FROM news_blocks")
+    suspend fun deleteBlocks()
 
-    @Query("DELETE FROM news_posts WHERE id NOT IN (SELECT postId FROM news_section_posts)")
-    suspend fun deletePostsOutsideFeed()
+    @Query("DELETE FROM news_posts WHERE id NOT IN (SELECT postId FROM news_block_posts)")
+    suspend fun deletePostsOutsidePage()
 }

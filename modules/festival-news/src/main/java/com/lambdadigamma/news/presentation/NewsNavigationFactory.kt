@@ -42,7 +42,8 @@ class NewsNavigationFactory @Inject constructor() : NavigationFactory {
                         override val destination = NavigationDestination.Web.route.replace("{url}", encodedUrl)
                     }
                     navigationManager.navigate(command)
-                }
+                },
+                onShowPage = { _, _ -> },
             )
         }
         builder.composable(

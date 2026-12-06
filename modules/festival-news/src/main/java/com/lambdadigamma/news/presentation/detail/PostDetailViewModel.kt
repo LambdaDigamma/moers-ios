@@ -19,8 +19,8 @@ import kotlinx.coroutines.launch
 /**
  * A post from Room while its current version loads. The post is read from the stored row only,
  * so the saved state holds nothing but the id the screen was opened with. A post that is gone
- * once loading finished (not on the server, or deleted by a feed refresh because it is not in
- * the feed) is not found.
+ * once loading finished (not on the server, or deleted by a refresh of the news tab because it
+ * is no longer on its page) is not found.
  */
 @HiltViewModel(assistedFactory = PostDetailViewModel.Factory::class)
 class PostDetailViewModel @AssistedInject constructor(

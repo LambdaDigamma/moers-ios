@@ -6,7 +6,8 @@ import com.lambdadigamma.core.extensions.resultOf
 import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.news.data.NewsRepository
-import com.lambdadigamma.news.domain.NewsFeed
+import com.lambdadigamma.news.domain.PageBlock
+import com.lambdadigamma.news.domain.hasContent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -25,8 +26,8 @@ import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * The news feed from Room and the state of its refresh. Nothing is put into the saved state:
- * the feed can be large, and Room has it after process death anyway.
+ * The blocks of the news tab's page from Room and the state of their refresh. Nothing is put
+ * into the saved state: the page can be large, and Room has it after process death anyway.
  */
 @HiltViewModel
 class NewsViewModel @Inject constructor(
@@ -42,18 +43,18 @@ class NewsViewModel @Inject constructor(
     val event: Flow<NewsListEvents> = eventChannel.receiveAsFlow()
 
     val uiState: StateFlow<NewsListUiState> = combine(
-        repository.feed()
-            .map<NewsFeed, StoredFeed> { StoredFeed.Loaded(it) }
-            .catch { emit(StoredFeed.Failed(it)) },
+        repository.page()
+            .map<List<PageBlock>, StoredPage> { StoredPage.Loaded(it) }
+            .catch { emit(StoredPage.Failed(it)) },
         refresh,
     ) { stored, refresh ->
         when (stored) {
-            is StoredFeed.Loaded -> NewsListUiState(
+            is StoredPage.Loaded -> NewsListUiState(
                 isRefreshing = refresh.isRefreshing,
-                feed = stored.feed,
+                blocks = stored.blocks,
                 isError = refresh.error,
             )
-            is StoredFeed.Failed -> NewsListUiState(isRefreshing = refresh.isRefreshing, isError = stored.throwable)
+            is StoredPage.Failed -> NewsListUiState(isRefreshing = refresh.isRefreshing, isError = stored.throwable)
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, NewsListUiState(isLoading = true))
 
@@ -62,6 +63,7 @@ class NewsViewModel @Inject constructor(
             is NewsListIntent.RefreshNews -> refreshNews(intent.force)
             is NewsListIntent.ShowPost -> publishEvent(NewsListEvents.ShowNews(intent.id))
             is NewsListIntent.OpenExternalPost -> publishEvent(NewsListEvents.OpenExternalLink(intent.url))
+            is NewsListIntent.ShowPage -> publishEvent(NewsListEvents.ShowPage(intent.id, intent.title))
         }
     }
 
@@ -80,10 +82,10 @@ class NewsViewModel @Inject constructor(
         isForcedRefreshRunning = force
         refreshJob = viewModelScope.launch {
             refresh.update { it.copy(isRefreshing = true, error = null) }
-            resultOf { repository.refreshFeed(force) }
+            resultOf { repository.refreshPage(force) }
                 .onSuccess { refresh.value = RefreshState() }
                 .onFailure { throwable ->
-                    if (uiState.value.feed.isEmpty) {
+                    if (!uiState.value.blocks.hasContent) {
                         refresh.value = RefreshState(error = throwable)
                     } else {
                         val lastSuccessfulRefresh = getLastSuccessfulRefresh()
@@ -112,8 +114,8 @@ class NewsViewModel @Inject constructor(
 
     private data class RefreshState(val isRefreshing: Boolean = false, val error: Throwable? = null)
 
-    private sealed interface StoredFeed {
-        data class Loaded(val feed: NewsFeed) : StoredFeed
-        data class Failed(val throwable: Throwable) : StoredFeed
+    private sealed interface StoredPage {
+        data class Loaded(val blocks: List<PageBlock>) : StoredPage
+        data class Failed(val throwable: Throwable) : StoredPage
     }
 }
