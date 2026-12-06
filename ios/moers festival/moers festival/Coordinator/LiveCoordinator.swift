@@ -23,7 +23,7 @@ public class LiveCoordinator: Coordinator {
         self.navigationController.coordinator = self
         self.navigationController.menuItem = makeMenuItem()
         
-        let viewController = FestivalLiveController() // LiveOverviewViewController()
+        let viewController = FestivalLiveController()
         
 //        viewController.coordinator = self
         

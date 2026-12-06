@@ -9,7 +9,6 @@
 import UIKit
 import AppScaffold
 import ModernNetworking
-import Feeds
 
 public class LaunchArgumentsHandler: BaseLaunchArgumentsHandler {
 

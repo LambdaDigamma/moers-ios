@@ -6,7 +6,6 @@
 import UIKit
 import AVKit
 import FactoryKit
-import ModernNetworking
 
 /// One news item: its picture or clip, the headline and the blocks of its body.
 final class NewsArticleViewController: UIViewController, UICollectionViewDelegate {
@@ -125,7 +124,7 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
 
         loadTask = Task { [weak self, service, itemID] in
             do {
-                let loaded = try await service.article(id: itemID, cacheMode: .cached)
+                let loaded = try await service.article(id: itemID)
                 guard !Task.isCancelled, let self else { return }
                 // An item opened from the feed keeps its summary when the server has no body for it.
                 if article == nil || !loaded.blocks.isEmpty {
@@ -228,7 +227,7 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
         return text
     }
 
-    private func playerView(for row: Row, video: NewsVideo) -> UIView {
+    private func playerView(for row: Row, video: ContentVideo) -> UIView {
         if let player = players[row] { return player.view }
         let controller = AVPlayerViewController()
         controller.player = AVPlayer(url: video.url)
@@ -274,12 +273,12 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
             if case .block(let index) = row, case .link(let link) = article.blocks[index] {
                 cell.configure(link: link, open: open)
             } else if row == .source, let url = article.item.url {
-                cell.configure(link: NewsLink(title: article.item.openLinkTitle, url: url), open: open)
+                cell.configure(link: ContentLink(title: article.item.openLinkTitle, url: url), open: open)
             }
         }
 
         return UICollectionViewDiffableDataSource<Section, Row>(collectionView: collectionView) { [weak self] collectionView, indexPath, row in
-            let block: NewsBlock? = if case .block(let index) = row { self?.article?.blocks[index] } else { nil }
+            let block: ContentBlock? = if case .block(let index) = row { self?.article?.blocks[index] } else { nil }
             switch (row, block) {
             case (.cover, _) where self?.article?.item.video != nil, (_, .video):
                 return collectionView.dequeueConfiguredReusableCell(using: clip, for: indexPath, item: row)

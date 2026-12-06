@@ -20,6 +20,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lambdadigamma.events.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import com.lambdadigamma.core.geo.Point
@@ -80,6 +82,8 @@ fun EventDetailScreen(
 
                 if (uiState.isLoading) {
                     EventDetailLoading()
+                } else if (uiState.isNotFound) {
+                    EventDetailNotFound()
                 } else {
                     if (uiState.isError != null) {
                         EventDetailError(
@@ -100,6 +104,16 @@ fun EventDetailScreen(
 
     }
 
+}
+
+@Composable
+private fun EventDetailNotFound() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = stringResource(R.string.event_detail_not_found))
+    }
 }
 
 @Composable

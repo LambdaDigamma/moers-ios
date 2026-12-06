@@ -38,7 +38,6 @@
     <string name="download_timetable_finish">Finish</string>
     <string name="download_timetable_content_option">Download content</string>
     <string name="download_timetable_media_option">Download images</string>
-    <string name="content">Content</string>
     <string name="images">Images</string>
     <string name="no_favorites">Put together your own plan for the moers festival.</string>
     <string name="no_favorites_hint">Open the timetable and tap the heart on events you do not want to miss.</string>
@@ -70,5 +69,7 @@
     <string name="venue_detail_events">Events at this venue</string>
     <string name="venue_detail_close">Close venue details</string>
     <string name="venue_detail_no_events">No events are currently assigned to this venue.</string>
+    <string name="venue_detail_retry">Retry</string>
     <string name="venue_detail_not_found">Venue not found.</string>
+    <string name="event_detail_not_found">Event not found.</string>
 </resources>

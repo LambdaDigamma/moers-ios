@@ -12,14 +12,15 @@ import ModernNetworking
 import Events
 import OSLog
 
+/// Venues and the layers of the festival ground map.
 public protocol LocationEventService {
-    
-    func getLocations() async throws -> [Place]
-    
+
     func showVenue(id: Place.ID) async throws -> Place
-    
+
+    /// Downloads the map layers into the local archive and posts `updateFestivalGeoData` when
+    /// done. HTTP caching decides what is fresh; `force` revalidates everything with the server.
     func updateLocalFestivalArchive(force: Bool) async
-    
+
 }
 
 public extension Notification.Name {

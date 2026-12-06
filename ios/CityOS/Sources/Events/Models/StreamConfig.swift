@@ -38,17 +38,6 @@ nonisolated public struct StreamConfig: Model, Equatable, Sendable {
         case events = "events"
     }
     
-    public static var decoder: JSONDecoder {
-        let decoder = JSONDecoder()
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z"
-        formatter.timeZone = TimeZone(abbreviation: "UTC")
-        
-        decoder.dateDecodingStrategy = .formatted(formatter)
-        decoder.keyDecodingStrategy = .useDefaultKeys
-        return decoder
-    }
-    
     public var processedStreamURL: URL? {
         return URL(string: streamURL ?? "")
     }

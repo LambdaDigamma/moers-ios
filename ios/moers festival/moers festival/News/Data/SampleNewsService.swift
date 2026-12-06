@@ -6,7 +6,6 @@
 #if DEBUG
 
 import Foundation
-import ModernNetworking
 
 /// A feed with every kind of section and block, for trying the tab without the backend.
 /// Launch the app with `-NewsSampleFeed` to use it.
@@ -18,8 +17,8 @@ final class SampleNewsService: NewsService {
 
     private static let stream = URL(string: "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8")!
 
-    private static func picture(_ seed: Int, width: Int = 1080, height: Int = 1350) -> NewsImage {
-        NewsImage(url: URL(string: "https://picsum.photos/seed/moers\(seed)/\(width)/\(height)")!, width: width, height: height, alt: "Sample picture \(seed)")
+    private static func picture(_ seed: Int, width: Int = 1080, height: Int = 1350) -> ContentImage {
+        ContentImage(url: URL(string: "https://picsum.photos/seed/moers\(seed)/\(width)/\(height)")!, width: width, height: height, alt: "Sample picture \(seed)")
     }
 
     private static func item(_ id: Int, _ kind: NewsItem.Kind, _ title: String, hasVideo: Bool = false) -> NewsItem {
@@ -30,12 +29,12 @@ final class SampleNewsService: NewsService {
             summary: "A short summary of the item, as it would come from the editor.",
             publishedAt: Date.now.addingTimeInterval(TimeInterval(-id * 20 * 60 * 60)),
             image: picture(id),
-            video: hasVideo ? NewsVideo(url: stream, posterURL: picture(id, width: 720, height: 1280).url, width: 1080, height: 1920, duration: 34) : nil,
+            video: hasVideo ? ContentVideo(url: stream, posterURL: picture(id, width: 720, height: 1280).url, width: 1080, height: 1920, duration: 34) : nil,
             url: URL(string: "https://www.moers-festival.de/")
         )
     }
 
-    func feed(cacheMode: CacheMode) async throws -> NewsFeed {
+    func feed(revalidating: Bool) async throws -> NewsFeed {
         NewsFeed(sections: [
             NewsSection(id: "featured", layout: .hero, items: [
                 Self.item(1, .article, "The programme of the 56th moers festival is out"),
@@ -50,12 +49,12 @@ final class SampleNewsService: NewsService {
             NewsSection(
                 id: "instagram", layout: .grid, title: "Instagram",
                 items: (31...39).map { Self.item($0, .instagram, "") },
-                link: NewsLink(title: "@moersfestival", url: URL(string: "https://www.instagram.com/moersfestival/")!)
+                link: ContentLink(title: "@moersfestival", url: URL(string: "https://www.instagram.com/moersfestival/")!)
             )
         ])
     }
 
-    func article(id: NewsItem.ID, cacheMode: CacheMode) async throws -> NewsArticle {
+    func article(id: NewsItem.ID) async throws -> NewsArticle {
         let paragraph = RichText(type: "paragraph", content: [
             RichText(type: "text", text: "A paragraph with "),
             RichText(type: "text", text: "bold", marks: [.init(type: "bold")]),
@@ -72,12 +71,12 @@ final class SampleNewsService: NewsService {
 
         return NewsArticle(item: Self.item(id, .article, "The programme of the 56th moers festival is out"), blocks: [
             .text(RichText(type: "doc", content: [paragraph, heading, paragraph, list])),
-            .video(NewsVideo(url: Self.stream, posterURL: nil, width: 1920, height: 1080, duration: 60), caption: "A clip inside the story."),
+            .video(ContentVideo(url: Self.stream, posterURL: nil, width: 1920, height: 1080, duration: 60), caption: "A clip inside the story."),
             .quote(text: "This is not a jazz festival.", source: "Someone on a banner"),
             .gallery((41...44).map { Self.picture($0, width: 1200, height: 900) }),
             .image(Self.picture(50, width: 1200, height: 800), caption: "A picture with a caption."),
             .text(RichText(type: "doc", content: [paragraph])),
-            .link(NewsLink(title: "Tickets", url: URL(string: "https://www.moers-festival.de/tickets/")!))
+            .link(ContentLink(title: "Tickets", url: URL(string: "https://www.moers-festival.de/tickets/")!))
         ])
     }
 

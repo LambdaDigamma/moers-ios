@@ -29,7 +29,7 @@ import com.lambdadigamma.core.geo.Point
 import com.lambdadigamma.core.ui.MoersFestivalTheme
 import com.lambdadigamma.core.ui.formatted
 import com.lambdadigamma.events.R
-import com.lambdadigamma.events.data.local.model.ScheduleDisplayMode
+import com.lambdadigamma.events.domain.ScheduleDisplayMode
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
 import java.util.Date
 

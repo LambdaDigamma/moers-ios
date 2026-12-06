@@ -1,18 +1,16 @@
 package com.lambdadigamma.map.data.repository
 
-import com.lambdadigamma.events.data.local.dao.PlaceDao
-import com.lambdadigamma.events.data.local.model.PlaceCached
+import com.lambdadigamma.events.data.EventRepository
+import com.lambdadigamma.events.domain.Venue
 import com.lambdadigamma.map.data.FestivalMapGeoJsonParser
 import com.lambdadigamma.map.data.model.FestivalMapLayerType
 import com.lambdadigamma.map.data.source.FestivalMapAssetSource
 import com.lambdadigamma.map.data.source.FestivalMapCacheSource
-import com.lambdadigamma.map.data.source.FestivalMapRefreshTracker
 import com.lambdadigamma.map.data.source.FestivalMapRemoteSource
-import kotlinx.coroutines.flow.Flow
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -40,7 +38,7 @@ class FestivalMapRepositoryTest {
     @Test
     fun `should fall back to bundled asset when cache is missing`() = kotlinx.coroutines.test.runTest {
         val assetSource = FakeFestivalMapAssetSource(
-            values = FestivalMapLayerType.ordered.associateWith { featureCollection("Bundled ${it.remoteKey}") },
+            values = FestivalMapLayerType.entries.associateWith { featureCollection("Bundled ${it.remoteKey}") },
         )
         val objectUnderTest = createRepository(
             assetSource = assetSource,
@@ -78,33 +76,59 @@ class FestivalMapRepositoryTest {
     }
 
     @Test
-    fun `should observe places for current festival collection`() = kotlinx.coroutines.test.runTest {
-        val placeDao = FakePlaceDao()
-        val objectUnderTest = createRepository(
-            placeDao = placeDao,
-            clock = Clock.fixed(Instant.parse("2026-03-15T12:00:00Z"), ZoneOffset.UTC),
+    fun `every refresh downloads the layers and only a forced one revalidates them`() = kotlinx.coroutines.test.runTest {
+        val cacheSource = FakeFestivalMapCacheSource()
+        val remoteSource = FakeFestivalMapRemoteSource(
+            values = mutableMapOf(FestivalMapLayerType.Stages to Result.success(featureCollection("Remote"))),
         )
+        val objectUnderTest = createRepository(cacheSource = cacheSource, remoteSource = remoteSource)
 
-        objectUnderTest.observePlaces()
+        assertTrue(objectUnderTest.refreshLayers(force = false).isSuccess)
+        assertTrue(objectUnderTest.refreshLayers(force = false).isSuccess)
+        assertEquals(listOf(false, false, false, false), remoteSource.forcedRequests)
 
-        assertEquals("festival26", placeDao.requestedCollection)
+        remoteSource.forcedRequests.clear()
+        assertTrue(objectUnderTest.refreshLayers(force = true).isSuccess)
+        assertEquals(listOf(true, true), remoteSource.forcedRequests)
+        assertEquals("Remote", cacheSource.values[FestivalMapLayerType.Stages]?.let(::extractName))
+    }
+
+    @Test
+    fun `should observe the venues of the program as places`() = kotlinx.coroutines.test.runTest {
+        val venue = Venue(
+            id = 3,
+            name = "Festivalhalle",
+            streetName = "Filder Straße",
+            streetNumber = "142",
+            addressAddition = null,
+            postalCode = "47447",
+            postalTown = "Moers",
+            latitude = 51.44,
+            longitude = 6.62,
+            image = null,
+        )
+        val eventRepository = mockk<EventRepository> { every { venues() } returns flowOf(listOf(venue)) }
+        val objectUnderTest = createRepository(eventRepository = eventRepository)
+
+        val place = objectUnderTest.observePlaces().first().single()
+
+        assertEquals(3L, place.id)
+        assertEquals("Filder Straße 142", place.addressLine1)
+        assertEquals("47447 Moers", place.addressLine2)
     }
 
     private fun createRepository(
         assetSource: FakeFestivalMapAssetSource = FakeFestivalMapAssetSource(),
         cacheSource: FakeFestivalMapCacheSource = FakeFestivalMapCacheSource(),
         remoteSource: FakeFestivalMapRemoteSource = FakeFestivalMapRemoteSource(),
-        placeDao: FakePlaceDao = FakePlaceDao(),
-        clock: Clock = Clock.systemUTC(),
+        eventRepository: EventRepository = mockk(relaxed = true),
     ): FestivalMapRepository {
         return DefaultFestivalMapRepository(
             assetSource = assetSource,
             cacheSource = cacheSource,
-            refreshTracker = FakeFestivalMapRefreshTracker(),
             remoteSource = remoteSource,
             parser = FestivalMapGeoJsonParser(),
-            placeDao = placeDao,
-            clock = clock,
+            eventRepository = eventRepository,
         )
     }
 
@@ -147,7 +171,7 @@ class FestivalMapRepositoryTest {
 }
 
 private class FakeFestivalMapAssetSource(
-    val values: Map<FestivalMapLayerType, String> = FestivalMapLayerType.ordered.associateWith {
+    val values: Map<FestivalMapLayerType, String> = FestivalMapLayerType.entries.associateWith {
         """
             {
               "type": "FeatureCollection",
@@ -199,31 +223,16 @@ private class FakeFestivalMapRemoteSource(
     private val values: MutableMap<FestivalMapLayerType, Result<String>> = mutableMapOf(),
 ) : FestivalMapRemoteSource {
 
-    override suspend fun fetchLayer(type: FestivalMapLayerType): Result<String> {
-        return values[type] ?: Result.failure(IllegalStateException("missing ${type.remoteKey}"))
-    }
-}
+    val forcedRequests = mutableListOf<Boolean>()
 
-private class FakeFestivalMapRefreshTracker : FestivalMapRefreshTracker {
-
-    override fun shouldRefresh(
-        type: FestivalMapLayerType,
-        ttlMinutes: Long,
-    ): Boolean = true
-
-    override fun markRefreshed(type: FestivalMapLayerType) = Unit
-}
-
-private class FakePlaceDao : PlaceDao {
-    var requestedCollection: String? = null
-        private set
-
-    override fun getFestivalPlaces(collection: String): Flow<List<PlaceCached>> {
-        requestedCollection = collection
-        return flowOf(emptyList())
+    override suspend fun fetchLayerUrls(force: Boolean): Map<FestivalMapLayerType, String> {
+        forcedRequests += force
+        return values.keys.associateWith { type -> "https://moers.app/fgd/${type.remoteKey}.geojson" }
     }
 
-    override fun getPlace(id: Long): Flow<PlaceCached?> = flowOf(null)
-
-    override suspend fun savePlaces(places: List<PlaceCached>) = Unit
+    override suspend fun download(url: String, force: Boolean): String {
+        forcedRequests += force
+        val type = values.keys.first { url.endsWith("/${it.remoteKey}.geojson") }
+        return values.getValue(type).getOrThrow()
+    }
 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.lambdadigamma.core.extensions.resultOf
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -124,7 +125,7 @@ class AppSetupViewModel @Inject constructor(
         _uiState.update { it.copy(isSyncingNotifications = true) }
 
         try {
-            runCatching { notificationManager.subscribeToGeneralTopic() }
+            resultOf { notificationManager.subscribeToGeneralTopic() }
                 .getOrElse { throwable -> Result.failure(throwable) }
                 .onSuccess {
                     repository.setNotificationTopicSubscribed()

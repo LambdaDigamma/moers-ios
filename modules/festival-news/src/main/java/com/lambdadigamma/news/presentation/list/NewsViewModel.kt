@@ -1,142 +1,119 @@
 package com.lambdadigamma.news.presentation.list
 
-import androidx.lifecycle.SavedStateHandle
-import com.lambdadigamma.core.base.BaseViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lambdadigamma.core.extensions.resultOf
 import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
-import com.lambdadigamma.news.domain.usecase.GetPostsUseCase
-import com.lambdadigamma.news.domain.usecase.RefreshPostsUseCase
+import com.lambdadigamma.news.data.NewsRepository
+import com.lambdadigamma.news.domain.NewsFeed
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
+/**
+ * The news feed from Room and the state of its refresh. Nothing is put into the saved state:
+ * the feed can be large, and Room has it after process death anyway.
+ */
 @HiltViewModel
 class NewsViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    eventsInitialState: NewsListUiState,
-    private val refreshPostsUseCase: RefreshPostsUseCase,
-    private val getPostsUseCase: GetPostsUseCase,
+    private val repository: NewsRepository,
     private val refreshMetadataStore: RefreshMetadataStore,
-): BaseViewModel<NewsListUiState, NewsListUiState.PartialState, NewsListEvents, NewsListIntent>(
-    savedStateHandle = savedStateHandle,
-    initialState = eventsInitialState,
-) {
+) : ViewModel() {
 
-    init {
-        acceptIntent(NewsListIntent.GetNews)
-    }
+    private val refresh = MutableStateFlow(RefreshState())
+    private var refreshJob: Job? = null
+    private var isForcedRefreshRunning = false
 
-    override fun mapIntents(intent: NewsListIntent): Flow<NewsListUiState.PartialState> {
+    private val eventChannel = Channel<NewsListEvents>(Channel.BUFFERED)
+    val event: Flow<NewsListEvents> = eventChannel.receiveAsFlow()
 
-        return when (intent) {
-            is NewsListIntent.GetNews -> getNews()
-            is NewsListIntent.RefreshNews -> refreshNews()
-            is NewsListIntent.ShowPost -> showPost(intent.id)
-            is NewsListIntent.OpenExternalPost -> openExternalPost(intent.url)
+    val uiState: StateFlow<NewsListUiState> = combine(
+        repository.feed()
+            .map<NewsFeed, StoredFeed> { StoredFeed.Loaded(it) }
+            .catch { emit(StoredFeed.Failed(it)) },
+        refresh,
+    ) { stored, refresh ->
+        when (stored) {
+            is StoredFeed.Loaded -> NewsListUiState(
+                isRefreshing = refresh.isRefreshing,
+                feed = stored.feed,
+                isError = refresh.error,
+            )
+            is StoredFeed.Failed -> NewsListUiState(isRefreshing = refresh.isRefreshing, isError = stored.throwable)
         }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, NewsListUiState(isLoading = true))
 
-    }
-
-    override fun reduceUiState(
-        previousState: NewsListUiState,
-        partialState: NewsListUiState.PartialState
-    ): NewsListUiState {
-
-        return when (partialState) {
-            is NewsListUiState.PartialState.Loading -> previousState.copy(
-                isLoading = true,
-                isError = null,
-            )
-            is NewsListUiState.PartialState.Fetched -> previousState.copy(
-                isLoading = false,
-                isRefreshing = false,
-                data = partialState.data,
-                isError = null,
-            )
-            is NewsListUiState.PartialState.Error -> previousState.copy(
-                isLoading = false,
-                isRefreshing = false,
-                isError = partialState.throwable,
-            )
-            NewsListUiState.PartialState.Refreshing -> previousState.copy(
-                isLoading = false,
-                isRefreshing = true,
-                isError = null,
-            )
-            is NewsListUiState.PartialState.RefreshFailed -> previousState.copy(
-                isLoading = false,
-                isRefreshing = false,
-            )
-            NewsListUiState.PartialState.RefreshFinished -> previousState.copy(
-                isLoading = false,
-                isRefreshing = false,
-                isError = null,
-            )
+    fun acceptIntent(intent: NewsListIntent) {
+        when (intent) {
+            is NewsListIntent.RefreshNews -> refreshNews(intent.force)
+            is NewsListIntent.ShowPost -> publishEvent(NewsListEvents.ShowNews(intent.id))
+            is NewsListIntent.OpenExternalPost -> publishEvent(NewsListEvents.OpenExternalLink(intent.url))
         }
-
     }
 
-    private fun getNews(): Flow<NewsListUiState.PartialState> = flow {
-        getPostsUseCase()
-            .onStart {
-                emit(NewsListUiState.PartialState.Loading)
-            }
-            .collect { result ->
-                result
-                    .onSuccess { data ->
-                        emit(NewsListUiState.PartialState.Fetched(
-                            data = NewsListData(items = data)
-                        ))
+    /**
+     * One refresh at a time, so the spinner follows the refresh that is running: a request while
+     * one runs is covered by it, except that a forced refresh (pull to refresh) replaces an
+     * unforced one, which might answer from the HTTP cache. The spinner is cleared only once the
+     * refresh no longer suspends, so no request arrives while it looks idle but is not.
+     */
+    private fun refreshNews(force: Boolean) {
+        val runningJob = refreshJob?.takeIf { it.isActive }
+        if (runningJob != null && (isForcedRefreshRunning || !force)) {
+            return
+        }
+        runningJob?.cancel()
+        isForcedRefreshRunning = force
+        refreshJob = viewModelScope.launch {
+            refresh.update { it.copy(isRefreshing = true, error = null) }
+            resultOf { repository.refreshFeed(force) }
+                .onSuccess { refresh.value = RefreshState() }
+                .onFailure { throwable ->
+                    if (uiState.value.feed.isEmpty) {
+                        refresh.value = RefreshState(error = throwable)
+                    } else {
+                        val lastSuccessfulRefresh = getLastSuccessfulRefresh()
+                        refresh.value = RefreshState()
+                        publishEvent(
+                            NewsListEvents.ShowRefreshError(
+                                throwable = throwable,
+                                lastSuccessfulRefresh = lastSuccessfulRefresh,
+                            ),
+                        )
                     }
-                    .onFailure {
-                        emit(NewsListUiState.PartialState.Error(it))
-                    }
-            }
-    }
-
-    private fun refreshNews(): Flow<NewsListUiState.PartialState> = flow {
-        emit(NewsListUiState.PartialState.Refreshing)
-        refreshPostsUseCase()
-            .onSuccess {
-                emit(NewsListUiState.PartialState.RefreshFinished)
-            }
-            .onFailure { throwable ->
-                if (uiState.value.data.items.isNotEmpty()) {
-                    publishEvent(NewsListEvents.ShowRefreshError(
-                        throwable = throwable,
-                        lastSuccessfulRefresh = getLastSuccessfulRefresh(),
-                    ))
-                    emit(NewsListUiState.PartialState.RefreshFailed(throwable))
-                } else {
-                    emit(NewsListUiState.PartialState.Error(throwable))
                 }
+        }
+    }
+
+    private suspend fun getLastSuccessfulRefresh() =
+        resultOf { refreshMetadataStore.getLastSuccessfulRefresh(RefreshMetadataKey.NEWS) }
+            .getOrElse { throwable ->
+                Timber.w(throwable, "Failed to read news refresh timestamp.")
+                null
             }
+
+    private fun publishEvent(event: NewsListEvents) {
+        viewModelScope.launch { eventChannel.send(event) }
     }
 
-    private suspend fun getLastSuccessfulRefresh() = runCatching {
-        refreshMetadataStore.getLastSuccessfulRefresh(RefreshMetadataKey.NEWS)
-    }.getOrElse { throwable ->
-        Timber.w(throwable, "Failed to read news refresh timestamp.")
-        null
+    private data class RefreshState(val isRefreshing: Boolean = false, val error: Throwable? = null)
+
+    private sealed interface StoredFeed {
+        data class Loaded(val feed: NewsFeed) : StoredFeed
+        data class Failed(val throwable: Throwable) : StoredFeed
     }
-
-    private fun showPost(id: Int): Flow<NewsListUiState.PartialState> {
-//        if (uri.startsWith(HTTP_PREFIX) || uri.startsWith(HTTPS_PREFIX)) {
-//            publishEvent(RocketsEvent.OpenWebBrowserWithDetails(uri))
-//        }
-        publishEvent(NewsListEvents.ShowNews(id))
-
-        return emptyFlow()
-    }
-
-    private fun openExternalPost(url: String): Flow<NewsListUiState.PartialState> {
-        publishEvent(NewsListEvents.OpenExternalLink(url))
-
-        return emptyFlow()
-    }
-
 }

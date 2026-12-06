@@ -1,11 +1,6 @@
 package com.lambdadigamma.news.presentation.detail
 
-sealed class PostDetailIntent {
-    data object GetData : PostDetailIntent()
-
-    data object RefreshPost : PostDetailIntent()
-
-    data object RefreshPage : PostDetailIntent()
-
-    data object GoBack : PostDetailIntent()
+sealed interface PostDetailIntent {
+    /** Loads the post again after it failed to load or was not found. */
+    data object Retry : PostDetailIntent
 }

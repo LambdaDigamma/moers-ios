@@ -1,108 +1,72 @@
 package com.lambdadigamma.news.presentation.detail
 
-import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lambdadigamma.core.base.BaseViewModel
-import com.lambdadigamma.news.domain.usecase.GetPostDetailUseCase
-import com.lambdadigamma.news.domain.usecase.RefreshPostUseCase
-import com.lambdadigamma.news.presentation.mapper.toPresentationModel
-import com.lambdadigamma.pages.domain.usecase.GetPageUseCase
-import com.lambdadigamma.pages.domain.usecase.RefreshPageUseCase
+import com.lambdadigamma.core.extensions.resultOf
+import com.lambdadigamma.news.data.NewsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
+/**
+ * A post from Room while its current version loads. The post is read from the stored row only,
+ * so the saved state holds nothing but the id the screen was opened with. A post that is gone
+ * once loading finished (not on the server, or deleted by a feed refresh because it is not in
+ * the feed) is not found.
+ */
 @HiltViewModel(assistedFactory = PostDetailViewModel.Factory::class)
 class PostDetailViewModel @AssistedInject constructor(
-    private val getPostDetailUseCase: GetPostDetailUseCase,
-    private val refreshPostUseCase: RefreshPostUseCase,
-    private val getPageUseCase: GetPageUseCase,
-    private val refreshPageUseCase: RefreshPageUseCase,
-    savedStateHandle: SavedStateHandle,
+    private val repository: NewsRepository,
     @param:Assisted private val postId: Int,
-    eventDetailInitialState: PostDetailUiState,
-): BaseViewModel<PostDetailUiState, PostDetailUiState.PartialState, PostDetailEvents, PostDetailIntent>(
-    savedStateHandle = savedStateHandle,
-    initialState = eventDetailInitialState,
-) {
+) : ViewModel() {
+
+    private val articleLoad = MutableStateFlow<ArticleLoad>(ArticleLoad.Loading)
+
+    val uiState: StateFlow<PostDetailUiState> = combine(repository.article(postId), articleLoad) { article, load ->
+        PostDetailUiState(
+            isLoading = load == ArticleLoad.Loading,
+            article = article,
+            isError = (load as? ArticleLoad.Failed)?.throwable?.takeIf { article?.body == null },
+            isNotFound = article == null && load == ArticleLoad.Done,
+        )
+    }
+        .catch { throwable -> emit(PostDetailUiState(isError = throwable)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, PostDetailUiState(isLoading = true))
 
     init {
-        acceptIntent(PostDetailIntent.GetData)
+        loadArticle()
     }
 
-    override fun mapIntents(intent: PostDetailIntent): Flow<PostDetailUiState.PartialState> {
-        return when (intent) {
-            is PostDetailIntent.GetData -> getData()
-            is PostDetailIntent.RefreshPost -> refresh()
-            else -> {
-                flow { }
-            }
+    fun acceptIntent(intent: PostDetailIntent) {
+        when (intent) {
+            PostDetailIntent.Retry -> loadArticle()
         }
     }
 
-    override fun reduceUiState(
-        previousState: PostDetailUiState,
-        partialState: PostDetailUiState.PartialState
-    ): PostDetailUiState {
-        return when (partialState) {
-            is PostDetailUiState.PartialState.Loading -> previousState.copy(
-                isLoading = true,
-                isError = null,
-            )
-            is PostDetailUiState.PartialState.Fetched -> previousState.copy(
-                isLoading = false,
-                post = partialState.post,
-                isError = null,
-            )
-            is PostDetailUiState.PartialState.Error -> previousState.copy(
-                isLoading = false,
-                isError = partialState.throwable,
-            )
+    private fun loadArticle() {
+        viewModelScope.launch {
+            articleLoad.value = ArticleLoad.Loading
+            articleLoad.value = resultOf { repository.refreshArticle(postId) }
+                .fold(onSuccess = { ArticleLoad.Done }, onFailure = { ArticleLoad.Failed(it) })
         }
     }
 
-    // Actions
-
-    private fun getData(): Flow<PostDetailUiState.PartialState> = flow {
-        getPostDetailUseCase(postId)
-            .onStart {
-                emit(PostDetailUiState.PartialState.Loading)
-            }
-            .collect { result ->
-                result
-                    .onSuccess { post ->
-                        if (post != null) {
-                            val detailData = post.post.toPresentationModel()
-                            detailData.blocks = post.page?.blocks ?: emptyList()
-                            emit(PostDetailUiState.PartialState.Fetched(detailData))
-                        } else {
-                            emit(PostDetailUiState.PartialState.Loading)
-                            acceptIntent(PostDetailIntent.RefreshPost)
-                        }
-                    }
-                    .onFailure {
-                        emit(PostDetailUiState.PartialState.Error(it))
-                    }
-            }
+    private sealed interface ArticleLoad {
+        data object Loading : ArticleLoad
+        data object Done : ArticleLoad
+        data class Failed(val throwable: Throwable) : ArticleLoad
     }
-
-    private fun refresh(): Flow<PostDetailUiState.PartialState> = flow {
-        refreshPostUseCase(postId)
-            .onFailure {
-                emit(PostDetailUiState.PartialState.Error(it))
-            }
-
-    }
-
-    // MARK: - Page
 
     @AssistedFactory
     interface Factory {
         fun create(postId: Int): PostDetailViewModel
     }
-
 }

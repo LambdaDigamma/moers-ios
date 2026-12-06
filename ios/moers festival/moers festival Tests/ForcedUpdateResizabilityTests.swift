@@ -69,11 +69,7 @@ final class ForcedUpdateResizabilityTests: XCTestCase {
     }
 
     private func makeTabs() -> TabBarController {
-        TabBarController(
-            eventService: Container.shared.legacyEventService(),
-            entryManager: Container.shared.entryManager(),
-            trackerManager: TrackerManager(storageManager: StorageManager())
-        )
+        TabBarController()
     }
 
     private func presentation(version: String, allowsDismissal: Bool) -> AppUpdatePresentation {

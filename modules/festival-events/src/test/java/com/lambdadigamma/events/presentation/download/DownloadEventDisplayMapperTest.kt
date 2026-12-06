@@ -1,104 +1,76 @@
 package com.lambdadigamma.events.presentation.download
 
-import com.lambdadigamma.events.data.remote.model.Event
-import com.lambdadigamma.medialibrary.Media
-import com.lambdadigamma.medialibrary.MediaCollectionsContainer
-import com.lambdadigamma.pages.data.remote.UnknownBlock
-import com.lambdadigamma.pages.data.remote.model.BlockType
-import com.lambdadigamma.pages.data.remote.model.Page
-import com.lambdadigamma.pages.data.remote.model.PageBlock
+import com.lambdadigamma.events.domain.Event
+import com.lambdadigamma.events.domain.EventDetail
+import com.lambdadigamma.events.domain.ScheduleDisplayMode
+import com.lambdadigamma.pages.content.BodyBlock
+import com.lambdadigamma.pages.content.Picture
+import com.lambdadigamma.pages.content.RichText
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DownloadEventDisplayMapperTest {
 
     @Test
-    fun `should hide image row state when event page has no media`() {
-        val event = Event(
-            id = 1,
-            name = "Text only event",
-            page = Page.stub(1),
-        )
+    fun `should hide image row state when event has no pictures`() {
+        val displayable = eventDetail(body = listOf(BodyBlock.Text(RichText(type = "doc")))).toDownloadDisplayable()
 
-        val rowState = event.toDownloadDisplayable().toRowState()
-
-        assertEquals(DownloadEventState.DOWNLOADED, rowState.contentState)
-        assertNull(rowState.imageState)
+        assertFalse(displayable.hasMediaAvailable)
+        assertFalse(displayable.hasMediaDownloaded)
     }
 
     @Test
-    fun `should show image row state when page block media is available`() {
-        val event = Event(
-            id = 2,
-            name = "Image event",
-            page = Page.stub(2).copy(
-                blocks = listOf(pageBlockWithMedia("https://example.com/page-image.jpg")),
+    fun `should collect the pictures of the event and its body`() {
+        val detail = eventDetail(
+            image = Picture(url = "https://moers.app/cover.jpg"),
+            body = listOf(
+                BodyBlock.Image(Picture(url = "https://moers.app/a.jpg"), caption = null),
+                BodyBlock.Gallery(listOf(Picture(url = "https://moers.app/a.jpg"), Picture(url = "https://moers.app/b.jpg"))),
             ),
         )
 
-        val displayable = event.toDownloadDisplayable()
-        val rowState = displayable.toRowState()
-
-        assertTrue(displayable.hasMediaAvailable)
-        assertFalse(displayable.hasMediaDownloaded)
-        assertEquals(DownloadEventState.NOT_DOWNLOADED, rowState.imageState)
+        assertEquals(
+            listOf("https://moers.app/cover.jpg", "https://moers.app/a.jpg", "https://moers.app/b.jpg"),
+            detail.downloadMediaUrls(),
+        )
     }
 
     @Test
     fun `should mark media downloaded only when downloadable media exists`() {
-        val textOnlyEvent = Event(
-            id = 3,
-            name = "Text only event",
-            page = Page.stub(3),
-        )
-        val mediaEvent = Event(
-            id = 4,
-            name = "Media event",
-            mediaCollections = mediaCollection("https://example.com/event-image.jpg"),
-        )
+        val withMedia = eventDetail(id = 1, image = Picture(url = "https://moers.app/cover.jpg"))
+        val withoutMedia = eventDetail(id = 2)
 
-        val textOnlyDisplayable = textOnlyEvent.toDownloadDisplayable(mediaDownloadedEventIds = setOf(3))
-        val mediaDisplayable = mediaEvent.toDownloadDisplayable(mediaDownloadedEventIds = setOf(4))
-
-        assertFalse(textOnlyDisplayable.hasMediaDownloaded)
-        assertNull(textOnlyDisplayable.toRowState().imageState)
-        assertTrue(mediaDisplayable.hasMediaDownloaded)
-        assertEquals(DownloadEventState.DOWNLOADED, mediaDisplayable.toRowState().imageState)
+        assertTrue(withMedia.toDownloadDisplayable(mediaDownloadedEventIds = setOf(1, 2)).hasMediaDownloaded)
+        assertFalse(withoutMedia.toDownloadDisplayable(mediaDownloadedEventIds = setOf(1, 2)).hasMediaDownloaded)
     }
 
-    private fun pageBlockWithMedia(url: String): PageBlock {
-        return PageBlock(
-            id = 1,
-            pageID = 1,
-            type = "unknown",
-            data = UnknownBlock(),
-            order = 1,
-            mediaCollections = mediaCollection(url),
-            createdAt = null,
-            updatedAt = null,
-            blockType = BlockType.Unknown,
-        )
+    @Test
+    fun `a stored event without pictures has no image state`() {
+        val row = eventDetail(body = emptyList()).toDownloadDisplayable().toRowState()
+
+        assertEquals(null, row.imageState)
     }
 
-    private fun mediaCollection(url: String): MediaCollectionsContainer {
-        return MediaCollectionsContainer(
-            collections = mapOf("images" to listOf(media(url))),
-        )
-    }
-
-    private fun media(url: String): Media {
-        return Media(
-            id = 1,
-            modelType = "event",
-            modelId = 1,
-            uuid = null,
-            collectionName = "images",
-            name = "image",
-            fileName = "image.jpg",
-            fullUrl = url,
-        )
-    }
+    private fun eventDetail(
+        id: Int = 1,
+        image: Picture? = null,
+        body: List<BodyBlock> = emptyList(),
+    ) = EventDetail(
+        event = Event(
+            id = id,
+            title = "Event $id",
+            startDate = null,
+            endDate = null,
+            scheduleDisplay = ScheduleDisplayMode.DATE_TIME,
+            isOpenEnd = false,
+            artists = emptyList(),
+            venue = null,
+            image = image,
+            url = null,
+            isFavorite = false,
+        ),
+        body = body,
+    )
 }

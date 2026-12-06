@@ -45,14 +45,6 @@ android {
         kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get()
     }
 
-    sourceSets {
-        getByName("androidTest") {
-            java.srcDir(project(":modules:core").file("src/androidTest/java"))
-        }
-        getByName("test") {
-            java.srcDir(project(":modules:core").file("src/test/java"))
-        }
-    }
 
 }
 
@@ -68,40 +60,18 @@ kotlin {
 
 dependencies {
 
-    implementation(project(":modules:core"))
-    implementation(project(":modules:medialibrary"))
+    implementation(project(":modules:festival-api"))
     implementation(project(":modules:prosemirror"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
-    implementation(libs.hilt)
-//    implementation(libs.kotlin.coroutines)
-    implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.navigation)
-    implementation(libs.navigation.hilt)
-//    implementation(libs.kotlin.serialization)
     implementation(libs.compose.icons)
-    implementation(libs.gson)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
-    implementation(libs.retrofit.mock)
-    implementation(libs.room)
-    implementation(libs.room.ktx)
+    implementation(libs.kotlin.serialization)
+    implementation(libs.coil)
+    implementation(libs.coil.network)
+    runtimeOnly(libs.ktor.client.android)
     implementation(libs.timber)
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.android)
-//    implementation(libs.lifecycle.runtime.compose.android)
-//    implementation(libs.compose.ui.preview)
-//    implementation(libs.compose.runtime.livedata)
-//    implementation(libs.accompanist.swipe.refresh)
-    implementation(libs.lifecycle.viewmodel.ktx)
-//    implementation("androidx.core:core-ktx:1.10.1")
 
     testImplementation(libs.bundles.common.test)
-    androidTestImplementation(libs.bundles.common.android.test)
-    debugImplementation(libs.debug.compose.manifest)
-
-//    coreLibraryDesugaring(libs.desugar)
-//    detektPlugins(libs.detekt.compose.rules)
 
 }

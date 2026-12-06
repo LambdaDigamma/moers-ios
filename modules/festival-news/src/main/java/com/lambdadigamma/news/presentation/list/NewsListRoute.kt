@@ -26,7 +26,7 @@ fun NewsListRoute(
     val retryActionLabel = stringResource(R.string.news_retry)
 
     LaunchedEffect(key1 = "reloadPosts", block = {
-        viewModel.acceptIntent(NewsListIntent.RefreshNews)
+        viewModel.acceptIntent(NewsListIntent.RefreshNews(force = false))
     })
 
     val uiState by viewModel.uiState
@@ -56,7 +56,7 @@ fun NewsListRoute(
                     actionLabel = retryActionLabel,
                 )
                 if (result == SnackbarResult.ActionPerformed) {
-                    viewModel.acceptIntent(NewsListIntent.RefreshNews)
+                    viewModel.acceptIntent(NewsListIntent.RefreshNews(force = true))
                 }
             }
         }

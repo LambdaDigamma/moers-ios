@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "key": "surfaces",
+      "url": "http://localhost/fgd/surfaces.geojson"
+    },
+    {
+      "key": "dorf",
+      "url": "http://localhost/fgd/dorf.geojson"
+    },
+    {
+      "key": "camping",
+      "url": "http://localhost/fgd/camping.geojson"
+    },
+    {
+      "key": "stages",
+      "url": "http://localhost/fgd/stages.geojson"
+    },
+    {
+      "key": "tickets",
+      "url": "http://localhost/fgd/tickets.geojson"
+    },
+    {
+      "key": "toilets",
+      "url": "http://localhost/fgd/toilets.geojson"
+    },
+    {
+      "key": "medical_service",
+      "url": "http://localhost/fgd/medical_service.geojson"
+    },
+    {
+      "key": "transportation",
+      "url": "http://localhost/fgd/transportation.geojson"
+    }
+  ]
+}

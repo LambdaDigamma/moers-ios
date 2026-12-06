@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lambdadigamma.core.utils.dataStore
-import com.lambdadigamma.events.presentation.favorites.FavoriteEventsFilter
+import com.lambdadigamma.events.domain.FavoriteEventsFilter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

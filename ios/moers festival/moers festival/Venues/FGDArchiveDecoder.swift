@@ -17,7 +17,7 @@ public class FGDArchiveDecoder {
         let archive = FGDArchive(directory: fgdDirectory)
         let camping = try decodeFeatures(CampingFeature.self, from: .camping, in: archive)
         let dorf = try decodeFeatures(DorfFeature.self, from: .dorf, in: archive)
-        let medicalService = try decodeFeatures(MedicalServiceFeature.self, from: .medical_service, in: archive)
+        let medicalService = try decodeFeatures(MedicalServiceFeature.self, from: .medicalService, in: archive)
         let stages = try decodeFeatures(StageFeature.self, from: .stages, in: archive)
         let surfaces = try decodeFeatures(SurfaceFeature.self, from: .surfaces, in: archive)
         let tickets = try decodeFeatures(TicketFeature.self, from: .tickets, in: archive)
@@ -37,12 +37,15 @@ public class FGDArchiveDecoder {
         
     }
     
+    /// The features of one layer; a layer without a file (the server does not offer it this
+    /// year) has none.
     private func decodeFeatures<T: FGDDecodableFeature>(
         _ type: T.Type,
         from file: FGDArchive.File,
         in archive: FGDArchive
     ) throws -> [T] {
         let fileURL = archive.fileURL(for: file)
+        guard FileManager.default.fileExists(atPath: fileURL.path()) else { return [] }
         let data = try Data(contentsOf: fileURL)
         let geoJSONFeatures = try geoJSONDecoder.decode(data)
         guard let features = geoJSONFeatures as? [MKGeoJSONFeature] else {

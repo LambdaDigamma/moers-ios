@@ -1,0 +1,5 @@
+# Hand-written in src/main (the generator emits these broken: a oneOf as one class,
+# and objects with additionalProperties as an uncompilable HashMap subclass).
+**/models/ContentBlock.kt
+**/models/RichTextNode*.kt
+**/models/RichTextMark*.kt

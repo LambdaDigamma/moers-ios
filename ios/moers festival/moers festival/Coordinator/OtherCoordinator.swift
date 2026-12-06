@@ -173,7 +173,7 @@ public class OtherCoordinator: Coordinator {
     
     public func showDownload() {
         
-        let downloadScreen = DownloadEventsScreen()
+        let downloadScreen = ProgramDownloadScreen()
         let viewController = UIHostingController(rootView: downloadScreen)
         
         viewController.navigationItem.largeTitleDisplayMode = .never

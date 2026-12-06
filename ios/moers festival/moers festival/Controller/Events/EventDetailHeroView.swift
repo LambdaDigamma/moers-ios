@@ -1,16 +1,15 @@
-import MediaLibraryKit
 import SwiftUI
 import UIKit
 
 /// Extends only the artwork. Credits, text, and controls stay in the safe area.
 struct EventDetailHeroView: View {
-    let media: Media
+    let image: ContentImage
     let contentWidth: CGFloat
     let viewportHeight: CGFloat
 
     private var height: CGFloat {
-        let width = CGFloat(max(media.responsiveWidth ?? 16, 1))
-        let height = CGFloat(max(media.responsiveHeight ?? 9, 1))
+        let width = CGFloat(max(image.width ?? 16, 1))
+        let height = CGFloat(max(image.height ?? 9, 1))
         return min(contentWidth * height / width, viewportHeight * 0.65, 520)
     }
 
@@ -35,7 +34,7 @@ struct EventDetailHeroView: View {
     }
 
     private func artwork(height: CGFloat) -> some View {
-        EventDetailArtworkView(media: media, height: height)
+        EventDetailArtworkView(image: image, height: height)
             .accessibilityIdentifier("EventDetail.HeaderImage")
     }
 }
@@ -52,12 +51,7 @@ struct EventDetailHeroView: View {
     GeometryReader { geometry in
         ScrollView {
             EventDetailHeroView(
-                media: Media(
-                    id: 1, modelType: "Event", modelID: 1, uuid: nil,
-                    collectionName: "header", fullURL: savedImage != nil ? url.absoluteString : nil,
-                    name: "Preview", fileName: "preview.png",
-                    size: 0, alt: "Event artwork", caption: nil, credits: nil
-                ),
+                image: ContentImage(url: url, width: savedImage != nil ? 320 : nil, height: 180, alt: "Event artwork"),
                 contentWidth: geometry.size.width,
                 viewportHeight: geometry.size.height
             )

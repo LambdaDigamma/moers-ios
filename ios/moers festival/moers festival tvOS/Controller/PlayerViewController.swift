@@ -11,10 +11,11 @@ import AVKit
 import Events
 import Combine
 import FactoryKit
+import FestivalAPI
 
 class PlayerViewController: AVPlayerViewController {
     
-    @LazyInjected(\.legacyEventService) var eventService
+    @LazyInjected(\.festivalAPI) var festivalAPI
     
     private var livestreamData: Events.LivestreamData!
     
@@ -49,9 +50,9 @@ class PlayerViewController: AVPlayerViewController {
     private func loadStreamConfig() {
         
         streamLoadTask?.cancel()
-        streamLoadTask = Task { [weak self, eventService] in
+        streamLoadTask = Task { [weak self, festivalAPI] in
             do {
-                let config = try await eventService.loadStream()
+                let config = try await festivalAPI.streamConfig()
                 guard !Task.isCancelled, let self else { return }
                 let livestreamData = LivestreamData(streamConfig: config, events: config.events)
                 self.livestreamData = livestreamData

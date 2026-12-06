@@ -9,13 +9,11 @@
 import Core
 import UIKit
 import OSLog
-import Cache
 import ModernNetworking
 import BLTNBoard
 import AppScaffold
 import Combine
 import Events
-import Feeds
 import FactoryKit
 
 class ApplicationController: NSObject, ApplicationControlling {
@@ -24,9 +22,6 @@ class ApplicationController: NSObject, ApplicationControlling {
     var config: AppConfigurable = AppConfiguration(minVersion: "1.0.0", structure: nil)
     
     private let locationManager: LocationManager
-    private let eventService: LegacyEventService
-    private let entryManager: EntryManagerProtocol
-    private let trackerManager: TrackerManagerProtocol
     
     var tabBarController: TabBarController? { rootTabBarController }
     
@@ -36,18 +31,8 @@ class ApplicationController: NSObject, ApplicationControlling {
     
     var cancellables = Set<AnyCancellable>()
     
-    public init(
-        locationManager: LocationManager = LocationManager(),
-        eventService: LegacyEventService = DefaultLegacyEventService(
-            client: Container.shared.httpClient(),
-            ApplicationController.eventCache()
-        ),
-        entryManager: EntryManagerProtocol = EntryManager(client: Container.shared.httpClient()),
-        trackerManager: TrackerManagerProtocol = TrackerManager(storageManager: StorageManager())
-    ) {
-        
-        ApplicationServerConfiguration.baseURL = "https://moers.app/api/v1/festival/"
-        
+    public init(locationManager: LocationManager = LocationManager()) {
+
         EventPackageConfiguration.accentColor = UIColor(named: "AccentColor")!
         EventPackageConfiguration.onAccentColor = UIColor(named: "OnAccent")!
         
@@ -55,10 +40,7 @@ class ApplicationController: NSObject, ApplicationControlling {
         Core.UIPackageConfiguration.onAccentColor = UIColor(named: "OnAccent")!
         
         self.firstLaunch = FirstLaunch(userDefaults: .standard, key: Constants.wasLaunchedBefore)
-        self.eventService = eventService
         self.locationManager = locationManager
-        self.entryManager = entryManager
-        self.trackerManager = trackerManager
         
 //        self.setupNotificationCenter()
         
@@ -66,12 +48,7 @@ class ApplicationController: NSObject, ApplicationControlling {
     
     func rootViewController() -> UIViewController {
         let launchInterceptor = LaunchInterceptor(firstLaunch: firstLaunch)
-        let tabBarController = TabBarController(
-            eventService: eventService,
-            entryManager: entryManager,
-            trackerManager: trackerManager,
-            launchInterceptor: launchInterceptor
-        )
+        let tabBarController = TabBarController(launchInterceptor: launchInterceptor)
 
         launchInterceptor.viewController = tabBarController
         self.rootTabBarController = tabBarController
@@ -80,59 +57,6 @@ class ApplicationController: NSObject, ApplicationControlling {
 
     }
 
-    static func loadServerEnvironment() -> ServerEnvironment {
-        
-        var settingsEnvironment = "production"
-        
-#if DEBUG
-        settingsEnvironment = UserDefaults.standard.string(forKey: "environment") ?? "production"
-#endif
-        
-        let environment: ServerEnvironment
-        
-        switch settingsEnvironment {
-            case "custom":
-                
-                var customUrl = UserDefaults.standard.string(forKey: "customUrlTextField") ?? ""
-                
-                if customUrl.contains("http://") {
-                    customUrl = customUrl.replacingOccurrences(of: "http://", with: "")
-                    environment = ServerEnvironment(scheme: "http", host: customUrl, pathPrefix: "/api/v1/festival")
-                } else if customUrl.contains("https://") {
-                    customUrl = customUrl.replacingOccurrences(of: "https://", with: "")
-                    environment = ServerEnvironment(scheme: "https", host: customUrl, pathPrefix: "/api/v1/festival")
-                } else {
-                    environment = ServerEnvironment(scheme: "https", host: customUrl, pathPrefix: "/api/v1/festival")
-                }
-                
-            case "production":
-                environment = .production
-
-            case "staging":
-                environment = .staging
-                
-            case "local":
-                environment = .local
-                
-            default:
-                environment = .production
-        }
-        
-        return environment
-        
-    }
-    
-    nonisolated static func eventCache() -> Storage<String, [Event]> {
-        
-        return try! Storage<String, [Event]>(
-            diskConfig: DiskConfig(name: "EventService"),
-            memoryConfig: MemoryConfig(),
-            fileManager: .default,
-            transformer: TransformerFactory.forCodable(ofType: [Event].self)
-        )
-        
-    }
-    
     internal func handle(userActivity: NSUserActivity) {
         
         if userActivity.activityType == NSUserActivityTypeBrowsingWeb {
@@ -247,7 +171,7 @@ class ApplicationController: NSObject, ApplicationControlling {
         
     }
     
-    public func openPostDetail(postID: Post.ID, animated: Bool = false) {
+    public func openPostDetail(postID: NewsItem.ID, animated: Bool = false) {
         
         currentNews.navigationController.popToRootViewController(animated: false)
         currentNews.navigationController.dismiss(animated: false)
