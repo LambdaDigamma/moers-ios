@@ -127,6 +127,28 @@ class FestivalTopLevelBackStackTest {
     }
 
     @Test
+    fun `a page a banner leads to stays in the news tab and is restored`() {
+        val page = FestivalNavKey.Page(pageId = "01a24c06-f161-701c-be69-4c919f287973", title = "Anreise")
+        val restored = FestivalTopLevelBackStack(
+            startKey = FestivalNavKey.Timetable,
+            topLevelKeys = FestivalTopLevelNavKeys.toSet(),
+        ).run {
+            navigate(FestivalNavKey.News)
+            navigate(page)
+            navigate(FestivalNavKey.Map)
+            navigate(FestivalNavKey.News)
+            assertEquals(FestivalNavKey.News, topLevelKey)
+            restoreFromSavedState(encodeAsSavedState())
+        }
+
+        assertEquals(FestivalNavKey.News, restored.topLevelKey)
+        assertEquals(
+            listOf(FestivalNavKey.Timetable, FestivalNavKey.News, page),
+            restored.backStack.toList(),
+        )
+    }
+
+    @Test
     fun `should restore synthetic download stack`() {
         val restored = FestivalTopLevelBackStack(
             startKey = FestivalNavKey.Timetable,

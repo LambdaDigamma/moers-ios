@@ -7,10 +7,12 @@ import com.lambdadigamma.festival.api.generated.models.FestivalV2EventsShow200Re
 import com.lambdadigamma.festival.api.generated.models.FestivalV2MapLayersIndex200Response
 import com.lambdadigamma.festival.api.generated.models.FestivalV2NewsFeed200Response
 import com.lambdadigamma.festival.api.generated.models.FestivalV2NewsShow200Response
+import com.lambdadigamma.festival.api.generated.models.FestivalV2ScreensNews200Response
 import com.lambdadigamma.festival.api.generated.models.FestivalV2StreamShow200Response
 import com.lambdadigamma.festival.api.generated.models.FestivalV2VenuesIndex200Response
 import com.lambdadigamma.festival.api.generated.models.FestivalV2VenuesShow200Response
 import com.lambdadigamma.festival.api.generated.models.NewsItem
+import com.lambdadigamma.festival.api.generated.models.PageSectionBlock
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -74,6 +76,44 @@ class FixtureDecodingTest {
         assertEquals(78, article.item.id)
         assertEquals(NewsItem.Kind.instagram, article.item.kind)
         assertIs<ContentBlock.Text>(article.blocks.single())
+    }
+
+    @Test
+    fun `decodes the news screen with its blocks in order`() {
+        val page = decode<FestivalV2ScreensNews200Response>("news-screen").data
+        assertEquals("News", page.title)
+        assertEquals(
+            listOf("welcome-text", "anreise-banner", "latest", "instagram"),
+            page.blocks.take(4).map { block ->
+                when (block) {
+                    is PageBlock.Section -> block.block.id
+                    is PageBlock.Text -> block.block.id
+                    is PageBlock.Banner -> block.block.id
+                }
+            },
+        )
+        val welcome = assertIs<PageBlock.Text>(page.blocks[0]).block
+        assertEquals("Willkommen", welcome.heading)
+        assertEquals("doc", welcome.text.type)
+        val banner = assertIs<PageBlock.Banner>(page.blocks[1]).block
+        assertEquals("Anreise", banner.title)
+        assertEquals(1600, banner.image.width)
+        assertEquals("01a24c06-f161-701c-be69-4c919f287973", banner.page?.id)
+        assertNull(banner.url)
+        assertNull(banner.post)
+        val grid = assertIs<PageBlock.Section>(page.blocks[3]).block
+        assertEquals(PageSectionBlock.Layout.grid, grid.layout)
+        assertEquals("@moersfestival", grid.link?.title)
+        assertTrue(grid.items.isNotEmpty())
+    }
+
+    @Test
+    fun `decodes a page`() {
+        val page = decode<FestivalV2ScreensNews200Response>("page").data
+        assertEquals("01a24c06-f161-701c-be69-4c919f287973", page.id)
+        assertEquals("Anreise", page.title)
+        val text = assertIs<PageBlock.Text>(page.blocks.single()).block
+        assertEquals("bulletList", text.text.content!![1].type)
     }
 
     @Test

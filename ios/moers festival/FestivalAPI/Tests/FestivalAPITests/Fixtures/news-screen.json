@@ -1,0 +1,173 @@
+{
+  "data": {
+    "id": "60e949be-703c-4904-9327-b8d6dcbd25e3",
+    "title": "News",
+    "blocks": [
+      {
+        "type": "text",
+        "id": "welcome-text",
+        "heading": "Willkommen",
+        "text": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Hier findest du alles Neue vom Festival.",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Fett",
+                  "type": "text",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                },
+                {
+                  "text": " und ",
+                  "type": "text"
+                },
+                {
+                  "text": "ein Link",
+                  "type": "text",
+                  "marks": [
+                    {
+                      "type": "link",
+                      "attrs": {
+                        "href": "https://www.moers-festival.de"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "banner",
+        "id": "anreise-banner",
+        "image": {
+          "url": "https://media.laravel.dev.test/media/organisations/37/pages/festival-banner-1.png?v=460ba086-5372-455c-8004-6a14d828b82c",
+          "width": 1600,
+          "height": 900,
+          "alt": null,
+          "credits": null
+        },
+        "title": "Anreise",
+        "subtitle": "Wie du zum Festival kommst",
+        "page": {
+          "id": "01a24c06-f161-701c-be69-4c919f287973",
+          "title": "Anreise"
+        }
+      },
+      {
+        "type": "section",
+        "id": "latest",
+        "layout": "list",
+        "title": "Neuigkeiten",
+        "items": [
+          {
+            "id": 78,
+            "kind": "instagram",
+            "title": "moers festival ... Kinderedition! 👶 Hinter moers steckt ein Team, das schon früh wusste, wie man ordentlich Wirbel mach…",
+            "summary": "moers festival ... Kinderedition! 👶 Hinter moers steckt ein Team, das schon früh wusste, wie man ordentlich Wirbel macht",
+            "published_at": "2026-03-14T09:02:45Z",
+            "image": {
+              "url": "https://media.laravel.dev.test/media/66978d4485fd75cd228a59c1e3dd3728/conversions/651525350_1450515687085330_1301357905628059231_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DV2-6vnkk3A"
+          },
+          {
+            "id": 79,
+            "kind": "instagram",
+            "title": "VOLUNTEERS GESUCHT! Sei dabei und erlebe das moers festival aus einer ganz neuen Perspektive: Du bist Teil eines interna…",
+            "summary": "VOLUNTEERS GESUCHT! Sei dabei und erlebe das moers festival aus einer ganz neuen Perspektive: Du bist Teil eines interna",
+            "published_at": "2026-03-13T17:00:51Z",
+            "image": {
+              "url": "https://media.laravel.dev.test/media/db68ecfc4847d2d2cfd79b491c693a14/conversions/651701280_1449702893833276_3700550803903486236_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DV1Q1jKD4V5"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "id": "instagram",
+        "layout": "grid",
+        "title": "Instagram",
+        "items": [
+          {
+            "id": 323,
+            "kind": "instagram",
+            "title": "Zweiter Rückblick der Sommerpause: unsere Lieblingsmomente beim @moersfestival 2026. Es war unser erstes Mal dort und wi…",
+            "summary": "Zweiter Rückblick der Sommerpause: unsere Lieblingsmomente beim @moersfestival 2026. Es war unser erstes Mal dort und wi",
+            "published_at": "2026-07-30T22:16:44Z",
+            "image": {
+              "url": "https://media.laravel.dev.test/media/47d46e4a5acfd12f906c00e4672d153d/conversions/759655610_18132474487720529_1224070250447110756_n-phone.jpg",
+              "width": 1080,
+              "height": 1440,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Dbbve4bDVb6"
+          },
+          {
+            "id": 324,
+            "kind": "instagram",
+            "title": "Hach, es war märchenhaft, abenteuerlich, wundersam, wild, verrückt und aufregend, leise, still und fürchterlich laut, sc…",
+            "summary": "Hach, es war märchenhaft, abenteuerlich, wundersam, wild, verrückt und aufregend, leise, still und fürchterlich laut, sc",
+            "published_at": "2026-07-14T16:31:23Z",
+            "image": {
+              "url": "https://media.laravel.dev.test/media/6b461b7109ad2f57fd627a8b1f63bc4d/conversions/745177493_18370225534233868_5689817863751295447_n-phone.jpg",
+              "width": 1080,
+              "height": 1920,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Dax7LrqjhB6"
+          }
+        ],
+        "link": {
+          "title": "@moersfestival",
+          "url": "https://www.instagram.com/moersfestival/"
+        }
+      },
+      {
+        "type": "text",
+        "id": "text-mxbzl47ledabdqeb",
+        "heading": "Hallo Moers",
+        "text": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Willkommen beim Festival!",
+                  "type": "text"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

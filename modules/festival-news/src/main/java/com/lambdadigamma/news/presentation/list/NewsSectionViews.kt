@@ -46,11 +46,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lambdadigamma.news.R
 import com.lambdadigamma.news.domain.NewsPost
+import com.lambdadigamma.news.domain.PageBlock
 import com.lambdadigamma.pages.content.PictureView
+import com.lambdadigamma.pages.content.RichTextView
 import java.util.Calendar
 import java.util.Date
 
 private val storyShape = RoundedCornerShape(20.dp)
+private val bannerShape = RoundedCornerShape(20.dp)
 private val rowPictureShape = RoundedCornerShape(12.dp)
 private val tileShape = RoundedCornerShape(6.dp)
 private const val ROW_TITLE_LINES = 3
@@ -306,6 +309,75 @@ private fun NewsTile(post: NewsPost, onClick: () -> Unit, modifier: Modifier = M
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(8.dp),
             )
+        }
+    }
+}
+
+/** Text: a heading like a section's, then the rich text; its links open in the browser. */
+@Composable
+internal fun NewsTextBlock(
+    block: PageBlock.Text,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        block.heading?.let { heading ->
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        RichTextView(text = block.text)
+    }
+}
+
+/**
+ * Banner: a picture in its own shape with the title and subtitle below it. It is a button only
+ * when it leads somewhere ([onClick] is not null).
+ */
+@Composable
+internal fun NewsBanner(
+    block: PageBlock.Banner,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(bannerShape)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+    ) {
+        PictureView(
+            picture = block.picture,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(block.picture.bannerAspectRatio)
+                .clip(bannerShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+        ) {
+            Text(
+                text = block.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            block.subtitle?.let { subtitle ->
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

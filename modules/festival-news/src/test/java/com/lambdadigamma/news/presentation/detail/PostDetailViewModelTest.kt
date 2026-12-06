@@ -92,7 +92,7 @@ class PostDetailViewModelTest {
     }
 
     @Test
-    fun `a post deleted by a feed refresh after loading is not found instead of loading forever`() = runTest(dispatcher) {
+    fun `a post deleted by a page refresh after loading is not found instead of loading forever`() = runTest(dispatcher) {
         coEvery { repository.refreshArticle(7) } coAnswers { stored.value = article(body = emptyList()) }
         val viewModel = PostDetailViewModel(repository, postId = 7).also { advanceUntilIdle() }
         assertEquals("Post 7", viewModel.uiState.value.article?.post?.title)
@@ -129,7 +129,8 @@ class PostDetailViewModelTest {
             every { getPost(1) } returns row
             coEvery { deletePost(1) } coAnswers { row.value = null }
         }
-        val realRepository = NewsRepository(FakeNewsApi().both(), dao, FakeRefreshMetadataStore())
+        val api = FakeNewsApi()
+        val realRepository = NewsRepository(api.both(), api.pages(), dao, FakeRefreshMetadataStore())
 
         val viewModel = PostDetailViewModel(realRepository, postId = 1).also { advanceUntilIdle() }
 

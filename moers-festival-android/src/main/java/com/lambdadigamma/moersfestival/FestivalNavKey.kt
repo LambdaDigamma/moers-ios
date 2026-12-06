@@ -26,6 +26,10 @@ sealed interface FestivalNavKey : NavKey {
     @Serializable
     data class NewsDetail(val postId: Int) : FestivalNavKey
 
+    /** A page a banner leads to; [title] shows until it has loaded. */
+    @Serializable
+    data class Page(val pageId: String, val title: String) : FestivalNavKey
+
     @Serializable
     data class EventDetail(val eventId: Int) : FestivalNavKey
 
@@ -58,7 +62,8 @@ val FestivalTopLevelNavKeys = listOf(
 fun FestivalNavKey.topLevelKey(): FestivalNavKey {
     return when (this) {
         FestivalNavKey.News,
-        is FestivalNavKey.NewsDetail -> FestivalNavKey.News
+        is FestivalNavKey.NewsDetail,
+        is FestivalNavKey.Page -> FestivalNavKey.News
         FestivalNavKey.Map,
         is FestivalNavKey.VenueDetail -> FestivalNavKey.Map
         FestivalNavKey.Favorites -> FestivalNavKey.Favorites

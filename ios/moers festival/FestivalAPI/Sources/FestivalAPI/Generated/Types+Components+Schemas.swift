@@ -860,6 +860,295 @@ extension Components {
                 case url
             }
         }
+        /// One block of a page, drawn in order. A new block type or section layout comes with a new API version; clients pinned to an older version never receive it.
+        ///
+        /// - Remark: Generated from `#/components/schemas/PageBlock`.
+        @frozen public enum PageBlock: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PageBlock/PageBannerBlock`.
+            case banner(Components.Schemas.PageBannerBlock)
+            /// - Remark: Generated from `#/components/schemas/PageBlock/PageSectionBlock`.
+            case section(Components.Schemas.PageSectionBlock)
+            /// - Remark: Generated from `#/components/schemas/PageBlock/PageTextBlock`.
+            case text(Components.Schemas.PageTextBlock)
+            public enum CodingKeys: String, CodingKey {
+                case _type = "type"
+            }
+            public init(from decoder: any Swift.Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                let discriminator = try container.decode(
+                    Swift.String.self,
+                    forKey: ._type
+                )
+                switch discriminator {
+                case "banner":
+                    self = .banner(try .init(from: decoder))
+                case "section":
+                    self = .section(try .init(from: decoder))
+                case "text":
+                    self = .text(try .init(from: decoder))
+                default:
+                    throw Swift.DecodingError.unknownOneOfDiscriminator(
+                        discriminatorKey: CodingKeys._type,
+                        discriminatorValue: discriminator,
+                        codingPath: decoder.codingPath
+                    )
+                }
+            }
+            public func encode(to encoder: any Swift.Encoder) throws {
+                switch self {
+                case let .banner(value):
+                    try value.encode(to: encoder)
+                case let .section(value):
+                    try value.encode(to: encoder)
+                case let .text(value):
+                    try value.encode(to: encoder)
+                }
+            }
+        }
+        /// Posts drawn with a layout: the newest posts of feeds, or posts picked by the editors.
+        ///
+        /// - Remark: Generated from `#/components/schemas/PageSectionBlock`.
+        public struct PageSectionBlock: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/type`.
+            @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case section = "section"
+            }
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/type`.
+            public var _type: Components.Schemas.PageSectionBlock._TypePayload
+            /// Stays the same while the block exists.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/id`.
+            public var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/layout`.
+            @frozen public enum LayoutPayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case hero = "hero"
+                case videos = "videos"
+                case list = "list"
+                case grid = "grid"
+            }
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/layout`.
+            public var layout: Components.Schemas.PageSectionBlock.LayoutPayload
+            /// Left out when the section shows no title.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/title`.
+            public var title: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/items`.
+            public var items: [Components.Schemas.NewsItem]
+            /// A link for the section header, e.g. the Instagram profile. Left out when there is none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageSectionBlock/link`.
+            public var link: Components.Schemas.Link?
+            /// Creates a new `PageSectionBlock`.
+            ///
+            /// - Parameters:
+            ///   - _type:
+            ///   - id: Stays the same while the block exists.
+            ///   - layout:
+            ///   - title: Left out when the section shows no title.
+            ///   - items:
+            ///   - link: A link for the section header, e.g. the Instagram profile. Left out when there is none.
+            public init(
+                _type: Components.Schemas.PageSectionBlock._TypePayload,
+                id: Swift.String,
+                layout: Components.Schemas.PageSectionBlock.LayoutPayload,
+                title: Swift.String? = nil,
+                items: [Components.Schemas.NewsItem],
+                link: Components.Schemas.Link? = nil
+            ) {
+                self._type = _type
+                self.id = id
+                self.layout = layout
+                self.title = title
+                self.items = items
+                self.link = link
+            }
+            public enum CodingKeys: String, CodingKey {
+                case _type = "type"
+                case id
+                case layout
+                case title
+                case items
+                case link
+            }
+        }
+        /// Rich text with an optional heading.
+        ///
+        /// - Remark: Generated from `#/components/schemas/PageTextBlock`.
+        public struct PageTextBlock: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PageTextBlock/type`.
+            @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case text = "text"
+            }
+            /// - Remark: Generated from `#/components/schemas/PageTextBlock/type`.
+            public var _type: Components.Schemas.PageTextBlock._TypePayload
+            /// - Remark: Generated from `#/components/schemas/PageTextBlock/id`.
+            public var id: Swift.String
+            /// Left out when there is none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageTextBlock/heading`.
+            public var heading: Swift.String?
+            /// A ProseMirror document (`type: doc`).
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageTextBlock/text`.
+            public var text: Components.Schemas.RichTextNode
+            /// Creates a new `PageTextBlock`.
+            ///
+            /// - Parameters:
+            ///   - _type:
+            ///   - id:
+            ///   - heading: Left out when there is none.
+            ///   - text: A ProseMirror document (`type: doc`).
+            public init(
+                _type: Components.Schemas.PageTextBlock._TypePayload,
+                id: Swift.String,
+                heading: Swift.String? = nil,
+                text: Components.Schemas.RichTextNode
+            ) {
+                self._type = _type
+                self.id = id
+                self.heading = heading
+                self.text = text
+            }
+            public enum CodingKeys: String, CodingKey {
+                case _type = "type"
+                case id
+                case heading
+                case text
+            }
+        }
+        /// A large picture with a title. It leads to at most one of `url`, `post` or `page`; without any, it is not tappable.
+        ///
+        /// - Remark: Generated from `#/components/schemas/PageBannerBlock`.
+        public struct PageBannerBlock: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/type`.
+            @frozen public enum _TypePayload: String, Codable, Hashable, Sendable, CaseIterable {
+                case banner = "banner"
+            }
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/type`.
+            public var _type: Components.Schemas.PageBannerBlock._TypePayload
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/id`.
+            public var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/image`.
+            public var image: Components.Schemas.Image
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/title`.
+            public var title: Swift.String
+            /// Left out when there is none.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/subtitle`.
+            public var subtitle: Swift.String?
+            /// An address on the web to open.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/url`.
+            public var url: Swift.String?
+            /// A post to open, through `GET /v2/festival/news/{post}`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/post`.
+            public var post: Components.Schemas.NewsItem?
+            /// A page to open, through `GET /v2/festival/pages/{page}`.
+            ///
+            /// - Remark: Generated from `#/components/schemas/PageBannerBlock/page`.
+            public var page: Components.Schemas.PageReference?
+            /// Creates a new `PageBannerBlock`.
+            ///
+            /// - Parameters:
+            ///   - _type:
+            ///   - id:
+            ///   - image:
+            ///   - title:
+            ///   - subtitle: Left out when there is none.
+            ///   - url: An address on the web to open.
+            ///   - post: A post to open, through `GET /v2/festival/news/{post}`.
+            ///   - page: A page to open, through `GET /v2/festival/pages/{page}`.
+            public init(
+                _type: Components.Schemas.PageBannerBlock._TypePayload,
+                id: Swift.String,
+                image: Components.Schemas.Image,
+                title: Swift.String,
+                subtitle: Swift.String? = nil,
+                url: Swift.String? = nil,
+                post: Components.Schemas.NewsItem? = nil,
+                page: Components.Schemas.PageReference? = nil
+            ) {
+                self._type = _type
+                self.id = id
+                self.image = image
+                self.title = title
+                self.subtitle = subtitle
+                self.url = url
+                self.post = post
+                self.page = page
+            }
+            public enum CodingKeys: String, CodingKey {
+                case _type = "type"
+                case id
+                case image
+                case title
+                case subtitle
+                case url
+                case post
+                case page
+            }
+        }
+        /// A page another block leads to.
+        ///
+        /// - Remark: Generated from `#/components/schemas/PageReference`.
+        public struct PageReference: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/PageReference/id`.
+            public var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/PageReference/title`.
+            public var title: Swift.String
+            /// Creates a new `PageReference`.
+            ///
+            /// - Parameters:
+            ///   - id:
+            ///   - title:
+            public init(
+                id: Swift.String,
+                title: Swift.String
+            ) {
+                self.id = id
+                self.title = title
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case title
+            }
+        }
+        /// A screen of the app, built from blocks.
+        ///
+        /// - Remark: Generated from `#/components/schemas/Page`.
+        public struct Page: Codable, Hashable, Sendable {
+            /// A page in the language it was served in. `id` is the page's own id in every language.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Page/id`.
+            public var id: Swift.String
+            /// - Remark: Generated from `#/components/schemas/Page/title`.
+            public var title: Swift.String
+            /// In display order. Blocks with nothing to show are left out.
+            ///
+            /// - Remark: Generated from `#/components/schemas/Page/blocks`.
+            public var blocks: [Components.Schemas.PageBlock]
+            /// Creates a new `Page`.
+            ///
+            /// - Parameters:
+            ///   - id: A page in the language it was served in. `id` is the page's own id in every language.
+            ///   - title:
+            ///   - blocks: In display order. Blocks with nothing to show are left out.
+            public init(
+                id: Swift.String,
+                title: Swift.String,
+                blocks: [Components.Schemas.PageBlock]
+            ) {
+                self.id = id
+                self.title = title
+                self.blocks = blocks
+            }
+            public enum CodingKeys: String, CodingKey {
+                case id
+                case title
+                case blocks
+            }
+        }
         /// The festival livestream.
         ///
         /// - Remark: Generated from `#/components/schemas/Stream`.

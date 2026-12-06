@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// A feed with every kind of section and block, for trying the tab without the backend.
+/// A page with every kind of block and section, for trying the tab without the backend.
 /// Launch the app with `-NewsSampleFeed` to use it.
 final class SampleNewsService: NewsService {
 
@@ -34,25 +34,53 @@ final class SampleNewsService: NewsService {
         )
     }
 
-    func feed(revalidating: Bool) async throws -> NewsFeed {
-        NewsFeed(sections: [
-            NewsSection(id: "featured", layout: .hero, items: [
+    func page(_ source: NewsPageSource, revalidating: Bool) async throws -> NewsPage? {
+        if case .page(let id) = source {
+            return NewsPage(id: id, title: "Getting there", blocks: [
+                .text(NewsTextBlock(id: "arrival", heading: "By train", text: Self.document)),
+                .banner(NewsBanner(id: "map", image: Self.picture(60, width: 1600, height: 900), title: "Site map", subtitle: "Stages, food and camping"))
+            ])
+        }
+        return NewsPage(id: "news", title: "News", blocks: [
+            .text(NewsTextBlock(id: "welcome", heading: "Welcome", text: Self.document)),
+            .section(NewsSection(id: "featured", layout: .hero, items: [
                 Self.item(1, .article, "The programme of the 56th moers festival is out"),
                 Self.item(2, .article, "Four days, six stages: how to find your way around")
-            ]),
-            NewsSection(id: "recaps", layout: .videos, title: "Daily recaps", items: (11...15).map {
+            ])),
+            .banner(NewsBanner(
+                id: "arrival", image: Self.picture(3, width: 1600, height: 900), title: "Getting there",
+                subtitle: "By train, by bike or by car", target: .page(NewsPageReference(id: "arrival", title: "Getting there"))
+            )),
+            .section(NewsSection(id: "recaps", layout: .videos, title: "Daily recaps", items: (11...15).map {
                 Self.item($0, .video, "Recap: day \($0 - 10)", hasVideo: true)
-            }),
-            NewsSection(id: "latest", layout: .list, title: "More news", items: (21...25).map {
+            })),
+            .banner(NewsBanner(
+                id: "tickets", image: Self.picture(4, width: 1200, height: 400), title: "Tickets",
+                target: .url(URL(string: "https://www.moers-festival.de/tickets/")!)
+            )),
+            .section(NewsSection(id: "latest", layout: .list, title: "More news", items: (21...25).map {
                 Self.item($0, .article, "A further story with a title that runs over two lines")
-            }),
-            NewsSection(
+            })),
+            .section(NewsSection(
                 id: "instagram", layout: .grid, title: "Instagram",
                 items: (31...39).map { Self.item($0, .instagram, "") },
                 link: ContentLink(title: "@moersfestival", url: URL(string: "https://www.instagram.com/moersfestival/")!)
-            )
+            ))
         ])
     }
+
+    private static let document = RichText(type: "doc", content: [
+        RichText(type: "paragraph", content: [
+            RichText(type: "text", text: "A paragraph written by the editors, with "),
+            RichText(type: "text", text: "bold", marks: [.init(type: "bold")]),
+            RichText(type: "text", text: " text and a "),
+            RichText(type: "text", text: "link", marks: [.init(type: "link", attrs: .init(href: "https://www.moers-festival.de/"))]),
+            RichText(type: "text", text: ".")
+        ]),
+        RichText(type: "bulletList", content: ["Thursday: opening", "Monday: the finale"].map {
+            RichText(type: "listItem", content: [RichText(type: "paragraph", content: [RichText(type: "text", text: $0)])])
+        })
+    ])
 
     func article(id: NewsItem.ID) async throws -> NewsArticle {
         let paragraph = RichText(type: "paragraph", content: [

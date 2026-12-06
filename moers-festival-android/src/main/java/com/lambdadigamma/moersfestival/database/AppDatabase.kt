@@ -14,12 +14,12 @@ import com.lambdadigamma.events.data.local.EventDao
 import com.lambdadigamma.events.data.local.EventSearchIndexCached
 import com.lambdadigamma.events.data.local.LikedEventCached
 import com.lambdadigamma.events.data.local.VenueCached
+import com.lambdadigamma.news.data.local.NewsBlockCached
+import com.lambdadigamma.news.data.local.NewsBlockPostCached
 import com.lambdadigamma.news.data.local.NewsDao
 import com.lambdadigamma.news.data.local.NewsPostCached
-import com.lambdadigamma.news.data.local.NewsSectionCached
-import com.lambdadigamma.news.data.local.NewsSectionPostCached
 
-private const val DATABASE_VERSION = 10
+private const val DATABASE_VERSION = 11
 
 // Migration from 1 to 2, Room 2.1.0.
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -131,6 +131,40 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
+/**
+ * Version 11 stores the news tab as the blocks of a page: `news_sections` becomes `news_blocks`
+ * (sections, texts and banners) and `news_section_posts` becomes `news_block_posts`. The stored
+ * sections and their posts are copied, so the tab still shows them before its first refresh.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `news_blocks` (`id` TEXT NOT NULL, `position` INTEGER NOT NULL, " +
+                "`type` TEXT NOT NULL, `title` TEXT, `layout` TEXT, `linkTitle` TEXT, `linkUrl` TEXT, `text` TEXT, " +
+                "`image` TEXT, `subtitle` TEXT, `url` TEXT, `pageId` TEXT, `pageTitle` TEXT, PRIMARY KEY(`id`))"
+        )
+        connection.execSQL(
+            "INSERT INTO `news_blocks` (`id`, `position`, `type`, `title`, `layout`, `linkTitle`, `linkUrl`) " +
+                "SELECT `id`, `position`, 'Section', `title`, `layout`, `linkTitle`, `linkUrl` FROM `news_sections`"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `news_block_posts` (`blockId` TEXT NOT NULL, `postId` INTEGER NOT NULL, " +
+                "`position` INTEGER NOT NULL, PRIMARY KEY(`blockId`, `postId`), " +
+                "FOREIGN KEY(`blockId`) REFERENCES `news_blocks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`postId`) REFERENCES `news_posts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        connection.execSQL(
+            "INSERT INTO `news_block_posts` (`blockId`, `postId`, `position`) " +
+                "SELECT `sectionId`, `postId`, `position` FROM `news_section_posts`"
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_news_block_posts_postId` ON `news_block_posts` (`postId`)"
+        )
+        connection.execSQL("DROP TABLE IF EXISTS `news_section_posts`")
+        connection.execSQL("DROP TABLE IF EXISTS `news_sections`")
+    }
+}
+
 /** The hand-written migrations, in order; the others are auto-migrations of [AppDatabase]. */
 internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2,
@@ -138,6 +172,7 @@ internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_7_8,
     MIGRATION_8_9,
     MIGRATION_9_10,
+    MIGRATION_10_11,
 )
 
 @TypeConverters(
@@ -150,8 +185,8 @@ internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         LikedEventCached::class,
         VenueCached::class,
         NewsPostCached::class,
-        NewsSectionCached::class,
-        NewsSectionPostCached::class,
+        NewsBlockCached::class,
+        NewsBlockPostCached::class,
    ],
     version = DATABASE_VERSION,
     autoMigrations = [

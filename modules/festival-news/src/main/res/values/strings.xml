@@ -7,4 +7,7 @@
     <string name="news_empty_hint">Refresh to check for new posts.</string>
     <string name="news_post_not_found">This post is no longer available.</string>
     <string name="news_video">Video</string>
+    <string name="news_page_load_error">The page could not be loaded.</string>
+    <string name="news_page_empty">This page is empty.</string>
+    <string name="news_page_empty_hint">Refresh to check for new content.</string>
 </resources>

@@ -31,14 +31,29 @@ public protocol APIProtocol: Sendable {
     func festival_v2_map_layers_index(_ input: Operations.Festival_v2_map_layers_index.Input) async throws -> Operations.Festival_v2_map_layers_index.Output
     /// The news tab: sections of posts, in order.
     ///
+    /// Only the sections of the news tab page. Use `GET /v2/festival/screens/news`, which serves all of its blocks.
+    ///
     /// - Remark: HTTP `GET /v2/festival/news/feed`.
     /// - Remark: Generated from `#/paths//v2/festival/news/feed/get(festival.v2.news.feed)`.
+    @available(*, deprecated)
     func festival_v2_news_feed(_ input: Operations.Festival_v2_news_feed.Input) async throws -> Operations.Festival_v2_news_feed.Output
     /// A published post of a festival feed, with its body.
     ///
     /// - Remark: HTTP `GET /v2/festival/news/{post}`.
     /// - Remark: Generated from `#/paths//v2/festival/news/{post}/get(festival.v2.news.show)`.
     func festival_v2_news_show(_ input: Operations.Festival_v2_news_show.Input) async throws -> Operations.Festival_v2_news_show.Output
+    /// The news tab: the page the editors show there.
+    ///
+    /// Answers 404 while no published page is shown on the news tab.
+    ///
+    /// - Remark: HTTP `GET /v2/festival/screens/news`.
+    /// - Remark: Generated from `#/paths//v2/festival/screens/news/get(festival.v2.screens.news)`.
+    func festival_v2_screens_news(_ input: Operations.Festival_v2_screens_news.Input) async throws -> Operations.Festival_v2_screens_news.Output
+    /// A published page, such as one a banner leads to.
+    ///
+    /// - Remark: HTTP `GET /v2/festival/pages/{page}`.
+    /// - Remark: Generated from `#/paths//v2/festival/pages/{page}/get(festival.v2.pages.show)`.
+    func festival_v2_pages_show(_ input: Operations.Festival_v2_pages_show.Input) async throws -> Operations.Festival_v2_pages_show.Output
     /// The current or next livestream.
     ///
     /// - Remark: HTTP `GET /v2/festival/stream`.
@@ -100,8 +115,11 @@ extension APIProtocol {
     }
     /// The news tab: sections of posts, in order.
     ///
+    /// Only the sections of the news tab page. Use `GET /v2/festival/screens/news`, which serves all of its blocks.
+    ///
     /// - Remark: HTTP `GET /v2/festival/news/feed`.
     /// - Remark: Generated from `#/paths//v2/festival/news/feed/get(festival.v2.news.feed)`.
+    @available(*, deprecated)
     public func festival_v2_news_feed(headers: Operations.Festival_v2_news_feed.Input.Headers = .init()) async throws -> Operations.Festival_v2_news_feed.Output {
         try await festival_v2_news_feed(Operations.Festival_v2_news_feed.Input(headers: headers))
     }
@@ -114,6 +132,28 @@ extension APIProtocol {
         headers: Operations.Festival_v2_news_show.Input.Headers = .init()
     ) async throws -> Operations.Festival_v2_news_show.Output {
         try await festival_v2_news_show(Operations.Festival_v2_news_show.Input(
+            path: path,
+            headers: headers
+        ))
+    }
+    /// The news tab: the page the editors show there.
+    ///
+    /// Answers 404 while no published page is shown on the news tab.
+    ///
+    /// - Remark: HTTP `GET /v2/festival/screens/news`.
+    /// - Remark: Generated from `#/paths//v2/festival/screens/news/get(festival.v2.screens.news)`.
+    public func festival_v2_screens_news(headers: Operations.Festival_v2_screens_news.Input.Headers = .init()) async throws -> Operations.Festival_v2_screens_news.Output {
+        try await festival_v2_screens_news(Operations.Festival_v2_screens_news.Input(headers: headers))
+    }
+    /// A published page, such as one a banner leads to.
+    ///
+    /// - Remark: HTTP `GET /v2/festival/pages/{page}`.
+    /// - Remark: Generated from `#/paths//v2/festival/pages/{page}/get(festival.v2.pages.show)`.
+    public func festival_v2_pages_show(
+        path: Operations.Festival_v2_pages_show.Input.Path,
+        headers: Operations.Festival_v2_pages_show.Input.Headers = .init()
+    ) async throws -> Operations.Festival_v2_pages_show.Output {
+        try await festival_v2_pages_show(Operations.Festival_v2_pages_show.Input(
             path: path,
             headers: headers
         ))
