@@ -1,0 +1,60 @@
+{
+  "data": {
+    "id": "01a24c06-f161-701c-be69-4c919f287973",
+    "title": "Anreise",
+    "blocks": [
+      {
+        "type": "text",
+        "id": "anreise-text",
+        "heading": "So kommst du hin",
+        "text": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Mit dem Zug bis Moers Bahnhof, dann zehn Minuten zu Fuß.",
+                  "type": "text"
+                }
+              ]
+            },
+            {
+              "type": "bulletList",
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "text": "Parkplätze am Solimare",
+                          "type": "text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "text": "Fahrradständer am Eingang",
+                          "type": "text"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

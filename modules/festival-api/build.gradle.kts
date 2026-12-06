@@ -83,10 +83,11 @@ openApiGenerate {
             "omitGradleWrapper" to "true",
         )
     )
-    typeMappings.set(mapOf("URI" to "kotlin.String", "date" to "kotlin.String"))
+    typeMappings.set(mapOf("URI" to "kotlin.String", "UUID" to "kotlin.String", "date" to "kotlin.String"))
     schemaMappings.set(
         mapOf(
             "ContentBlock" to "com.lambdadigamma.festival.api.ContentBlock",
+            "PageBlock" to "com.lambdadigamma.festival.api.PageBlock",
             "RichTextNode" to "com.lambdadigamma.festival.api.RichTextNode",
             "RichTextMark" to "com.lambdadigamma.festival.api.RichTextMark",
         )

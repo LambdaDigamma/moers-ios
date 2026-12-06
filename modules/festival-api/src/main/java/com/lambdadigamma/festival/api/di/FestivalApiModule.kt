@@ -10,6 +10,7 @@ import com.lambdadigamma.festival.api.RevalidateInterceptor
 import com.lambdadigamma.festival.api.generated.apis.EventsApi
 import com.lambdadigamma.festival.api.generated.apis.MapApi
 import com.lambdadigamma.festival.api.generated.apis.NewsApi
+import com.lambdadigamma.festival.api.generated.apis.PagesApi
 import com.lambdadigamma.festival.api.generated.apis.VenuesApi
 import dagger.Module
 import dagger.Provides
@@ -76,6 +77,10 @@ object FestivalApiModule {
     @Provides
     @Singleton
     fun provideNewsApi(retrofit: FestivalApi<Retrofit>): FestivalApi<NewsApi> = retrofit.create()
+
+    @Provides
+    @Singleton
+    fun providePagesApi(retrofit: FestivalApi<Retrofit>): FestivalApi<PagesApi> = retrofit.create()
 
     @Provides
     @Singleton
