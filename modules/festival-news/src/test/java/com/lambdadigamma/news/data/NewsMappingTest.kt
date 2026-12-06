@@ -74,6 +74,14 @@ class NewsMappingTest {
     }
 
     @Test
+    fun `a section that lists a post twice shows it once`() {
+        val section = assertIs<PageBlockDto.Section>(pageDto.blocks[2]).block
+        val twice = section.copy(items = section.items + section.items.first())
+
+        assertEquals(listOf(78, 79, 80, 81, 82, 83), twice.toDomain().posts.map { it.id })
+    }
+
+    @Test
     fun `maps an article with its body`() {
         val article = articleDto.toDomain()
 

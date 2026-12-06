@@ -36,6 +36,7 @@ fun PageBlockDto.toDomain(): PageBlock = when (this) {
     )
 }
 
+/** A post listed twice is shown once: its id keys it on screen. */
 fun PageSectionBlock.toDomain() = NewsSection(
     id = id,
     layout = when (layout) {
@@ -45,7 +46,7 @@ fun PageSectionBlock.toDomain() = NewsSection(
         PageSectionBlock.Layout.grid -> NewsLayout.Grid
     },
     title = title,
-    posts = items.map { it.toDomain() },
+    posts = items.distinctBy { it.id }.map { it.toDomain() },
     link = link?.let { NewsLink(title = it.title, url = it.url) },
 )
 
