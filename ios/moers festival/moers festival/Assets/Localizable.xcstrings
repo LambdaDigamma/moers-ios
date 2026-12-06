@@ -285,6 +285,16 @@
         }
       }
     },
+    "This page is not available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Seite ist nicht verfügbar"
+          }
+        }
+      }
+    },
     "Try Again" : {
       "localizations" : {
         "de" : {

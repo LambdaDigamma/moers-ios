@@ -5,7 +5,8 @@
 
 import UIKit
 
-/// The layout of the feed: one kind of layout section per kind of news section.
+/// The layout of a page: one kind of layout section per kind of news section, and a row as
+/// tall as its content for a text or a banner.
 enum NewsFeedLayout {
 
     static let sectionSpacing: CGFloat = 32
@@ -16,10 +17,8 @@ enum NewsFeedLayout {
         hasHeader: Bool,
         environment: NSCollectionLayoutEnvironment
     ) -> NSCollectionLayoutSection {
-        let width = environment.container.effectiveContentSize.width
-        // Content keeps to a column in a wide window; rows that scroll sideways still reach the edges.
-        let margin = max(20, (width - 1_000) / 2)
-        let contentWidth = width - 2 * margin
+        let margin = margin(in: environment)
+        let contentWidth = environment.container.effectiveContentSize.width - 2 * margin
 
         let section: NSCollectionLayoutSection
         switch layout {
@@ -37,6 +36,22 @@ enum NewsFeedLayout {
             section = tiles(columns: max(3, Int(contentWidth / 150)), contentWidth: contentWidth)
         }
 
+        return finish(section, margin: margin, hasHeader: hasHeader)
+    }
+
+    /// The one row of a text or a banner block.
+    static func block(hasHeader: Bool, environment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
+        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(200))
+        let group = NSCollectionLayoutGroup.vertical(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
+        return finish(NSCollectionLayoutSection(group: group), margin: margin(in: environment), hasHeader: hasHeader)
+    }
+
+    /// Content keeps to a column in a wide window; rows that scroll sideways still reach the edges.
+    private static func margin(in environment: NSCollectionLayoutEnvironment) -> CGFloat {
+        max(20, (environment.container.effectiveContentSize.width - 1_000) / 2)
+    }
+
+    private static func finish(_ section: NSCollectionLayoutSection, margin: CGFloat, hasHeader: Bool) -> NSCollectionLayoutSection {
         section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin)
 
         if hasHeader {

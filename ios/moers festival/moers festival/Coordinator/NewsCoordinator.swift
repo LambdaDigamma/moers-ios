@@ -26,8 +26,8 @@ public class NewsCoordinator: Coordinator {
         self.navigationController.coordinator = self
         self.navigationController.menuItem = makeMenuItem()
 
-        let feedViewController = NewsFeedViewController { [weak self] item in
-            self?.show(item)
+        let feedViewController = NewsFeedViewController { [weak self] target in
+            self?.open(target)
         }
 
         feedViewController.title = self.navigationController.menuItem?.title
@@ -55,6 +55,25 @@ public class NewsCoordinator: Coordinator {
 
     }
 
+    /// Opens where a tap on a page leads: a link as the news open links, a post in its story,
+    /// a page on top of the one that was tapped.
+    func open(_ target: NewsPageTarget, animated: Bool = true) {
+
+        switch target {
+            case .url(let url):
+                navigationController.openNewsLink(url)
+            case .post(let item):
+                show(item)
+            case .page(let page):
+                let pageViewController = NewsFeedViewController(source: .page(page.id)) { [weak self] target in
+                    self?.open(target)
+                }
+                pageViewController.title = page.title
+                navigationController.pushViewController(pageViewController, animated: animated)
+        }
+
+    }
+
     private func show(_ item: NewsItem) {
 
         // A clip without a story plays full screen, the way a reel does.
@@ -70,9 +89,10 @@ public class NewsCoordinator: Coordinator {
         let articleViewController = NewsArticleViewController(item: item)
 
         if #available(iOS 18.0, *) {
-            let feedViewController = navigationController.viewControllers.first as? NewsFeedViewController
-            articleViewController.preferredTransition = .zoom { [weak feedViewController] _ in
-                feedViewController?.selectedThumbnailView
+            // The page that was tapped is the one on top.
+            let pageViewController = navigationController.topViewController as? NewsFeedViewController
+            articleViewController.preferredTransition = .zoom { [weak pageViewController] _ in
+                pageViewController?.selectedThumbnailView
             }
         }
 
