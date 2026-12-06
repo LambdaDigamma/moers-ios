@@ -47,8 +47,8 @@ fun BodyRenderer(
 private fun BodyBlockItem(block: BodyBlock) {
     val uriHandler = LocalUriHandler.current
     when (block) {
-        is BodyBlock.Text -> DocumentRenderer(
-            document = block.document.toDocument(),
+        is BodyBlock.Text -> RichTextView(
+            text = block.document,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
@@ -157,6 +157,15 @@ private fun Caption(text: String?) {
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
+}
+
+/** Renders a rich text, such as a text block of a body or a page; links open in the browser. */
+@Composable
+fun RichTextView(
+    text: RichText,
+    modifier: Modifier = Modifier,
+) {
+    DocumentRenderer(document = text.toDocument(), modifier = modifier)
 }
 
 /** Loads a picture; its alt text is the content description. */
