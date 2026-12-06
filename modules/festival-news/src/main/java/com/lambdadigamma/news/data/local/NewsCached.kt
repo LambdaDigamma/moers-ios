@@ -24,7 +24,7 @@ data class NewsPostCached(
     val body: String?,
 )
 
-/** A row of [NewsPostCached] without its body, as the feed delivers it. */
+/** A row of [NewsPostCached] without its body, as a page delivers it. */
 data class NewsPostSummaryCached(
     val id: Int,
     val kind: String,
@@ -36,24 +36,42 @@ data class NewsPostSummaryCached(
     val url: String,
 )
 
-@Entity(tableName = "news_sections")
-data class NewsSectionCached(
+/** The kinds of [NewsBlockCached]; their names are stored. */
+enum class NewsBlockType { Section, Text, Banner }
+
+/**
+ * A block of the news tab's page, in [position] order. Columns that a [type] does not use are
+ * null; `text` (a rich text) and `image` (a picture) hold JSON of the app's own types. The posts
+ * of a section, and the post a banner leads to, are [NewsBlockPostCached] entries.
+ */
+@Entity(tableName = "news_blocks")
+data class NewsBlockCached(
     @PrimaryKey val id: String,
     val position: Int,
-    val layout: String,
+    val type: String,
+    /** The title of a section or a banner, the heading of a text. */
     val title: String?,
-    val linkTitle: String?,
-    val linkUrl: String?,
+    val layout: String? = null,
+    val linkTitle: String? = null,
+    val linkUrl: String? = null,
+    val text: String? = null,
+    val image: String? = null,
+    val subtitle: String? = null,
+    /** The address a banner leads to. */
+    val url: String? = null,
+    /** The page a banner leads to. */
+    val pageId: String? = null,
+    val pageTitle: String? = null,
 )
 
 @Entity(
-    tableName = "news_section_posts",
-    primaryKeys = ["sectionId", "postId"],
+    tableName = "news_block_posts",
+    primaryKeys = ["blockId", "postId"],
     foreignKeys = [
         ForeignKey(
-            entity = NewsSectionCached::class,
+            entity = NewsBlockCached::class,
             parentColumns = ["id"],
-            childColumns = ["sectionId"],
+            childColumns = ["blockId"],
             onDelete = ForeignKey.CASCADE,
         ),
         ForeignKey(
@@ -65,20 +83,20 @@ data class NewsSectionCached(
     ],
     indices = [Index("postId")],
 )
-data class NewsSectionPostCached(
-    val sectionId: String,
+data class NewsBlockPostCached(
+    val blockId: String,
     val postId: Int,
     val position: Int,
 )
 
-data class NewsSectionEntryCached(
-    @Embedded val entry: NewsSectionPostCached,
+data class NewsBlockEntryCached(
+    @Embedded val entry: NewsBlockPostCached,
     @Relation(parentColumn = "postId", entityColumn = "id", entity = NewsPostCached::class)
     val post: NewsPostSummaryCached,
 )
 
-data class NewsSectionWithPostsCached(
-    @Embedded val section: NewsSectionCached,
-    @Relation(parentColumn = "id", entityColumn = "sectionId", entity = NewsSectionPostCached::class)
-    val entries: List<NewsSectionEntryCached>,
+data class NewsBlockWithPostsCached(
+    @Embedded val block: NewsBlockCached,
+    @Relation(parentColumn = "id", entityColumn = "blockId", entity = NewsBlockPostCached::class)
+    val entries: List<NewsBlockEntryCached>,
 )

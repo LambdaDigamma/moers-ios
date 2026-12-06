@@ -9,7 +9,7 @@ import com.lambdadigamma.news.domain.NewsPost
 import com.lambdadigamma.pages.content.Picture
 import kotlin.math.roundToInt
 
-/** Sizes of the feed, as on iOS: one kind of section per [com.lambdadigamma.news.domain.NewsLayout]. */
+/** Sizes of a page's blocks, as on iOS: one kind of section per [com.lambdadigamma.news.domain.NewsLayout]. */
 internal object NewsFeedLayout {
 
     val sectionSpacing = 32.dp
@@ -55,6 +55,15 @@ internal enum class NewsCardStyle(
 }
 
 private const val SECONDS_PER_MINUTE = 60
+private const val DEFAULT_BANNER_ASPECT_RATIO = 16f / 9f
+
+/** The width-to-height ratio a banner draws its picture in: the picture's own, or 16:9 when its size is unknown. */
+internal val Picture.bannerAspectRatio: Float
+    get() {
+        val width = width?.takeIf { it > 0 } ?: return DEFAULT_BANNER_ASPECT_RATIO
+        val height = height?.takeIf { it > 0 } ?: return DEFAULT_BANNER_ASPECT_RATIO
+        return width.toFloat() / height
+    }
 
 /** The picture a post is shown with: its own, or the poster of its clip. */
 internal val NewsPost.coverPicture: Picture?

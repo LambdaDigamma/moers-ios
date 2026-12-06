@@ -10,6 +10,7 @@ import com.lambdadigamma.festival.api.RevalidateInterceptor
 import com.lambdadigamma.festival.api.generated.apis.EventsApi
 import com.lambdadigamma.festival.api.generated.apis.MapApi
 import com.lambdadigamma.festival.api.generated.apis.NewsApi
+import com.lambdadigamma.festival.api.generated.apis.PagesApi
 import com.lambdadigamma.festival.api.generated.apis.VenuesApi
 import dagger.Module
 import dagger.Provides
@@ -36,7 +37,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object FestivalApiModule {
 
-    const val BASE_URL = "https://moers.app/api/"
+    /** Production unless the build was pointed at another server, see `festivalApiBaseUrl`. */
+    const val BASE_URL = BuildConfig.BASE_URL
     private const val CACHE_DIRECTORY = "festival_api"
     private const val CACHE_SIZE_BYTES = 50L * 1024L * 1024L
 
@@ -76,6 +78,10 @@ object FestivalApiModule {
     @Provides
     @Singleton
     fun provideNewsApi(retrofit: FestivalApi<Retrofit>): FestivalApi<NewsApi> = retrofit.create()
+
+    @Provides
+    @Singleton
+    fun providePagesApi(retrofit: FestivalApi<Retrofit>): FestivalApi<PagesApi> = retrofit.create()
 
     @Provides
     @Singleton

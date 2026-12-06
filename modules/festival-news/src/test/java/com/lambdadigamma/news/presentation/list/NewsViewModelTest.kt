@@ -6,15 +6,15 @@ import com.lambdadigamma.core.refresh.RefreshMetadataKey
 import com.lambdadigamma.core.refresh.RefreshMetadataStore
 import com.lambdadigamma.news.data.FakeNewsApi
 import com.lambdadigamma.news.data.NewsRepository
+import com.lambdadigamma.news.data.local.NewsBlockCached
+import com.lambdadigamma.news.data.local.NewsBlockEntryCached
+import com.lambdadigamma.news.data.local.NewsBlockPostCached
+import com.lambdadigamma.news.data.local.NewsBlockWithPostsCached
 import com.lambdadigamma.news.data.local.NewsDao
-import com.lambdadigamma.news.data.local.NewsSectionCached
-import com.lambdadigamma.news.data.local.NewsSectionEntryCached
-import com.lambdadigamma.news.data.local.NewsSectionPostCached
 import com.lambdadigamma.news.data.local.NewsPostSummaryCached
-import com.lambdadigamma.news.data.local.NewsSectionWithPostsCached
 import com.lambdadigamma.news.data.toDomain
-import com.lambdadigamma.news.domain.NewsFeed
 import com.lambdadigamma.news.domain.NewsLayout
+import com.lambdadigamma.news.domain.PageBlock
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -55,12 +55,12 @@ class NewsViewModelTest {
     }
 
     @Test
-    fun `should keep cached posts and emit refresh error when refresh fails`() = runTest(dispatcher) {
-        val cachedPosts = listOf(storedSection(postId = 1))
+    fun `should keep the cached page and emit refresh error when refresh fails`() = runTest(dispatcher) {
+        val cachedPage = listOf(storedSection(postId = 1))
         val throwable = IOException("Network unavailable")
         val lastSuccessfulRefresh = Date(123_456L)
         val objectUnderTest = buildViewModel(
-            posts = cachedPosts,
+            page = cachedPage,
             refreshFailure = throwable,
             refreshMetadataStore = FakeRefreshMetadataStore(
                 mutableMapOf(RefreshMetadataKey.NEWS to lastSuccessfulRefresh),
@@ -72,7 +72,7 @@ class NewsViewModelTest {
             objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
             advanceUntilIdle()
 
-            assertEquals(cachedPosts.toDomain(), objectUnderTest.uiState.value.feed)
+            assertEquals(cachedPage.toDomain(), objectUnderTest.uiState.value.blocks)
             assertFalse(objectUnderTest.uiState.value.isRefreshing)
             assertNull(objectUnderTest.uiState.value.isError)
             assertEquals(
@@ -85,10 +85,10 @@ class NewsViewModelTest {
 
     @Test
     fun `should emit refresh error without timestamp when timestamp read fails`() = runTest(dispatcher) {
-        val cachedPosts = listOf(storedSection(postId = 1))
+        val cachedPage = listOf(storedSection(postId = 1))
         val throwable = IOException("Network unavailable")
         val objectUnderTest = buildViewModel(
-            posts = cachedPosts,
+            page = cachedPage,
             refreshFailure = throwable,
             refreshMetadataStore = FakeRefreshMetadataStore(
                 readFailure = IOException("DataStore unavailable"),
@@ -108,10 +108,10 @@ class NewsViewModelTest {
     }
 
     @Test
-    fun `should expose retryable error when refresh fails without cached posts`() = runTest(dispatcher) {
+    fun `should expose retryable error when refresh fails without a cached page`() = runTest(dispatcher) {
         val throwable = IOException("Network unavailable")
         val objectUnderTest = buildViewModel(
-            posts = emptyList(),
+            page = emptyList(),
             refreshFailure = throwable,
         )
         advanceUntilIdle()
@@ -120,7 +120,7 @@ class NewsViewModelTest {
             objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
             advanceUntilIdle()
 
-            assertEquals(emptyList(), objectUnderTest.uiState.value.feed.sections)
+            assertEquals(emptyList(), objectUnderTest.uiState.value.blocks)
             assertFalse(objectUnderTest.uiState.value.isRefreshing)
             assertEquals(throwable, objectUnderTest.uiState.value.isError)
             expectNoEvents()
@@ -132,9 +132,9 @@ class NewsViewModelTest {
         val unforcedResponse = CompletableDeferred<Unit>()
         val forcedResponse = CompletableDeferred<Unit>()
         val repository = mockk<NewsRepository> {
-            every { feed() } returns MutableStateFlow(NewsFeed())
-            coEvery { refreshFeed(false) } coAnswers { unforcedResponse.await() }
-            coEvery { refreshFeed(true) } coAnswers { forcedResponse.await() }
+            every { page() } returns MutableStateFlow(emptyList())
+            coEvery { refreshPage(false) } coAnswers { unforcedResponse.await() }
+            coEvery { refreshPage(true) } coAnswers { forcedResponse.await() }
         }
         val objectUnderTest = NewsViewModel(repository, FakeRefreshMetadataStore())
 
@@ -149,15 +149,15 @@ class NewsViewModelTest {
         advanceUntilIdle()
 
         assertFalse(objectUnderTest.uiState.value.isRefreshing)
-        coVerify(exactly = 1) { repository.refreshFeed(true) }
+        coVerify(exactly = 1) { repository.refreshPage(true) }
     }
 
     @Test
     fun `an unforced refresh during a forced one does not start another`() = runTest(dispatcher) {
         val forcedResponse = CompletableDeferred<Unit>()
         val repository = mockk<NewsRepository> {
-            every { feed() } returns MutableStateFlow(NewsFeed())
-            coEvery { refreshFeed(true) } coAnswers { forcedResponse.await() }
+            every { page() } returns MutableStateFlow(emptyList())
+            coEvery { refreshPage(true) } coAnswers { forcedResponse.await() }
         }
         val objectUnderTest = NewsViewModel(repository, FakeRefreshMetadataStore())
 
@@ -166,7 +166,7 @@ class NewsViewModelTest {
         advanceUntilIdle()
 
         assertTrue(objectUnderTest.uiState.value.isRefreshing)
-        coVerify(exactly = 0) { repository.refreshFeed(false) }
+        coVerify(exactly = 0) { repository.refreshPage(false) }
 
         forcedResponse.complete(Unit)
         advanceUntilIdle()
@@ -184,26 +184,64 @@ class NewsViewModelTest {
                 position = position,
             )
         }
-        val objectUnderTest = buildViewModel(posts = stored, refreshFailure = IOException("offline"))
+        val objectUnderTest = buildViewModel(page = stored, refreshFailure = IOException("offline"))
         advanceUntilIdle()
 
         assertEquals(
             listOf(NewsLayout.Hero, NewsLayout.Videos, NewsLayout.List, NewsLayout.Grid, NewsLayout.List),
-            objectUnderTest.uiState.value.feed.sections.map { it.layout },
+            objectUnderTest.uiState.value.blocks.map { assertIs<PageBlock.Section>(it).section.layout },
         )
     }
 
+    @Test
+    fun `a cached page of text only is kept when a refresh fails`() = runTest(dispatcher) {
+        val text = NewsBlockWithPostsCached(
+            block = NewsBlockCached(
+                id = "welcome",
+                position = 0,
+                type = "Text",
+                title = "Willkommen",
+                text = """{"type":"doc","content":[]}""",
+            ),
+            entries = emptyList(),
+        )
+        val objectUnderTest = buildViewModel(page = listOf(text), refreshFailure = IOException("offline"))
+        advanceUntilIdle()
+
+        objectUnderTest.event.test {
+            objectUnderTest.acceptIntent(NewsListIntent.RefreshNews(force = true))
+            advanceUntilIdle()
+
+            assertEquals("Willkommen", assertIs<PageBlock.Text>(objectUnderTest.uiState.value.blocks.single()).heading)
+            assertNull(objectUnderTest.uiState.value.isError)
+            assertIs<NewsListEvents.ShowRefreshError>(awaitItem())
+        }
+    }
+
+    @Test
+    fun `a banner that leads to a page asks to show it`() = runTest(dispatcher) {
+        val objectUnderTest = buildViewModel(page = emptyList(), refreshFailure = IOException("offline"))
+
+        objectUnderTest.event.test {
+            objectUnderTest.acceptIntent(NewsListIntent.ShowPage(id = "arrival", title = "Anreise"))
+            advanceUntilIdle()
+
+            assertEquals(NewsListEvents.ShowPage(id = "arrival", title = "Anreise"), awaitItem())
+        }
+    }
+
     private fun buildViewModel(
-        posts: List<NewsSectionWithPostsCached>,
+        page: List<NewsBlockWithPostsCached>,
         refreshFailure: Exception,
         refreshMetadataStore: RefreshMetadataStore = FakeRefreshMetadataStore(),
     ): NewsViewModel {
         val dao = mockk<NewsDao>(relaxed = true) {
-            every { getFeed() } returns MutableStateFlow(posts)
+            every { getPage() } returns MutableStateFlow(page)
         }
+        val api = FakeNewsApi(failure = refreshFailure)
 
         return NewsViewModel(
-            repository = NewsRepository(FakeNewsApi(failure = refreshFailure).both(), dao, refreshMetadataStore),
+            repository = NewsRepository(api.both(), api.pages(), dao, refreshMetadataStore),
             refreshMetadataStore = refreshMetadataStore,
         )
     }
@@ -213,18 +251,17 @@ class NewsViewModelTest {
         sectionId: String = "latest",
         layout: String = "List",
         position: Int = 0,
-    ) = NewsSectionWithPostsCached(
-        section = NewsSectionCached(
+    ) = NewsBlockWithPostsCached(
+        block = NewsBlockCached(
             id = sectionId,
             position = position,
-            layout = layout,
+            type = "Section",
             title = "News",
-            linkTitle = null,
-            linkUrl = null,
+            layout = layout,
         ),
         entries = listOf(
-            NewsSectionEntryCached(
-                entry = NewsSectionPostCached(sectionId = sectionId, postId = postId, position = 0),
+            NewsBlockEntryCached(
+                entry = NewsBlockPostCached(blockId = sectionId, postId = postId, position = 0),
                 post = NewsPostSummaryCached(
                     id = postId,
                     kind = "Article",

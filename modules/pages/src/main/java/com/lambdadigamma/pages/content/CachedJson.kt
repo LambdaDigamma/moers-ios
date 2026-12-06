@@ -8,7 +8,7 @@ import timber.log.Timber
 
 /**
  * Room columns that hold the app's own types are a cache format, not a contract: JSON of these
- * types (bodies, pictures, videos, string lists) and enum names, written by the installed app
+ * types (bodies, pictures, rich texts, videos, string lists) and enum names, written by the installed app
  * version. Everything in them can be loaded again from the API.
  *
  * A value that no longer decodes (written by another app version, or damaged) is a cache miss:
@@ -21,6 +21,7 @@ object CachedJson {
 
     val body: KSerializer<List<BodyBlock>> = ListSerializer(BodyBlock.serializer())
     val picture: KSerializer<Picture> = Picture.serializer()
+    val richText: KSerializer<RichText> = RichText.serializer()
     val video: KSerializer<VideoClip> = VideoClip.serializer()
     val strings: KSerializer<List<String>> = ListSerializer(String.serializer())
 

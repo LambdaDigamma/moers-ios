@@ -19,13 +19,14 @@ fun NewsListRoute(
     viewModel: NewsViewModel = hiltViewModel(),
     onShowPost: (Int) -> Unit,
     onShowUrl: (String) -> Unit,
+    onShowPage: (id: String, title: String) -> Unit,
 ) {
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val retryActionLabel = stringResource(R.string.news_retry)
 
-    LaunchedEffect(key1 = "reloadPosts", block = {
+    LaunchedEffect(key1 = "reloadPage", block = {
         viewModel.acceptIntent(NewsListIntent.RefreshNews(force = false))
     })
 
@@ -45,6 +46,9 @@ fun NewsListRoute(
             }
             is NewsListEvents.OpenExternalLink -> {
                 onShowUrl(it.url)
+            }
+            is NewsListEvents.ShowPage -> {
+                onShowPage(it.id, it.title)
             }
             is NewsListEvents.ShowRefreshError -> {
                 val result = snackbarHostState.showSnackbar(

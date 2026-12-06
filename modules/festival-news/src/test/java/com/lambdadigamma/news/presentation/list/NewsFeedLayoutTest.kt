@@ -51,6 +51,17 @@ class NewsFeedLayoutTest {
     }
 
     @Test
+    fun `a banner keeps the shape of its picture, or 16 to 9 when its size is unknown`() {
+        val picture = Picture(url = "https://example.org/banner.jpg")
+
+        assertEquals(16f / 9f, picture.copy(width = 1600, height = 900).bannerAspectRatio)
+        assertEquals(0.8f, picture.copy(width = 1080, height = 1350).bannerAspectRatio)
+        assertEquals(16f / 9f, picture.bannerAspectRatio)
+        assertEquals(16f / 9f, picture.copy(width = 1600, height = 0).bannerAspectRatio)
+        assertEquals(16f / 9f, picture.copy(width = null, height = 900).bannerAspectRatio)
+    }
+
+    @Test
     fun `a clip shows its length in minutes and seconds`() {
         val clip = VideoClip(url = "https://example.org/clip.m3u8")
 
