@@ -12,21 +12,20 @@ export interface StillConfig {
   defaultProps?: Record<string, unknown>;
 }
 
-export function deviceStill<T extends React.ComponentType<any>>({
+export function deviceStill<Props extends object>({
   component,
   device,
   orientation = "portrait",
   defaultProps,
 }: {
-  component: T;
+  component: React.ComponentType<Props>;
   device: DeviceScreenshot;
   orientation?: "portrait" | "landscape";
-  defaultProps?: React.ComponentProps<T>;
+  defaultProps?: Props;
 }): StillConfig {
   const size = orientation === "portrait" ? device.portrait : device.landscape;
 
   const StillComponent: React.FC = () => {
-    const Component = component;
     return (
       <div
         style={{
@@ -35,7 +34,7 @@ export function deviceStill<T extends React.ComponentType<any>>({
           backgroundColor: "white",
         }}
       >
-        <Component {...(defaultProps as any)} />
+        {React.createElement(component, defaultProps)}
       </div>
     );
   };
@@ -49,14 +48,14 @@ export function deviceStill<T extends React.ComponentType<any>>({
   };
 }
 
-export function deviceStillAuto<T extends React.ComponentType<any>>({
+export function deviceStillAuto<Props extends object>({
   component,
   device,
   defaultProps,
 }: {
-  component: T;
+  component: React.ComponentType<Props>;
   device: DeviceScreenshot;
-  defaultProps?: React.ComponentProps<T>;
+  defaultProps?: Props;
 }): StillConfig {
   return deviceStill({
     component,
@@ -66,16 +65,16 @@ export function deviceStillAuto<T extends React.ComponentType<any>>({
   });
 }
 
-export function deviceStillMulti<T extends React.ComponentType<any>>({
+export function deviceStillMulti<Props extends object>({
   component,
   device,
   sizeIndex = 0,
   defaultProps,
 }: {
-  component: T;
+  component: React.ComponentType<Props>;
   device: DeviceMultiScreenshot;
   sizeIndex?: number;
-  defaultProps?: React.ComponentProps<T>;
+  defaultProps?: Props;
 }): StillConfig {
   const size = device.screenshotSizes[sizeIndex];
   if (!size) {
@@ -85,7 +84,6 @@ export function deviceStillMulti<T extends React.ComponentType<any>>({
   }
 
   const StillComponent: React.FC = () => {
-    const Component = component;
     return (
       <div
         style={{
@@ -94,7 +92,7 @@ export function deviceStillMulti<T extends React.ComponentType<any>>({
           backgroundColor: "white",
         }}
       >
-        <Component {...(defaultProps as any)} />
+        {React.createElement(component, defaultProps)}
       </div>
     );
   };
@@ -108,22 +106,21 @@ export function deviceStillMulti<T extends React.ComponentType<any>>({
   };
 }
 
-export function fixedStill<T extends React.ComponentType<any>>({
+export function fixedStill<Props extends object>({
   component,
   width,
   height,
   defaultProps,
 }: {
-  component: T;
+  component: React.ComponentType<Props>;
   width: number;
   height: number;
-  defaultProps?: React.ComponentProps<T>;
+  defaultProps?: Props;
 }): StillConfig {
   const StillComponent: React.FC = () => {
-    const Component = component;
     return (
       <div style={{ width, height, backgroundColor: "white" }}>
-        <Component {...(defaultProps as any)} />
+        {React.createElement(component, defaultProps)}
       </div>
     );
   };

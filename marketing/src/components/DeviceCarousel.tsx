@@ -125,19 +125,18 @@ export const CarouselOverlay: React.FC<{
 // Create Carousel Still (Combined Canvas)
 // =============================================================================
 
-export function createCarouselStill<T extends React.ComponentType<any>>({
+export function createCarouselStill<Props extends object>({
   component,
   config,
   defaultProps,
 }: {
-  component: T;
+  component: React.ComponentType<Props>;
   config: CarouselConfig;
-  defaultProps?: React.ComponentProps<T>;
+  defaultProps?: Props;
 }): StillConfig {
   const dimensions = getCarouselDimensions(config);
 
   const CarouselComponent: React.FC = () => {
-    const Component = component;
     return (
       <div
         style={{
@@ -147,7 +146,7 @@ export function createCarouselStill<T extends React.ComponentType<any>>({
           backgroundColor: "white",
         }}
       >
-        <Component {...(defaultProps as any)} />
+        {React.createElement(component, defaultProps)}
         <CarouselOverlay config={config} />
       </div>
     );
@@ -166,16 +165,16 @@ export function createCarouselStill<T extends React.ComponentType<any>>({
 // Create Individual Screen Stills
 // =============================================================================
 
-export function createCarouselScreens<T extends React.ComponentType<any>>({
+export function createCarouselScreens<Props extends object>({
   component,
   config,
   deviceName = "Device",
   defaultProps,
 }: {
-  component: T;
+  component: React.ComponentType<Props & { metadata: ScreenMetadata }>;
   config: CarouselConfig;
   deviceName?: string;
-  defaultProps?: React.ComponentProps<T>;
+  defaultProps?: Props;
 }): StillConfig[] {
   const { deviceDimensions, numScreens } = config;
   const orientation = deviceDimensions.orientation;
@@ -183,8 +182,8 @@ export function createCarouselScreens<T extends React.ComponentType<any>>({
   return Array.from({ length: numScreens }, (_, index) => {
     const metadata = createScreenMetadata(index, orientation, deviceName);
 
+    const screenProps = Object.assign({}, defaultProps, { metadata });
     const ScreenComponent: React.FC = () => {
-      const Component = component;
       return (
         <div
           style={{
@@ -193,7 +192,7 @@ export function createCarouselScreens<T extends React.ComponentType<any>>({
             backgroundColor: "white",
           }}
         >
-          <Component {...(defaultProps as any)} metadata={metadata} />
+          {React.createElement(component, screenProps)}
         </div>
       );
     };
@@ -212,16 +211,16 @@ export function createCarouselScreens<T extends React.ComponentType<any>>({
 // Create Screens from Array of Components (Multiple Components)
 // =============================================================================
 
-export function createCarouselFromComponents({
+export function createCarouselFromComponents<Props extends object>({
   components,
   config,
   deviceName = "Device",
   defaultProps,
 }: {
-  components: React.ComponentType<any>[];
+  components: React.ComponentType<Props & { metadata: ScreenMetadata }>[];
   config: CarouselConfig;
   deviceName?: string;
-  defaultProps?: Record<string, unknown>;
+  defaultProps?: Props;
 }): StillConfig {
   const dimensions = getCarouselDimensions(config);
   const { numScreens } = config;
@@ -240,6 +239,7 @@ export function createCarouselFromComponents({
         {components.map((Comp, index) => {
           const pos = getScreenshotPosition(index, config);
           const metadata = createScreenMetadata(index, orientation, deviceName);
+          const screenProps = Object.assign({}, defaultProps, { metadata });
 
           return (
             <div
@@ -252,7 +252,7 @@ export function createCarouselFromComponents({
                 height: pos.height,
               }}
             >
-              <Comp {...(defaultProps as any)} metadata={metadata} />
+              {React.createElement(Comp, screenProps)}
             </div>
           );
         })}
@@ -266,7 +266,7 @@ export function createCarouselFromComponents({
     component: CarouselFromComponents,
     width: dimensions.width,
     height: dimensions.height,
-    defaultProps,
+    defaultProps: defaultProps as Record<string, unknown> | undefined,
   };
 }
 
@@ -274,22 +274,21 @@ export function createCarouselFromComponents({
 // Fixed Still (for non-carousel use cases)
 // =============================================================================
 
-export function fixedStill<T extends React.ComponentType<any>>({
+export function fixedStill<Props extends object>({
   component,
   width,
   height,
   defaultProps,
 }: {
-  component: T;
+  component: React.ComponentType<Props>;
   width: number;
   height: number;
-  defaultProps?: React.ComponentProps<T>;
+  defaultProps?: Props;
 }): StillConfig {
   const StillComponent: React.FC = () => {
-    const Component = component;
     return (
       <div style={{ width, height, backgroundColor: "white" }}>
-        <Component {...(defaultProps as any)} />
+        {React.createElement(component, defaultProps)}
       </div>
     );
   };

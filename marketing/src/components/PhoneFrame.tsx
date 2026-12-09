@@ -1,4 +1,5 @@
 import React from "react";
+import { Img, staticFile } from "remotion";
 
 export type Orientation = "portrait" | "landscape";
 
@@ -6,15 +7,14 @@ export type Orientation = "portrait" | "landscape";
 // Image loader abstraction for Storybook/Remotion compatibility
 // =============================================================================
 
-let ImageComponent: React.FC<{
-  src: string;
-  style?: React.CSSProperties;
-}> = ({ src, style }) => <img src={src} style={style} />;
+type FrameImageProps = { src: string; style?: React.CSSProperties };
+// Storybook serves frame assets directly. The Remotion root installs its render-aware loader.
+let ImageComponent: React.ComponentType<FrameImageProps> | "img" = "img";
 
 let pathTransformer: (path: string) => string = (path) => path;
 
 export function setImageLoader(
-  loader: React.FC<{ src: string; style?: React.CSSProperties }>,
+  loader: React.ComponentType<FrameImageProps>,
   transformer?: (path: string) => string,
 ) {
   ImageComponent = loader;
@@ -24,23 +24,7 @@ export function setImageLoader(
 }
 
 export function setRemotionImageLoader() {
-  let Img: any;
-  let staticFile: any;
-  try {
-    const remotion = require("remotion");
-    Img = remotion.Img;
-    staticFile = remotion.staticFile;
-  } catch {
-    return;
-  }
-  ImageComponent = ({
-    src,
-    style,
-  }: {
-    src: string;
-    style?: React.CSSProperties;
-  }) => <Img style={style} src={src} />;
-  pathTransformer = staticFile;
+  setImageLoader(Img, staticFile);
 }
 
 // iPhone 17 Pro colors
