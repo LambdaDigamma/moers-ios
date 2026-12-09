@@ -10,24 +10,7 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        
-        TabView {
-        
-            EventList()
-                .tag(0)
-            
-            VStack {
-                Image(systemName: "person")
-                    .imageScale(.large)
-                    .foregroundColor(.accentColor)
-                Text("Hello, world 1!")
-            }
-            .padding()
-            .tag(0)
-            
-        }
-        
-        
+        EventList()
     }
 }
 
