@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -80,6 +81,13 @@ private fun ParkingAreaGrid(uiState: ParkingUiState, onSelectParkingArea: (Int) 
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            ParkingAreaMap(
+                parkingAreas = uiState.parkingAreas,
+                onSelectParkingArea = onSelectParkingArea,
+                modifier = Modifier.fillMaxWidth().height(300.dp),
+            )
         }
         items(uiState.parkingAreas, key = { it.id }) { area ->
             ParkingAreaCard(area = area, onClick = { onSelectParkingArea(area.id) })

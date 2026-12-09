@@ -65,6 +65,9 @@ dependencies {
     implementation(libs.androidx.compose.runtime.livedata)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    implementation(libs.maps.compose)
+    implementation(libs.play.services.maps)
+
     // Networking
     implementation(libs.gson)
     implementation(libs.retrofit)
