@@ -179,7 +179,7 @@ public class OnboardingManager {
         page.alternativeButtonTitle = String(localized: "Read")
         page.alternativeHandler = { _ in
             
-            let url = URL(string: "https://moers.app/legal/privacy")!
+            let url = LegalPage.privacy.url
             if UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url, options: [:], completionHandler: nil)
             }

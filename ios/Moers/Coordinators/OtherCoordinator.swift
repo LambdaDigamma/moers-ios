@@ -7,6 +7,7 @@
 //
 
 import Core
+import SafariServices
 import UIKit
 import AppScaffold
 import EFAUI
@@ -224,21 +225,18 @@ public class OtherCoordinator: Coordinator {
     }
     
     public func showPrivacy() {
-        
-        let viewController = PrivacyViewController()
-        
-        self.navigationController.pushViewController(viewController, animated: true)
-        
+        showLegalPage(.privacy)
     }
     
     public func showTaC() {
-        
-        let viewController = TandCViewController()
-        
-        self.navigationController.pushViewController(viewController, animated: true)
-        
+        showLegalPage(.terms)
     }
-    
+
+    private func showLegalPage(_ page: LegalPage) {
+        let viewController = SFSafariViewController(url: page.url)
+        navigationController.present(viewController, animated: true)
+    }
+
     // MARK: - Debug Actions -
     
     public func showDebugNotifications() {
