@@ -1,6 +1,6 @@
 # GitHub Workflow Instructions
 
-This directory contains release automation, not general CI. Keep workflow edits conservative and do not change release behavior unless the user explicitly asks.
+This directory contains release automation and one Linux check. Keep workflow edits conservative and do not change release behavior unless the user explicitly asks. Do not add jobs on macOS runners for checks: they are too expensive; run iOS-adjacent checks on Linux where the tool allows it.
 
 ## Current Workflows
 
@@ -8,6 +8,7 @@ This directory contains release automation, not general CI. Keep workflow edits 
 - `festival-android-release.yml`: manual festival Android release to Google Play internal track.
 - `ios-release.yml`: manual city iOS release to TestFlight/App Store Connect.
 - `festival-ios-release.yml`: manual festival iOS release, optional screenshot update, release-note generation, and App Store Connect upload.
+- `festival-api-client.yml`: on pull requests touching `api/` or the FestivalAPI package, runs `api/update-festival-api.sh --check` in the `swift:6.2` Linux image, so the committed iOS client cannot drift from `api/openapi-festival.yml`.
 
 ## Rules
 

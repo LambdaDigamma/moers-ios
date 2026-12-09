@@ -1,5 +1,6 @@
 package com.lambdadigamma.events.presentation.favorites
 
+import com.lambdadigamma.events.domain.FavoriteEventsFilter
 import com.lambdadigamma.core.geo.Point
 import com.lambdadigamma.events.presentation.EventDisplayable
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable

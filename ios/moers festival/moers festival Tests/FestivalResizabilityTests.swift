@@ -46,6 +46,7 @@ final class FestivalResizabilityTests: XCTestCase {
         XCTAssertGreaterThan(header.bounds.height, 0)
     }
 
+    /// The schedule's pages run edge to edge; what they show stays inside the safe area.
     func testSavedScheduleFollowsChangingAsymmetricSafeAreas() async throws {
         let controller = UserScheduleViewController()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 800))
@@ -53,7 +54,6 @@ final class FestivalResizabilityTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         controller.loadViewIfNeeded()
-        let stack = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UIStackView }.first)
 
         for insets in [
             UIEdgeInsets(top: 0, left: 70, bottom: 0, right: 15),
@@ -63,12 +63,16 @@ final class FestivalResizabilityTests: XCTestCase {
             window.layoutIfNeeded()
             controller.view.layoutIfNeeded()
             let safeFrame = controller.view.safeAreaLayoutGuide.layoutFrame
+            let texts = descendants(of: controller.view)
+                .compactMap { $0 as? UILabel }
+                .filter { !$0.isHidden && !($0.text ?? "").isEmpty && $0.window != nil }
 
-            XCTAssertGreaterThan(safeFrame.minX, 0)
-            XCTAssertLessThan(safeFrame.maxX, controller.view.bounds.maxX)
-            XCTAssertEqual(stack.frame.minX, safeFrame.minX, accuracy: 0.5)
-            XCTAssertEqual(stack.frame.maxX, safeFrame.maxX, accuracy: 0.5)
-            XCTAssertGreaterThan(stack.frame.width, 0)
+            XCTAssertFalse(texts.isEmpty)
+            for label in texts {
+                let frame = label.convert(label.bounds, to: controller.view)
+                XCTAssertGreaterThanOrEqual(frame.minX, safeFrame.minX - 0.5, "\(label.text ?? "")")
+                XCTAssertLessThanOrEqual(frame.maxX, safeFrame.maxX + 0.5, "\(label.text ?? "")")
+            }
         }
     }
 

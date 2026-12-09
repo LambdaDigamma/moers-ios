@@ -13,7 +13,6 @@ import SwiftUI
 import Events
 import FactoryKit
 import OSLog
-import Pages
 import SafariServices
 
 public class VenueDetailController: UIViewController {
@@ -32,7 +31,6 @@ public class VenueDetailController: UIViewController {
     private let viewModel: VenueDetailViewModel
     private let loadRemoteData: Bool
     private var loadTask: Task<Void, Never>?
-    private var informationTask: Task<Void, Never>?
     private var dataSource: UICollectionViewDiffableDataSource<VenueDetailSection, VenueDetailItem>!
     private var eventsByID: [Event.ID: EventListItemViewModel] = [:]
     private var sectionTitles: [VenueDetailSection: String] = [:]
@@ -185,6 +183,13 @@ public class VenueDetailController: UIViewController {
                 content.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor)
             ])
         }
+        let pictureCell = UICollectionView.CellRegistration<UICollectionViewCell, VenueDetailItem> { [weak self] cell, _, _ in
+            guard let picture = self?.viewModel.picture else { return }
+            cell.contentConfiguration = UIHostingConfiguration {
+                ContentPicture(image: picture, showsCredits: true)
+            }
+            .margins(.all, 0)
+        }
         let eventCell = UICollectionView.CellRegistration<UICollectionViewListCell, Event.ID> { [weak self] cell, _, id in
             guard let event = self?.eventsByID[id] else { return }
             // The same row the programme uses.
@@ -223,7 +228,7 @@ public class VenueDetailController: UIViewController {
                 content.imageProperties.tintColor = .tintColor
                 cell.contentConfiguration = content
                 cell.accessibilityTraits = .button
-            case .actions, .ribbon, .event:
+            case .picture, .actions, .ribbon, .event:
                 break
             }
         }
@@ -239,6 +244,8 @@ public class VenueDetailController: UIViewController {
         }
         dataSource = .init(collectionView: collectionView) { collection, indexPath, item in
             switch item {
+            case .picture:
+                return collection.dequeueConfiguredReusableCell(using: pictureCell, for: indexPath, item: item)
             case .actions, .ribbon:
                 return collection.dequeueConfiguredReusableCell(using: headerCell, for: indexPath, item: item)
             case .event(let id):
@@ -277,6 +284,7 @@ public class VenueDetailController: UIViewController {
         var snapshot = NSDiffableDataSourceSnapshot<VenueDetailSection, VenueDetailItem>()
         sectionTitles = [:]
         snapshot.appendSections([.header])
+        if viewModel.picture != nil { snapshot.appendItems([.picture], toSection: .header) }
         snapshot.appendItems([.actions], toSection: .header)
         if !ribbonItems().isEmpty { snapshot.appendItems([.ribbon], toSection: .header) }
         var seen = Set<Event.ID>()
@@ -323,9 +331,6 @@ public class VenueDetailController: UIViewController {
             actions.append(.init(title: String(localized: "Website"), symbol: "safari.fill") { [weak self] in
                 self?.present(SFSafariViewController(url: website), animated: true)
             })
-        }
-        if let pageID = viewModel.pageID {
-            actions.append(.init(title: String(localized: "Info"), symbol: "info.circle.fill") { [weak self] in self?.showInformation(pageID: pageID) })
         }
         return actions
     }
@@ -395,35 +400,8 @@ public class VenueDetailController: UIViewController {
         present(controller, animated: true)
     }
 
-    private func showInformation(pageID: Pages.Page.ID) {
-        informationTask?.cancel()
-        let service = Container.shared.pageRepository().service
-        informationTask = Task { [weak self] in
-            do {
-                let page = try await service.show(for: pageID, cacheMode: .cached).data
-                guard !Task.isCancelled, let self else { return }
-                let address = page.resourceUrl ?? page.slug.map { "https://moers.app/\($0)" }
-                guard let address, let url = URL(string: address), ["http", "https"].contains(url.scheme) else {
-                    showInformationError()
-                    return
-                }
-                present(SFSafariViewController(url: url), animated: true)
-            } catch {
-                guard !Task.isCancelled else { return }
-                self?.showInformationError()
-            }
-        }
-    }
-
-    private func showInformationError() {
-        let alert = UIAlertController(title: String(localized: "Content unavailable"), message: nil, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
-    }
-
     nonisolated deinit {
         loadTask?.cancel()
-        informationTask?.cancel()
     }
 }
 

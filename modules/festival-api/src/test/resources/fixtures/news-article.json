@@ -1,0 +1,38 @@
+{
+  "data": {
+    "item": {
+      "id": 78,
+      "kind": "instagram",
+      "title": "moers festival ... Kinderedition! 👶 Hinter moers steckt ein Team, das schon früh wusste, wie man ordentlich Wirbel mach…",
+      "summary": "moers festival ... Kinderedition! 👶 Hinter moers steckt ein Team, das schon früh wusste, wie man ordentlich Wirbel macht! Heute jonglieren wir mit Bands, Budgets und Bauzäunen, damit an Pfingsten alles glänzt. Wischt euch durch unsere kleine Zeitreise! 🔙✨ ... und es gibt noch so viele weitere Gesichter in unserem Team - ein großer Dank geht an alle, die das moers festival zu dem machen, was es heute ist! MOERS FESTIVAL KINDEREDITION SOCIAL MEDIA TREND NOSTALGIE MOERS",
+      "published_at": "2026-03-14T09:02:45Z",
+      "image": {
+        "url": "https://media.laravel.dev.test/media/66978d4485fd75cd228a59c1e3dd3728/conversions/651525350_1450515687085330_1301357905628059231_n-phone.jpg",
+        "width": 1080,
+        "height": 1350,
+        "alt": null,
+        "credits": null
+      },
+      "url": "https://www.instagram.com/p/DV2-6vnkk3A"
+    },
+    "blocks": [
+      {
+        "type": "text",
+        "text": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "moers festival ... Kinderedition! 👶 Hinter moers steckt ein Team, das schon früh wusste, wie man ordentlich Wirbel macht! Heute jonglieren wir mit Bands, Budgets und Bauzäunen, damit an Pfingsten alles glänzt. Wischt euch durch unsere kleine Zeitreise! 🔙✨ ... und es gibt noch so viele weitere Gesichter in unserem Team - ein großer Dank geht an alle, die das moers festival zu dem machen, was es heute ist! MOERS FESTIVAL KINDEREDITION SOCIAL MEDIA TREND NOSTALGIE MOERS"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

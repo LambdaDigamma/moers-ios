@@ -1,0 +1,118 @@
+{
+  "data": {
+    "id": 459,
+    "title": "Wo die wilden Kinder wohnen",
+    "start_date": "2025-06-06T15:00:00Z",
+    "end_date": "2025-06-06T16:00:00Z",
+    "schedule_display": "date_time",
+    "open_end": false,
+    "artists": [],
+    "venue_id": 2,
+    "image": {
+      "url": "https://media.laravel.dev.test/media/843d2b128e2bc2bd04961948e025993f/wo_die_wilden_kinder_wohnen_25.jpg",
+      "width": null,
+      "height": null,
+      "alt": null,
+      "credits": null
+    },
+    "url": "http://localhost/de/moers-festival-202526/e/wo-die-wilden-kinder-wohnen",
+    "body": [
+      {
+        "type": "text",
+        "text": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "heading",
+              "attrs": {
+                "level": 2
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Where The Wild Things Are"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Den ganzen Tag "
+                },
+                {
+                  "type": "hardBreak"
+                },
+                {
+                  "type": "text",
+                  "text": "Spielmobil",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Workshops"
+                },
+                {
+                  "type": "hardBreak"
+                },
+                {
+                  "type": "text",
+                  "text": "15:00 & 19:30 Uhr: Bart Maris - BUZZZ",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                },
+                {
+                  "type": "hardBreak"
+                },
+                {
+                  "type": "text",
+                  "text": "17:00 Uhr: Marcel Balbone - Percussion ",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "16:00 & 18:00 Uhr: Die wundersame Taschenmanufaktur (Upcycling Workshop)",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

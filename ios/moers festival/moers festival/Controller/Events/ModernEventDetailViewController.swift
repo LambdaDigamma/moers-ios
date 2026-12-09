@@ -14,15 +14,12 @@ import Pages
 import Combine
 import SwiftUI
 import NukeUI
-import MediaLibraryKit
 import OSLog
 import SafariServices
 import FactoryKit
 import ModernNetworking
 
 public class ModernEventDetailViewController: DefaultHostingController {
-    
-    @LazyInjected(\.legacyEventService) private var eventService
     
     public weak var coordinator: SharedCoordinator?
 
@@ -77,7 +74,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         
-//        self.viewModel.load()
         self.viewModel.reload()
         
     }
@@ -97,15 +93,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
     private func setupNavigationItems() {
         
         var rightBarButtonsItems: [UIBarButtonItem] = []
-        
-//        rightBarButtonsItems.append(UIBarButtonItem(
-//            image: UIImage(systemName: "square.and.arrow.up"),
-//            style: .plain,
-//            target: self,
-//            action: #selector(showSharesheet)
-//        ))
-        
-        
         
         likeBarButtonItem = UIBarButtonItem(
             image: UIImage(systemName: "heart"),
@@ -142,24 +129,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
 
     // MARK: - Actions -
 
-    @objc private func showSharesheet() {
-        
-        guard let page = viewModel.page, let resourceURL = page.resourceUrl else {
-            return
-        }
-        
-        guard let url = URL(string: resourceURL) else {
-            return
-        }
-
-#if !os(tvOS)
-        let items = [url]
-        let ac = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        present(ac, animated: true)
-#endif
-        
-    }
-    
     @objc private func toggleLike() {
 
 #if os(iOS)
@@ -260,10 +229,6 @@ public class ModernEventDetailViewController: DefaultHostingController {
 }
 
 struct ModernEventDetailViewController_Previews: PreviewProvider {
-    
-    static let eventService: LegacyEventService = {
-        return LegacyStaticEventService()
-    }()
     
     static var previews: some View {
         

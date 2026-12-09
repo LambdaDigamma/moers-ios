@@ -7,7 +7,6 @@
 //
 
 import UIKit
-import BLTNBoard
 import INSPhotoGallery
 import Events
 
@@ -15,16 +14,11 @@ class OtherViewController: UIViewController {
 
     public var coordinator: OtherCoordinator?
     
-    private lazy var isAdmin = { AdminManager.shared.isAdmin }()
-    private lazy var manager = { createAdminManager() }()
-    
     private var otherView: OtherView!
     private var viewModel: OtherViewModel!
     private var selectedIndexPath: IndexPath?
     private weak var selectedDetailViewController: UIViewController?
     private var retainedScrollPosition: (indexPath: IndexPath, distanceFromTop: CGFloat)?
-    
-    private var bulletinBackgroundColor: UIColor?
     
     public init() {
         super.init(nibName: nil, bundle: nil)
@@ -152,7 +146,6 @@ class OtherViewController: UIViewController {
     
     private func setupTheming() {
         
-        self.bulletinBackgroundColor = UIColor.systemBackground
         
     }
     
@@ -187,31 +180,11 @@ class OtherViewController: UIViewController {
                 rows: [
                     Row(title: String(localized: "About"), symbolName: "info.circle.fill", iconStyle: .blue, action: coordinator?.showAbout),
                     Row(title: String(localized: "Legal"), symbolName: "doc.text.fill", iconStyle: .gray, action: coordinator?.showLegal),
-                    Row(title: String(localized: "Licenses"), symbolName: "curlybraces.square.fill", iconStyle: .gray, action: coordinator?.showLicense),
-                    Row(title: String(localized: "Staff-Login"), symbolName: "person.badge.key.fill", iconStyle: .gray, action: showStaffLogin)
+                    Row(title: String(localized: "Licenses"), symbolName: "curlybraces.square.fill", iconStyle: .gray, action: coordinator?.showLicense)
                 ]
              )
         ]
         
-        if AdminManager.shared.isAdmin {
-            
-            sections[1].rows.removeLast()
-            sections.append(
-                Section(
-                    title: String(localized: "Staff"),
-                    rows: [
-                        Row(
-                            title: String(localized: "Push Notifications"),
-                            symbolName: "bell.badge.fill",
-                            iconStyle: .red,
-                            action: showPushNotificationPage
-                        )
-                    ]
-                )
-            )
-            
-        }
-
         if DebugFCMTokenVisibility.isVisible {
             sections.append(
                 Section(
@@ -232,52 +205,6 @@ class OtherViewController: UIViewController {
         
     }
     
-    private func createAdminManager() -> BLTNItemManager {
-        
-        let staffPage = BulletinDataSource.makeStaffLoginPage(completion: { (success) in
-            
-            if success {
-                
-                self.isAdmin = AdminManager.shared.isAdmin
-                
-                // TODO: Rebuild DataSource
-                
-                self.otherView.update()
-                
-            }
-            
-        })
-        
-        let pushNotification = BulletinDataSource.makeNotificationBuilderPage()
-        
-        return BLTNItemManager(rootItem: isAdmin ? pushNotification : staffPage)
-        
-    }
-    
-    private func showStaffLogin() {
-        
-        AnalyticsManager.shared.logOpenedStaffLogin()
-        
-        manager.backgroundColor = bulletinBackgroundColor ?? .white
-        manager.hidesHomeIndicator = false
-        manager.edgeSpacing = .compact
-        manager.backgroundViewStyle = BLTNBackgroundViewStyle.dimmed
-        manager.statusBarAppearance = .hidden
-        manager.showBulletin(above: self)
-        
-    }
-    
-    private func showPushNotificationPage() {
-        
-        manager.backgroundColor = bulletinBackgroundColor ?? .white
-        manager.hidesHomeIndicator = false
-        manager.edgeSpacing = .compact
-        manager.backgroundViewStyle = .dimmed
-        manager.statusBarAppearance = .hidden
-        manager.showBulletin(above: self)
-        
-    }
-
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 }

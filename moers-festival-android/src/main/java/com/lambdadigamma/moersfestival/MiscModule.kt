@@ -1,6 +1,8 @@
 package com.lambdadigamma.moersfestival
 
 import com.lambdadigamma.core.navigation.NavigationFactory
+import com.lambdadigamma.moersfestival.notifications.PushRefreshScheduler
+import com.lambdadigamma.moersfestival.notifications.WorkManagerPushRefreshScheduler
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -16,4 +18,7 @@ internal interface MiscSingletonModule {
     @Binds
     @IntoSet
     fun bindAppMetaNavigationFactory(factory: AppMetaNavigationFactory): NavigationFactory
+
+    @Binds
+    fun bindPushRefreshScheduler(scheduler: WorkManagerPushRefreshScheduler): PushRefreshScheduler
 }

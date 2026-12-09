@@ -9,7 +9,7 @@ This is the festival Android application module. The local `README.md` still con
 - Namespace: `com.lambdadigamma.moersfestival`
 - Main source package: `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival`
 - Main activity: `com.lambdadigamma.moersfestival.MainActivity`
-- Uses Compose Material3, Hilt, Navigation3, Firebase Analytics/Messaging/Crashlytics, Maps, Ktor/Retrofit, Room, and festival modules under `modules/`.
+- Uses Compose Material3, Hilt, Navigation3, Firebase Analytics/Messaging/Crashlytics, Maps, Room, the generated Retrofit client in `:modules:festival-api`, and the festival modules under `modules/`.
 - This app uses Java/Kotlin 17 settings in its Gradle file.
 
 ## Architecture Notes

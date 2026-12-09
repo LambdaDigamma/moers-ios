@@ -1,7 +1,8 @@
 import Events
 import FactoryKit
-import GRDB
+import FestivalAPI
 import MediaLibraryKit
+import GRDB
 import Pages
 import SwiftUI
 import UIKit
@@ -22,12 +23,6 @@ final class EventDetailPresentationTests: XCTestCase {
             service: StaticEventService(events: .success([])), pageStore: nil
         )
         Container.shared.eventRepository.register { repository }
-        let pageRepository = PageRepository(
-            service: MockPageService(result: .success(try makeArticle())),
-            store: PageStore(writer: database.dbWriter, reader: database.reader)
-        )
-        Container.shared.pageRepository.register { pageRepository }
-        try await pageRepository.reloadPage(for: 1)
         model = EventDetailViewModel(eventID: nil)
         model.event = Event(id: 10, name: "Event with a long, wrapping title")
         imageURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).png")
@@ -45,14 +40,13 @@ final class EventDetailPresentationTests: XCTestCase {
         try FileManager.default.removeItem(at: imageURL)
         imageURL = nil
         Container.shared.eventRepository.reset()
-        Container.shared.pageRepository.reset()
         Container.shared.favoriteEventsStore.reset()
         try await super.tearDown()
     }
 
     func testNativeTitleAppearsAfterArtworkAndClearsOnReturn() async throws {
-        model.header = makeMedia()
-        model.pageID = 1
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let navigation = UINavigationController()
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter(),
@@ -107,7 +101,7 @@ final class EventDetailPresentationTests: XCTestCase {
         await settle(window)
         XCTAssertEqual(navigationItem.title, model.event?.name)
 
-        model.header = nil
+        showArtwork(false)
         await settle(window)
         XCTAssertNil(navigationItem.title, "Removing the artwork must clear the scrolled title.")
     }
@@ -129,7 +123,8 @@ final class EventDetailPresentationTests: XCTestCase {
     }
 
     func testPullStretchesArtworkAndExtensionWithoutChangingLayout() async throws {
-        model.header = makeMedia()
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -162,7 +157,8 @@ final class EventDetailPresentationTests: XCTestCase {
     }
 
     func testArtworkHeightRespondsToViewportWithoutChangingScrollPosition() async throws {
-        model.header = makeMedia()
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -186,7 +182,8 @@ final class EventDetailPresentationTests: XCTestCase {
     }
 
     func testScrollViewExtendsUnderBarsWithAsymmetricSafeAreas() async throws {
-        model.header = makeMedia()
+        showArtwork(true)
+        model.content = EventContent(body: makeBody())
         let hosted = UIHostingController(rootView: ModernEventView(
             viewModel: model, actionTransmitter: ActionTransmitter()
         ))
@@ -240,10 +237,11 @@ final class EventDetailPresentationTests: XCTestCase {
                 XCTAssertGreaterThan(Int(color[2]) - Int(color[0]), 40, "Artwork must fill the pulled top and side region.")
             }
             if #available(iOS 26, *) {
-                let colors = try (0..<Int(scroll.bounds.width)).map { try rgba(pulled, x: $0, y: row) }
-                for (previous, current) in zip(colors, colors.dropFirst()) {
+                // The last column is the view's anti-aliased edge, not part of the image row.
+                let colors = try (0..<Int(scroll.bounds.width) - 1).map { try rgba(pulled, x: $0, y: row) }
+                for (x, (previous, current)) in zip(colors, colors.dropFirst()).enumerated() {
                     let delta = zip(previous, current).prefix(3).map { abs(Int($0.0) - Int($0.1)) }.max() ?? 0
-                    XCTAssertLessThan(delta, 48, "The uniform image row must have no sharp seam, including displaced seams.")
+                    XCTAssertLessThan(delta, 48, "The uniform image row must have no sharp seam, including displaced seams (x \(x + 1), row \(row): \(previous) → \(current)).")
                 }
             }
         }
@@ -255,25 +253,16 @@ final class EventDetailPresentationTests: XCTestCase {
         XCTAssertEqual(scroll.contentSize, originalContentSize)
     }
 
-    private func makeMedia() -> Media {
-        Media(
-            id: 1, modelType: "Event", modelID: 10, uuid: nil, collectionName: "header",
-            fullURL: imageURL.absoluteString, name: "Header fixture", fileName: "header.png", size: 0,
-            alt: "Event artwork", caption: nil, credits: "Photo credit"
+    /// Puts the artwork on the event, where the detail reads it from.
+    private func showArtwork(_ isShown: Bool) {
+        let image = Components.Schemas.Image(url: imageURL.absoluteString, alt: "Event artwork", credits: "Photo credit")
+        model.event?.mediaCollections = MediaCollectionsContainer(
+            collections: isShown ? ["header": [Media(eventImage: image, eventID: 10)]] : [:]
         )
     }
 
-    private func makeArticle() throws -> Pages.Page {
-        let text = String(repeating: "A long event description for the scroll test. ", count: 250)
-        let data = try JSONSerialization.data(withJSONObject: [
-            "text": ["type": "document", "content": [
-                ["type": "paragraph", "content": [["type": "text", "text": text]]]
-            ]]
-        ])
-        let block = try JSONDecoder().decode(TextBlock.self, from: data)
-        var page = Pages.Page.stub(withID: 1)
-        page.blocks = [PageBlock(id: 1, pageID: 1, blockType: .text, data: AnyBlockable(block))]
-        return page
+    private func makeBody() -> [ContentBlock] {
+        [.text(RichText(plainText: String(repeating: "A long event description for the scroll test. ", count: 250)))]
     }
 
     private func snapshot(_ window: UIWindow, name: String) -> UIImage {
@@ -289,12 +278,18 @@ final class EventDetailPresentationTests: XCTestCase {
         return image
     }
 
+    /// The row of the red marker line drawn into the blue fixture artwork. The artwork's
+    /// progressive blur softens the line into a band at rest, so the marker is the row where red
+    /// rises most above the rows 8 points above and below it (the fade to white at the bottom
+    /// rises steadily and has no such peak).
     private func firstRedRow(_ image: UIImage, x: Int) throws -> Int? {
-        for y in 0..<150 {
+        let redOverBlue = try (0..<158).map { y -> Int in
             let color = try rgba(image, x: x, y: y)
-            if color[0] > 200 && color[1] < 80 && color[2] < 80 { return y }
+            return Int(color[0]) - Int(color[2])
         }
-        return nil
+        let peaks = (8..<150).map { y in (y: y, height: redOverBlue[y] - max(redOverBlue[y - 8], redOverBlue[y + 8])) }
+        guard let marker = peaks.max(by: { $0.height < $1.height }), marker.height > 12 else { return nil }
+        return marker.y
     }
 
     private func rgba(_ image: UIImage, x: Int, y: Int) throws -> [UInt8] {

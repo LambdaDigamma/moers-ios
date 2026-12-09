@@ -2,7 +2,8 @@ package com.lambdadigamma.events.presentation.timetable
 
 sealed class TimetableIntent {
     object GetEvents : TimetableIntent()
-    object RefreshEvents : TimetableIntent()
+    /** [force]: the user asked, so fresh cached responses are revalidated with the server. */
+    data class RefreshEvents(val force: Boolean) : TimetableIntent()
 
     data class SelectedSection(val section: Int) : TimetableIntent()
 

@@ -9,22 +9,13 @@
 import UIKit
 import AppScaffold
 import AVFoundation
-import ModernNetworking
 import Core
 
 class APIFrameworkConfiguration: BootstrappingProcedureStep {
     
     func execute(with application: UIApplication) {
         
-        var components = URLComponents()
-        
-        components.scheme = NetworkingConfiguration.environment.scheme
-        components.host = NetworkingConfiguration.environment.host
-        
-        if let url = components.url {
-            ApplicationServerConfiguration.registerBaseURL(url.absoluteString)
-            ApplicationServerConfiguration.isMoersFestivalModeEnabled = true
-        }
+        ApplicationServerConfiguration.isMoersFestivalModeEnabled = true
         
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback)

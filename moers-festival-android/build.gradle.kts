@@ -41,6 +41,11 @@ android {
         targetSdk = 35
         versionCode = versionProperties[Keys.VERSION_CODE].toString().toInt()
         versionName = versionProperties[Keys.VERSION_NAME].toString()
+        // Plain HTTP only for a build pointed at a local API server (-PfestivalApiBaseUrl=http://…).
+        manifestPlaceholders["usesCleartextTraffic"] = providers.gradleProperty("festivalApiBaseUrl")
+            .getOrElse("")
+            .startsWith("http://")
+            .toString()
     }
 
     buildFeatures {
@@ -76,8 +81,6 @@ android {
 dependencies {
     implementation(project(":modules:core"))
     implementation(project(":modules:festival-events"))
-    implementation(project(":modules:medialibrary"))
-    implementation(project(":modules:pages"))
     implementation(project(":modules:festival-map"))
     implementation(project(":modules:festival-news"))
 
@@ -98,8 +101,7 @@ dependencies {
     implementation(libs.compose.webview)
     implementation(libs.core.ktx)
     implementation(libs.datastore.preferences)
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.android)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation.hilt)
     implementation(libs.kotlin.serialization)
@@ -113,6 +115,9 @@ dependencies {
 
     testImplementation(libs.bundles.common.test)
     testRuntimeOnly(libs.test.junit.platform.launcher)
+    testImplementation(project(":modules:festival-api"))
+    testImplementation(libs.room.testing)
+    testImplementation(libs.sqlite.bundled.jvm)
 
     ksp(libs.hilt.compiler)
     ksp(libs.room.compiler)

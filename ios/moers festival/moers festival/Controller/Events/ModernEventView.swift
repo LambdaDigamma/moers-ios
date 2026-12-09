@@ -6,9 +6,8 @@
 //  Copyright © 2022 Code for Niederrhein. All rights reserved.
 //
 
-import SwiftUI
-import MediaLibraryKit
 import Pages
+import SwiftUI
 
 public struct ModernEventView: View {
     
@@ -39,16 +38,16 @@ public struct ModernEventView: View {
 
             VStack(spacing: 0) {
 
-                if let header = viewModel.header {
+                if let image = viewModel.image {
 
-                    EventDetailHeroView(media: header, contentWidth: contentWidth, viewportHeight: viewportHeight)
+                    EventDetailHeroView(image: image, contentWidth: contentWidth, viewportHeight: viewportHeight)
                         .onGeometryChange(for: Bool.self) { geometry in
                             geometry.frame(in: .named("EventDetail.Scroll")).maxY <= 0
                         } action: { hasPassed in
                             hasScrolledPastHeader = hasPassed
                         }
 
-                    if let credits = header.credits, !credits.isEmptyOrWhitespace {
+                    if let credits = image.credits, !credits.isEmptyOrWhitespace {
                         Text("© \(credits)")
                             .foregroundColor(.secondary)
                             .font(.caption)
@@ -65,9 +64,8 @@ public struct ModernEventView: View {
                 metadata()
                     .readableContentWidth(includeLayoutMargins: false)
 
-                if let pageID = viewModel.pageID {
-                    IsolatedNativePageView(pageID: pageID)
-                        .environment(actionTransmitter)
+                if let body = viewModel.content?.body, !body.isEmpty {
+                    ContentBlocksView(blocks: body)
                         .environment(\.openURL, OpenURLAction { url in
                             actionTransmitter.dispatchOpenURL(url)
                             return .handled
@@ -85,7 +83,7 @@ public struct ModernEventView: View {
 
         }
         .coordinateSpace(name: "EventDetail.Scroll")
-        .scrollBounceBehavior(viewModel.header == nil ? .automatic : .always, axes: .vertical)
+        .scrollBounceBehavior(viewModel.image == nil ? .automatic : .always, axes: .vertical)
         .modifier(EventDetailScrollEdgeEffectModifier())
         .onGeometryChange(for: CGFloat.self) { geometry in
             geometry.size.height
@@ -104,7 +102,7 @@ public struct ModernEventView: View {
     }
 
     private var showsNavigationTitle: Bool {
-        viewModel.header != nil && hasScrolledPastHeader
+        viewModel.image != nil && hasScrolledPastHeader
     }
 
     private var navigationTitle: String? {
@@ -112,7 +110,7 @@ public struct ModernEventView: View {
     }
 
     private var artworkSafeAreaEdges: Edge.Set {
-        if #available(iOS 26, tvOS 26, *), viewModel.header != nil {
+        if #available(iOS 26, tvOS 26, *), viewModel.image != nil {
             return .top
         }
         return []

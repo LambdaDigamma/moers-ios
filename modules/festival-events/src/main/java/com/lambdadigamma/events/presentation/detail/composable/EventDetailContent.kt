@@ -29,9 +29,8 @@ import com.lambdadigamma.core.ui.MoersFestivalTheme
 import com.lambdadigamma.events.R
 import com.lambdadigamma.events.presentation.detail.EventDetailDisplayable
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
-import com.lambdadigamma.medialibrary.composable.MediaImageView
-import com.lambdadigamma.pages.data.remote.TextBlock
-import com.lambdadigamma.pages.presentation.PageBlockRenderer
+import com.lambdadigamma.pages.content.BodyRenderer
+import com.lambdadigamma.pages.content.PictureView
 import java.util.Date
 
 @Composable
@@ -52,13 +51,12 @@ fun EventDetailContent(
                 .padding(bottom = 32.dp),
         ) {
 
-            event.mediaCollections.getFirstMedia("header")?.let { media ->
-                MediaImageView(
-                    media = media,
+            event.image?.let { picture ->
+                PictureView(
+                    picture = picture,
                     alignment = Alignment.TopCenter,
                     contentScale = ContentScale.FillWidth,
-                    modifier = Modifier
-                        .fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -75,23 +73,13 @@ fun EventDetailContent(
 
             EventDetailDivider()
 
-            if (event.blocks.isNotEmpty()) {
-
-                val firstBlock = event.blocks.firstOrNull()?.data
-
-                if (firstBlock is TextBlock && firstBlock.isBlank()) {
-                    NoFurtherInformation()
-                } else {
-                    PageBlockRenderer(
-                        blocks = event.blocks,
-                        modifier = Modifier.padding(top = 24.dp, bottom = 24.dp)
-                    )
-                }
-
+            if (event.body.isNotEmpty()) {
+                BodyRenderer(
+                    body = event.body,
+                    modifier = Modifier.padding(top = 24.dp, bottom = 24.dp),
+                )
             } else {
-
                 NoFurtherInformation()
-
             }
 
             if (event.place != null) {

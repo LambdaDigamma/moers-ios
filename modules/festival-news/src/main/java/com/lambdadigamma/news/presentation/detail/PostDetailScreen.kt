@@ -1,115 +1,115 @@
 package com.lambdadigamma.news.presentation.detail
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lambdadigamma.core.refresh.RefreshFailureMessageFormatter
 import com.lambdadigamma.core.ui.NavigationBackButton
-import com.lambdadigamma.news.data.remote.model.PageId
-import com.lambdadigamma.news.presentation.PostDisplayable
-import com.lambdadigamma.pages.presentation.PageBlockRenderer
-import com.lambdadigamma.pages.presentation.PageView
+import com.lambdadigamma.news.R
+import com.lambdadigamma.news.domain.NewsArticle
+import com.lambdadigamma.pages.content.BodyRenderer
+import com.lambdadigamma.pages.content.PictureView
 
 @Composable
 fun PostDetailScreen(
     uiState: PostDetailUiState,
-    onIntent: (PostDetailIntent) -> Unit,
     onBack: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
-
-    LaunchedEffect("load") {
-
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(text = "Details")
-                },
-                navigationIcon = {
-                    NavigationBackButton(onBack = onBack)
-                }
+                title = { Text(text = uiState.article?.post?.title.orEmpty(), maxLines = 1) },
+                navigationIcon = { NavigationBackButton(onBack = onBack) },
             )
-        }
+        },
     ) { padding ->
-
-        uiState.isLoading.let {
-            if (it) {
-                Column(modifier = Modifier.padding(padding)) {
-                    Text("Loading")
-                }
+        val article = uiState.article
+        val error = uiState.isError
+        when {
+            article != null -> NativePostPage(article = article, isLoadingBody = uiState.isLoading, modifier = Modifier.padding(padding))
+            error != null -> PostMessage(
+                title = stringResource(R.string.news_load_error),
+                message = RefreshFailureMessageFormatter.format(context = LocalContext.current, throwable = error),
+                onRetry = onRetry,
+                modifier = Modifier.padding(padding),
+            )
+            uiState.isNotFound -> PostMessage(
+                title = stringResource(R.string.news_post_not_found),
+                message = null,
+                onRetry = onRetry,
+                modifier = Modifier.padding(padding),
+            )
+            else -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
         }
-
-        uiState.isError.let {
-            if (it != null) {
-                Column(modifier = Modifier.padding(padding)) {
-                    Text("Error")
-                }
-            }
-        }
-
-        uiState.post?.let { post ->
-
-            val externalHref = if (post.externalHref.isNullOrEmpty()) {
-                null
-            } else {
-                post.externalHref
-            }
-
-            if (externalHref != null) {
-                PostDetailWebView(
-                    modifier = Modifier.padding(
-                        top = padding.calculateTopPadding(),
-                        start = padding.calculateStartPadding(LayoutDirection.Ltr),
-                        end = padding.calculateEndPadding(LayoutDirection.Ltr),
-                    ),
-                    url = externalHref
-                )
-            } else {
-                NativePostPage(
-                    modifier = Modifier.padding(padding),
-                    post = post
-                )
-            }
-
-        }
-
     }
+}
 
+@Composable
+private fun PostMessage(
+    title: String,
+    message: String?,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            message?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
+            Button(onClick = onRetry, modifier = Modifier.padding(top = 8.dp)) {
+                Text(text = stringResource(R.string.news_retry))
+            }
+        }
+    }
 }
 
 @Composable
 private fun NativePostPage(
+    article: NewsArticle,
+    isLoadingBody: Boolean,
     modifier: Modifier = Modifier,
-    post: PostDisplayable,
 ) {
-    val scrollState = rememberScrollState()
-
-    Column(modifier = modifier.verticalScroll(scrollState)) {
-        PageBlockRenderer(blocks = post.blocks)
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        article.post.image?.let { picture ->
+            PictureView(picture = picture, modifier = Modifier.fillMaxWidth())
+        }
+        Text(
+            text = article.post.title,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        val body = article.body
+        if (body != null) {
+            BodyRenderer(body = body, modifier = Modifier.padding(bottom = 16.dp))
+        } else if (isLoadingBody) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+        } else {
+            article.post.summary?.let { summary ->
+                Text(text = summary, modifier = Modifier.padding(horizontal = 16.dp))
+            }
+        }
     }
-
-
-//    PageView(
-//        pageId = pageId
-//    )
-
-
-//    PageBlockRenderer(
-//        blocks = event.blocks,
-//        modifier = Modifier.padding(top = 16.dp, bottom = 16.dp)
-//    )
-
 }

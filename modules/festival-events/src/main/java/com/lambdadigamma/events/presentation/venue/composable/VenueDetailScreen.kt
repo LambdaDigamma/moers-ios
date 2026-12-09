@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,11 +28,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lambdadigamma.core.refresh.RefreshFailureMessageFormatter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lambdadigamma.core.R as CoreR
 import com.lambdadigamma.core.ui.ElevatedNavigationButton
@@ -40,14 +44,13 @@ import com.lambdadigamma.events.presentation.EventDisplayable
 import com.lambdadigamma.events.presentation.composable.EventItem
 import com.lambdadigamma.events.presentation.detail.PlaceDisplayable
 import com.lambdadigamma.events.presentation.venue.VenueDetailUiState
-import com.lambdadigamma.pages.data.remote.TextBlock
-import com.lambdadigamma.pages.presentation.PageBlockRenderer
 
 @Composable
 fun VenueDetailScreen(
     uiState: VenueDetailUiState,
     onBack: () -> Unit,
     onShowEvent: (Int) -> Unit,
+    onRetry: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -69,6 +72,8 @@ fun VenueDetailScreen(
         VenueDetailContent(
             uiState = uiState,
             onShowEvent = onShowEvent,
+            onRetry = onRetry,
+            showsPicture = true,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
@@ -76,13 +81,19 @@ fun VenueDetailScreen(
     }
 }
 
+/**
+ * A venue and its events. [showsPicture] puts the venue's picture on top; the map's sheet leaves
+ * it out, so the name and the close button stay in its peek height.
+ */
 @Composable
 fun VenueDetailContent(
     uiState: VenueDetailUiState,
     onShowEvent: (Int) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
     useSectionContainers: Boolean = true,
+    showsPicture: Boolean = false,
     topContent: (@Composable () -> Unit)? = null,
 ) {
     LazyColumn(
@@ -110,6 +121,34 @@ fun VenueDetailContent(
                 }
             }
 
+            uiState.place == null && uiState.isError != null -> {
+                item(key = "venue-error") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 180.dp)
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(
+                                text = RefreshFailureMessageFormatter.format(
+                                    context = LocalContext.current,
+                                    throwable = uiState.isError,
+                                ),
+                                textAlign = TextAlign.Center,
+                            )
+                            Button(onClick = onRetry) {
+                                Text(text = stringResource(R.string.venue_detail_retry))
+                            }
+                        }
+                    }
+                }
+            }
+
             uiState.place == null -> {
                 item(key = "venue-not-found") {
                     Box(
@@ -127,6 +166,14 @@ fun VenueDetailContent(
             else -> {
                 val place = requireNotNull(uiState.place)
 
+                if (showsPicture) {
+                    place.image?.let { picture ->
+                        item(key = "venue-picture") {
+                            VenuePicture(picture = picture)
+                        }
+                    }
+                }
+
                 item(key = "venue-info") {
                     VenueInfoPanel(
                         place = place,
@@ -134,24 +181,6 @@ fun VenueDetailContent(
                         useContainer = useSectionContainers,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
-                }
-
-                if (uiState.blocks.isNotEmpty()) {
-                    item(key = "venue-blocks-divider") {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    }
-
-                    item(key = "venue-blocks") {
-                        val firstBlock = uiState.blocks.firstOrNull()?.data
-                        if (firstBlock is TextBlock && firstBlock.isBlank()) {
-                            VenueDetailEmptyInformation()
-                        } else {
-                            PageBlockRenderer(
-                                blocks = uiState.blocks,
-                                modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
-                            )
-                        }
-                    }
                 }
 
                 item(key = "venue-events-divider") {
@@ -395,19 +424,6 @@ private fun EmptyEventsPanel(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         content()
-    }
-}
-
-@Composable
-private fun VenueDetailEmptyInformation() {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = stringResource(R.string.no_additional_information),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        )
     }
 }
 

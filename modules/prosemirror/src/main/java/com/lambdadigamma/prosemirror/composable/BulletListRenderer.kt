@@ -19,11 +19,11 @@ import com.lambdadigamma.prosemirror.nodes.ProsemirrorNode
 fun BulletListRenderer(bulletList: NodeBulletList, modifier: Modifier = Modifier) {
     val marker = "•"
 
-    ListItemsRenderer(listBlock = bulletList, modifier = modifier) {
+    ListItemsRenderer(listBlock = bulletList, modifier = modifier) { _, node ->
         val text = buildAnnotatedString {
             pushStyle(MaterialTheme.typography.bodyLarge.toSpanStyle())
             append("$marker ")
-            appendMarkdownChildren(it, MaterialTheme.colorScheme)
+            appendMarkdownChildren(node, MaterialTheme.colorScheme)
             pop()
         }
         MarkdownText(text, MaterialTheme.typography.bodyLarge, modifier)
@@ -33,13 +33,11 @@ fun BulletListRenderer(bulletList: NodeBulletList, modifier: Modifier = Modifier
 
 @Composable
 fun OrderedListRenderer(orderedList: NodeOrderedList, modifier: Modifier = Modifier) {
-    var number = 1 // orderedList.startNumber
-    val delimiter = "." //orderedList.delimiter
-    ListItemsRenderer(orderedList, modifier) {
+    ListItemsRenderer(orderedList, modifier) { position, node ->
         val text = buildAnnotatedString {
             pushStyle(MaterialTheme.typography.bodyLarge.toSpanStyle())
-            append("${number++}$delimiter ")
-            appendMarkdownChildren(it, MaterialTheme.colorScheme)
+            append("${orderedList.numberAt(position)}. ")
+            appendMarkdownChildren(node, MaterialTheme.colorScheme)
             pop()
         }
         MarkdownText(text, MaterialTheme.typography.bodyLarge, modifier)
@@ -50,17 +48,15 @@ fun OrderedListRenderer(orderedList: NodeOrderedList, modifier: Modifier = Modif
 fun ListItemsRenderer(
     listBlock: NodeList,
     modifier: Modifier = Modifier,
-    item: @Composable (node: ProsemirrorNode) -> Unit
+    item: @Composable (position: Int, node: ProsemirrorNode) -> Unit
 ) {
-//    val bottom = if (listBlock.parent is Document) 8.dp else 0.dp
-//    val start = if (listBlock.parent is Document) 0.dp else 8.dp
     Column(modifier = modifier) {
-
+        var position = 0
         for (listItem in listBlock.content.orEmpty()) {
             when (listItem) {
                 is NodeBulletList -> BulletListRenderer(listItem, modifier)
                 is NodeOrderedList -> OrderedListRenderer(listItem, modifier)
-                else -> item(listItem)
+                else -> item(position++, listItem)
             }
         }
 

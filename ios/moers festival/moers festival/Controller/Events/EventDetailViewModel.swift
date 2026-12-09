@@ -2,139 +2,92 @@
 //  EventDetailViewModel.swift
 //  moers festival
 //
-//  Created by Lennart Fischer on 23.05.22.
-//  Copyright © 2022 Code for Niederrhein. All rights reserved.
-//
 
-import Core
-import OSLog
 import Combine
+import Core
 import Events
-import Pages
-import MediaLibraryKit
-import Foundation
-import CoreLocation
 import FactoryKit
+import Foundation
 import Observation
+import OSLog
 
+/// An event of the program: the event, its venue and picture from the event store, its body
+/// from the event content store. Program refreshes fill both; an event whose body was never
+/// stored (opened from a push or a link before the first refresh) is loaded once.
 @Observable
 public class EventDetailViewModel: StandardViewModel {
-    
-    @ObservationIgnored @LazyInjected(\.legacyEventService) var legacyEventService
-    @ObservationIgnored @LazyInjected(\.festivalEventService) var festivalEventService
-    
-    private let logger: Logger = Logger(.coreAppLifecycle)
-    
+
+    private let logger = Logger(.coreAppLifecycle)
+
     public var eventID: Event.ID?
-    public var pageID: Pages.Page.ID?
-    var page: Pages.Page?
     var event: Event?
-    var header: Media?
     var location: Place?
-    
-    let repository: EventRepository
-    
+    var content: EventContent?
+
+    @ObservationIgnored private let repository: EventRepository
+    @ObservationIgnored private let contentStore: EventContentStore
+    @ObservationIgnored private var hasRequestedEvent = false
+
     public init(eventID: Event.ID?) {
         self.eventID = eventID
         self.repository = Container.shared.eventRepository()
+        self.contentStore = Container.shared.eventContentStore()
         super.init()
-        self.setupListener()
+        self.observeEvent()
     }
-    
-    public func load() {
-        
-        guard let eventID = eventID else {
-            return
-        }
 
-        Task { [weak self] in
+    var image: ContentImage? {
+        event?.headerMedia.flatMap(ContentImage.init)
+    }
+
+    public func reload() {
+        guard let eventID else { return }
+        Task { [weak self, contentStore] in
+            let content = await contentStore.content(of: eventID)
             guard let self else { return }
+            self.content = content
+            if content == nil { loadEvent(eventID) }
+        }
+    }
 
+    /// Loads the event with its body from the server once; the event store and the content
+    /// store then update the detail. After a failure the next reload (opening the detail
+    /// again) tries again.
+    private func loadEvent(_ eventID: Event.ID) {
+        guard !hasRequestedEvent else { return }
+        hasRequestedEvent = true
+        Task { [weak self, repository, contentStore, logger] in
             do {
-                let response = try await self.festivalEventService.show(eventID: eventID, cacheMode: .cached)
-
-                await MainActor.run {
-                    self.page = response.page
-                    self.pageID = response.page?.id
-                    self.event = response.event
-                    self.eventID = response.event?.id
-                    self.header = response.event?.headerMedia
-                    self.location = response.place
-                }
+                try await repository.refreshEvent(for: eventID)
+                let content = await contentStore.content(of: eventID)
+                self?.content = content
             } catch {
-                self.logger.error("\(error.localizedDescription)")
-                print(error)
+                logger.error("Loading event \(eventID) failed: \(error.localizedDescription)")
+                self?.hasRequestedEvent = false
             }
         }
-        
     }
-    
-    public func setupListener() {
-        
+
+    /// Follows the event in the store and reads the content again when the event changes. A
+    /// change to the body alone shows the next time the detail opens.
+    private func observeEvent() {
         guard let eventID else { return }
-
-        self.repository.eventDetail(id: eventID)
+        repository.eventDetail(id: eventID)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] (completion: Subscribers.Completion<Error>) in
-
-                switch completion {
-                    case .failure(let error):
-                        self?.logger.error("\(error.localizedDescription)")
-                        print(error)
-                    default: break
+            .sink { [weak self] completion in
+                if case .failure(let error) = completion {
+                    self?.logger.error("Observing event \(eventID) failed: \(error.localizedDescription)")
                 }
-
-            } receiveValue: { [weak self] (event: Event?) in
-                guard let self else { return }
-
-                self.pageID = event?.pageID
-                self.event = event
-                self.header = event?.headerMedia
-                self.location = event?.place
-
+            } receiveValue: { [weak self] event in
+                self?.event = event
+                self?.location = event?.place
+                self?.reload()
             }
             .store(in: &cancellables)
-        
     }
-    
-    public func reload() {
-        
-//        guard let eventID else {
-//            self.logger.warning("No event ID found while reloading.")
-//            return
-//        }
-//
-//        Task {
-//            do {
-//                try await self.repository.reloadEvent(for: eventID)
-//            } catch {
-//                self.logger.error("\(error.debugDescription)")
-//            }
-//        }
-        
-    }
-    
-    public func refresh() {
-        
-//        guard let eventID else {
-//            self.logger.warning("No event ID found while refreshing.")
-//            return
-//        }
-//
-//        Task {
-//            do {
-//                try await self.repository.refreshEvent(for: eventID)
-//            } catch {
-//                self.logger.error("\(error.debugDescription)")
-//            }
-//        }
-        
-    }
-    
+
     public func cancel() {
-        
-        self.cancellables.forEach { $0.cancel() }
-        
+        cancellables.forEach { $0.cancel() }
     }
 
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.

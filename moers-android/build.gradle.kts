@@ -33,9 +33,13 @@ val minSdkVersion = rootProject.extra["minSdkVersion"] as Int
 val targetSdkVersion = rootProject.extra["targetSdkVersion"] as Int
 val sdkVersion = rootProject.extra["sdkVersion"] as Int
 
+/**
+ * The release signing credentials. The file is only on machines that sign releases; without it
+ * the project still configures and builds debug, and a release build stops at its signing check.
+ */
 val keystorePropertiesFile = rootProject.file("keystore.properties")
-val keystoreProperties = Properties().apply {
-    load(FileInputStream(keystorePropertiesFile))
+val keystoreProperties: Properties? = keystorePropertiesFile.takeIf { it.exists() }?.let { file ->
+    Properties().apply { FileInputStream(file).use { load(it) } }
 }
 
 val versionPropertiesFile = project.file("version.properties")
@@ -62,10 +66,12 @@ android {
     }
     signingConfigs {
         create("release") {
-            storeFile = rootProject.file("Keystore.jks")
-            storePassword = keystoreProperties["storePassword"] as String
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
+            if (keystoreProperties != null) {
+                storeFile = rootProject.file("Keystore.jks")
+                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+            }
         }
     }
     buildTypes {
@@ -241,6 +247,22 @@ tasks.register("incrementVersionCode") {
         versionProperties.setProperty(Keys.VERSION_CODE, (currentVersionCode + 1).toString())
         versionProperties.store(versionPropertiesFile.writer(), null)
 
+    }
+}
+
+if (keystoreProperties == null) {
+    val missingKeystoreMessage =
+        "Release signing needs ${keystorePropertiesFile.path}, which is missing; it is not built unsigned or debug-signed."
+    val releaseSigningTasks = setOf(
+        "writeReleaseSigningConfigVersions",
+        "packageRelease",
+        "packageReleaseUniversalApk",
+        "signReleaseBundle",
+    )
+    tasks.configureEach {
+        if (name in releaseSigningTasks) {
+            doFirst { throw GradleException(missingKeystoreMessage) }
+        }
     }
 }
 

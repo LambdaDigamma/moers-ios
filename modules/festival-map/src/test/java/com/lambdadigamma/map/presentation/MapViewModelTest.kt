@@ -9,7 +9,7 @@ import com.lambdadigamma.map.data.model.FestivalMapLayer
 import com.lambdadigamma.map.data.model.FestivalMapLayerType
 import com.lambdadigamma.map.data.model.FestivalMapPlace
 import com.lambdadigamma.map.data.repository.FestivalMapRepository
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
+import com.lambdadigamma.events.domain.RefreshEventsUseCase
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers

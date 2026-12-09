@@ -59,6 +59,9 @@
     }, {
       "kind": "local",
       "path": "../CityOS",
+    }, {
+      "kind": "local",
+      "path": "FestivalAPI",
     },
   ],
   "files": [
@@ -138,13 +141,13 @@
           "target": "moers festival tvOS",
           "exclusions": [
             "/Localized: Localizable.strings",
-            "Config/NetworkingConfiguration.swift",
             "Info.plist",
           ],
         },
       ],
     },
     { "kind": "folder", "path": "Shared", "target-membership": [ "moers festival", "moers festival tvOS" ] },
+    { "kind": "folder", "path": "AppGroup", "target-membership": [ "moers festival", "moers festival tvOS", "WidgetsExtension" ] },
     { "kind": "folder", "path": "moers festival Watch App", "target-membership": [ "moers festival Watch App" ] },
     { "kind": "folder", "path": "moers festival Watch Watch AppTests", "target-membership": [ "moers festival Watch Watch AppTests" ] },
     { "kind": "folder", "path": "moers festival Watch Watch AppUITests", "target-membership": [ "moers festival Watch Watch AppUITests" ] },
@@ -209,6 +212,9 @@
       "package-product-members": [
         {
           "product-name": "AppUpdateFeature",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "FestivalAPI",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "Core",
@@ -469,6 +475,10 @@
         "resources",
       ],
       "package-product-members": [
+        {
+          "product-name": "FestivalAPI",
+          "build-phase": { "build-phase": "frameworks" },
+        },
         {
           "product-name": "AppScaffold",
           "build-phase": { "build-phase": "frameworks" },
@@ -843,6 +853,12 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "FestivalAPI",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",

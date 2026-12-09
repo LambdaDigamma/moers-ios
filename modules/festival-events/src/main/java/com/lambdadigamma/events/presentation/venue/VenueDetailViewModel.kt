@@ -2,99 +2,76 @@ package com.lambdadigamma.events.presentation.venue
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lambdadigamma.events.domain.repository.EventRepository
-import com.lambdadigamma.events.domain.usecase.RefreshEventsUseCase
+import com.lambdadigamma.core.extensions.resultOf
+import com.lambdadigamma.events.data.EventRepository
 import com.lambdadigamma.events.presentation.mapper.toPresentationModel
-import com.lambdadigamma.events.presentation.mapper.toPresentationModel as toPlacePresentationModel
-import com.lambdadigamma.pages.domain.usecase.GetPageUseCase
-import com.lambdadigamma.pages.domain.usecase.RefreshPageUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/**
+ * A venue and its events from the stored program. When the venue is not stored yet, the program
+ * is loaded from the server, as on the event detail; a venue still missing afterwards is not
+ * found. A failed load shows its error with a retry until the program is stored by any refresh.
+ */
 @HiltViewModel(assistedFactory = VenueDetailViewModel.Factory::class)
 class VenueDetailViewModel @AssistedInject constructor(
     private val eventRepository: EventRepository,
-    private val getPageUseCase: GetPageUseCase,
-    private val refreshPageUseCase: RefreshPageUseCase,
-    private val refreshEventsUseCase: RefreshEventsUseCase,
     @param:Assisted private val placeId: Long,
 ) : ViewModel() {
 
-    private var hasRequestedEventsRefresh = false
-    private var hasRequestedPageRefresh = false
+    private val programLoad = MutableStateFlow<ProgramLoad>(ProgramLoad.Loading)
 
-    private val _uiState = MutableStateFlow(VenueDetailUiState(isLoading = true))
-    val uiState = _uiState
+    val uiState: StateFlow<VenueDetailUiState> = combine(
+        eventRepository.venue(placeId),
+        eventRepository.eventsAtVenue(placeId),
+        programLoad,
+    ) { venue, events, load ->
+        VenueDetailUiState(
+            isLoading = venue == null && load == ProgramLoad.Loading,
+            place = venue?.toPresentationModel(),
+            events = events.map { it.toPresentationModel() },
+            isError = (load as? ProgramLoad.Failed)?.throwable?.takeIf { venue == null },
+        )
+    }
+        .catch { throwable -> emit(VenueDetailUiState(isLoading = false, isError = throwable)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, VenueDetailUiState(isLoading = true))
 
     init {
-        observeVenue()
+        viewModelScope.launch {
+            if (eventRepository.venue(placeId).first() == null) {
+                loadProgram()
+            } else {
+                programLoad.value = ProgramLoad.Done
+            }
+        }
     }
 
-    private fun observeVenue() {
-        viewModelScope.launch {
-            val placeFlow = eventRepository.getPlace(placeId)
-            val eventsFlow = eventRepository.getEventsForPlace(placeId)
-
-            combine(
-                placeFlow,
-                eventsFlow,
-                placeFlow.flatMapLatest { place ->
-                    val pageId = place?.pageID?.toInt() ?: return@flatMapLatest flowOf(Result.success(null))
-                    getPageUseCase(pageId)
-                },
-            ) { place, events, pageResult ->
-                Triple(place, events, pageResult)
-            }
-                .catch { throwable ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isError = throwable,
-                        )
-                    }
-                }
-                .collect { (place, events, pageResult) ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            place = place?.toPlacePresentationModel(),
-                            events = events.map { event -> event.toPresentationModel() },
-                            blocks = pageResult.getOrNull()?.blocks.orEmpty(),
-                            isError = pageResult.exceptionOrNull(),
-                        )
-                    }
-
-                    if (place == null && events.isEmpty() && !hasRequestedEventsRefresh) {
-                        hasRequestedEventsRefresh = true
-                        refreshEventsUseCase()
-                            .onFailure { throwable ->
-                                _uiState.update { currentState ->
-                                    currentState.copy(isError = throwable)
-                                }
-                            }
-                    }
-
-                    val pageId = place?.pageID?.toInt()
-                    if (pageId != null && pageResult.getOrNull() == null && !hasRequestedPageRefresh) {
-                        hasRequestedPageRefresh = true
-                        refreshPageUseCase(pageId)
-                            .onFailure { throwable ->
-                                _uiState.update { currentState ->
-                                    currentState.copy(isError = throwable)
-                                }
-                            }
-                    }
-                }
+    fun acceptIntent(intent: VenueDetailIntent) {
+        when (intent) {
+            VenueDetailIntent.Retry -> viewModelScope.launch { loadProgram() }
         }
+    }
+
+    private suspend fun loadProgram() {
+        programLoad.value = ProgramLoad.Loading
+        programLoad.value = resultOf { eventRepository.refresh(force = true) }
+            .fold(onSuccess = { ProgramLoad.Done }, onFailure = { ProgramLoad.Failed(it) })
+    }
+
+    private sealed interface ProgramLoad {
+        data object Loading : ProgramLoad
+        data object Done : ProgramLoad
+        data class Failed(val throwable: Throwable) : ProgramLoad
     }
 
     @AssistedFactory

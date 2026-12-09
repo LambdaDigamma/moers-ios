@@ -1,15 +1,21 @@
 package com.lambdadigamma.news.presentation.list
 
+import android.content.res.Configuration
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -19,20 +25,35 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lambdadigamma.core.refresh.RefreshFailureMessageFormatter
+import com.lambdadigamma.core.ui.ThemedPreview
 import com.lambdadigamma.core.ui.TopBar
 import com.lambdadigamma.news.R
-import com.lambdadigamma.news.presentation.PostDisplayable
-import com.lambdadigamma.news.presentation.PostType
+import com.lambdadigamma.news.domain.BannerTarget
+import com.lambdadigamma.news.domain.NewsKind
+import com.lambdadigamma.news.domain.NewsLayout
+import com.lambdadigamma.news.domain.NewsLink
+import com.lambdadigamma.news.domain.NewsPost
+import com.lambdadigamma.news.domain.NewsSection
+import com.lambdadigamma.news.domain.PageBlock
+import com.lambdadigamma.news.domain.hasContent
+import com.lambdadigamma.pages.content.Picture
+import com.lambdadigamma.pages.content.RichText
+import com.lambdadigamma.pages.content.VideoClip
+import java.util.Date
 
 @Composable
 fun NewsScreen(
@@ -51,16 +72,23 @@ fun NewsScreen(
 
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
-            onRefresh = { onIntent(NewsListIntent.RefreshNews) },
+            onRefresh = { onIntent(NewsListIntent.RefreshNews(force = true)) },
             modifier = Modifier
                 .padding(top = paddingValues.calculateTopPadding())
                 .fillMaxSize()
         ) {
             when {
-                uiState.data.items.isNotEmpty() -> {
-                    NewsList(
-                        items = uiState.data.items,
-                        onIntent = onIntent,
+                uiState.blocks.hasContent -> {
+                    val actions = remember(onIntent) {
+                        PageBlockActions(
+                            onShowPost = { id -> onIntent(NewsListIntent.ShowPost(id)) },
+                            onOpenUrl = { url -> onIntent(NewsListIntent.OpenExternalPost(url)) },
+                            onShowPage = { id, title -> onIntent(NewsListIntent.ShowPage(id, title)) },
+                        )
+                    }
+                    PageBlockList(
+                        blocks = uiState.blocks,
+                        actions = actions,
                         bottomPadding = paddingValues.calculateBottomPadding(),
                     )
                 }
@@ -70,12 +98,12 @@ fun NewsScreen(
                 uiState.isError != null -> {
                     NewsErrorState(
                         throwable = uiState.isError,
-                        onRetry = { onIntent(NewsListIntent.RefreshNews) },
+                        onRetry = { onIntent(NewsListIntent.RefreshNews(force = true)) },
                     )
                 }
                 else -> {
                     NewsEmptyState(
-                        onRetry = { onIntent(NewsListIntent.RefreshNews) },
+                        onRetry = { onIntent(NewsListIntent.RefreshNews(force = true)) },
                     )
                 }
             }
@@ -83,43 +111,143 @@ fun NewsScreen(
     }
 }
 
+/** The blocks of a page in order, each with its id in the keys of its items. */
 @Composable
-private fun NewsList(
-    items: List<PostDisplayable>,
-    onIntent: (NewsListIntent) -> Unit,
+internal fun PageBlockList(
+    blocks: List<PageBlock>,
+    actions: PageBlockActions,
     bottomPadding: Dp,
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            top = 16.dp,
-            end = 16.dp,
-            bottom = bottomPadding + 16.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        items(items) { newsItem ->
-            val onClick = {
-                if (newsItem.type == PostType.INSTAGRAM && !newsItem.externalHref.isNullOrBlank()) {
-                    onIntent(NewsListIntent.OpenExternalPost(newsItem.externalHref))
-                } else {
-                    onIntent(NewsListIntent.ShowPost(newsItem.id))
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val margin = NewsFeedLayout.margin(maxWidth)
+        val contentWidth = maxWidth - margin * 2
+        val gridColumns = NewsFeedLayout.gridColumns(contentWidth)
+        val visibleBlocks = blocks.filter { it.hasContent }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 16.dp, bottom = bottomPadding + 16.dp),
+        ) {
+            visibleBlocks.forEachIndexed { index, block ->
+                if (index > 0) {
+                    item(key = "spacing/${block.id}") {
+                        Spacer(modifier = Modifier.height(NewsFeedLayout.sectionSpacing))
+                    }
+                }
+                when (block) {
+                    is PageBlock.Section -> newsSection(
+                        section = block.section,
+                        margin = margin,
+                        contentWidth = contentWidth,
+                        gridColumns = gridColumns,
+                        actions = actions,
+                    )
+
+                    is PageBlock.Text -> item(key = "block/${block.id}") {
+                        NewsTextBlock(block = block, modifier = Modifier.padding(horizontal = margin))
+                    }
+
+                    is PageBlock.Banner -> item(key = "block/${block.id}") {
+                        NewsBanner(
+                            block = block,
+                            onClick = block.target?.let { target -> { actions.open(target) } },
+                            modifier = Modifier.padding(horizontal = margin),
+                        )
+                    }
                 }
             }
+        }
+    }
+}
 
-            if (newsItem.type == PostType.INSTAGRAM) {
-                InstagramPostCard(newsItem, onClick = onClick)
-            } else {
-                DefaultPostCard(newsItem, onClick = onClick)
+/** The header and posts of [section], drawn in its layout. */
+private fun LazyListScope.newsSection(
+    section: NewsSection,
+    margin: Dp,
+    contentWidth: Dp,
+    gridColumns: Int,
+    actions: PageBlockActions,
+) {
+    if (section.title != null || section.link != null) {
+        item(key = "header/${section.id}") {
+            NewsSectionHeader(
+                section = section,
+                onOpenUrl = actions.onOpenUrl,
+                modifier = Modifier.padding(horizontal = margin).padding(bottom = 8.dp),
+            )
+        }
+    }
+    when (section.layout) {
+        NewsLayout.Hero -> item(key = "block/${section.id}") {
+            NewsStoryPager(
+                posts = section.posts,
+                margin = margin,
+                contentWidth = contentWidth,
+                onPostClick = actions::openPost,
+            )
+        }
+
+        NewsLayout.Videos -> item(key = "block/${section.id}") {
+            NewsClipRow(posts = section.posts, margin = margin, onPostClick = actions::openPost)
+        }
+
+        NewsLayout.List -> itemsIndexed(
+            items = section.posts,
+            key = { _, post -> "post/${section.id}/${post.id}" },
+        ) { index, post ->
+            NewsPostRow(
+                post = post,
+                showsDivider = index < section.posts.lastIndex,
+                onClick = { actions.openPost(post) },
+                modifier = Modifier.padding(horizontal = margin),
+            )
+        }
+
+        NewsLayout.Grid -> {
+            val rows = section.posts.chunked(gridColumns)
+            itemsIndexed(
+                items = rows,
+                key = { _, row -> "row/${section.id}/${row.first().id}" },
+            ) { index, row ->
+                NewsTileRow(
+                    posts = row,
+                    columns = gridColumns,
+                    onPostClick = actions::openPost,
+                    modifier = Modifier
+                        .padding(horizontal = margin)
+                        .padding(bottom = if (index < rows.lastIndex) NewsFeedLayout.tileSpacing else 0.dp),
+                )
             }
-
         }
     }
 }
 
 @Composable
-private fun NewsLoadingState() {
+private fun NewsSectionHeader(
+    section: NewsSection,
+    onOpenUrl: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = section.title.orEmpty(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        section.link?.let { link ->
+            TextButton(onClick = { onOpenUrl(link.url) }) {
+                Text(text = link.title)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NewsLoadingState() {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -157,7 +285,7 @@ private fun NewsEmptyState(
 }
 
 @Composable
-private fun NewsMessageState(
+internal fun NewsMessageState(
     title: String,
     message: String,
     onRetry: () -> Unit,
@@ -186,5 +314,64 @@ private fun NewsMessageState(
         Button(onClick = onRetry) {
             Text(text = stringResource(R.string.news_retry))
         }
+    }
+}
+
+@Preview(name = "Light", heightDp = 1600)
+@Preview(name = "Dark", heightDp = 1600, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Large font", heightDp = 1600, fontScale = 1.5f)
+@Composable
+private fun NewsScreenPreview() {
+    val posts = (1..5).map { id ->
+        NewsPost(
+            id = id,
+            kind = if (id % 2 == 0) NewsKind.Instagram else NewsKind.Video,
+            title = "Saturday on the stage of enni.eventhalle: post $id",
+            summary = null,
+            publishedAt = Date(),
+            image = null,
+            video = VideoClip(url = "https://example.org/$id.m3u8", durationSeconds = 34.0),
+            url = "https://www.instagram.com/p/example$id",
+        )
+    }
+    val sections = listOf(NewsLayout.Hero, NewsLayout.Videos, NewsLayout.List, NewsLayout.Grid).map { layout ->
+        PageBlock.Section(
+            NewsSection(
+                id = layout.name,
+                layout = layout,
+                title = layout.name,
+                posts = posts,
+                link = NewsLink(title = "@moersfestival", url = "https://www.instagram.com/moersfestival").takeIf {
+                    layout == NewsLayout.Grid
+                },
+            ),
+        )
+    }
+    val text = PageBlock.Text(
+        id = "welcome",
+        heading = "Willkommen",
+        text = RichText(
+            type = "doc",
+            content = listOf(
+                RichText(
+                    type = "paragraph",
+                    content = listOf(RichText(type = "text", text = "Alles Neue vom Festival.")),
+                ),
+            ),
+        ),
+    )
+    val banner = PageBlock.Banner(
+        id = "arrival",
+        picture = Picture(url = "https://example.org/banner.jpg", width = 1600, height = 900),
+        title = "Anreise",
+        subtitle = "Wie du zum Festival kommst",
+        target = BannerTarget.Page(id = "arrival", title = "Anreise"),
+    )
+    ThemedPreview(darkTheme = isSystemInDarkTheme()) {
+        NewsScreen(
+            uiState = NewsListUiState(blocks = listOf(text, banner) + sections),
+            onIntent = {},
+            snackbarHostState = remember { SnackbarHostState() },
+        )
     }
 }

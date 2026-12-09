@@ -125,11 +125,7 @@ final class MapDrawerResizabilityTests: XCTestCase {
     }
 
     func testImmediateTabReturnQueuesPresentationUntilSuspensionCompletes() async throws {
-        let tabs = TabBarController(
-            eventService: Container.shared.legacyEventService(),
-            entryManager: Container.shared.entryManager(),
-            trackerManager: TrackerManager(storageManager: StorageManager())
-        )
+        let tabs = TabBarController()
         tabs.loadViewIfNeeded()
         let map = tabs.map.mainViewController
         let other = tabs.event.rootViewController

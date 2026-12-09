@@ -13,26 +13,13 @@ import AppScaffold
 
 public class MapCoordinator: TabRepresentable {
     
-    public let eventService: LegacyEventService
-    public let entryManager: EntryManagerProtocol
-    public let trackerManager: TrackerManagerProtocol
-    
     public let mainViewController: FestivalMapViewController
     
     public var rootViewController: UIViewController { mainViewController }
     
     public var tabBarItem: UITabBarItem? { mainViewController.tabBarItem }
     
-    public init(
-        eventService: LegacyEventService,
-        entryManager: EntryManagerProtocol,
-        trackerManager: TrackerManagerProtocol,
-        eventCoordinator: EventCoordinator? = nil
-    ) {
-        self.eventService = eventService
-        self.entryManager = entryManager
-        self.trackerManager = trackerManager
-        
+    public init(eventCoordinator: EventCoordinator? = nil) {
         self.mainViewController = FestivalMapViewController()
         self.mainViewController.tabBarItem = makeMenuItem().toBarItem()
         self.mainViewController.coordinator = eventCoordinator

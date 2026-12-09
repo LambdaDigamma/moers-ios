@@ -1,0 +1,134 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "moersify",
+      "street_name": null,
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": null,
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 0,
+        "longitude": 0
+      }
+    },
+    {
+      "id": 2,
+      "name": "Wo die wilden Kinder wohnen",
+      "street_name": null,
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47447",
+      "postal_town": null,
+      "coordinate": {
+        "latitude": 51.443297538668,
+        "longitude": 6.6178905648503
+      }
+    },
+    {
+      "id": 5,
+      "name": "In der Halle",
+      "street_name": "Filder Str. 142",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47447",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.440089629098,
+        "longitude": 6.6187478841672
+      }
+    },
+    {
+      "id": 6,
+      "name": "Ev. Stadtkirche Moers",
+      "street_name": "Klosterstraße 5",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.45131235,
+        "longitude": 6.6255339453548
+      }
+    },
+    {
+      "id": 10,
+      "name": "Die Röhre",
+      "street_name": "Weygoldstraße 10",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 0,
+        "longitude": 0
+      }
+    },
+    {
+      "id": 12,
+      "name": "St. Josef",
+      "street_name": "Kastell 13",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 0,
+        "longitude": 0
+      }
+    },
+    {
+      "id": 14,
+      "name": "Strandbar 1924",
+      "street_name": "Krefelder Str. 182",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47447",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.438005483029,
+        "longitude": 6.6105515836586
+      }
+    },
+    {
+      "id": 15,
+      "name": "Unter Bäumen",
+      "street_name": "Filderstr. 144",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47447",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.440968137335,
+        "longitude": 6.6164092816614
+      }
+    },
+    {
+      "id": 16,
+      "name": "Auf'm Platz",
+      "street_name": "Filderstr. 144",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47447",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.439844622706,
+        "longitude": 6.6183613360613
+      }
+    },
+    {
+      "id": 17,
+      "name": "Über'm Platz",
+      "street_name": "Filderstr. 144",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47447",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.439309606025,
+        "longitude": 6.6189397340529
+      }
+    }
+  ]
+}

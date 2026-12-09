@@ -7,15 +7,13 @@
 
 import Foundation
 import FactoryKit
-import Core
-import ModernNetworking
 
 public extension Container {
     
     @MainActor
     var locationEventService: Factory<LocationEventService> {
         self {
-            DefaultLocationEventService(client: self.httpClient())
+            APILocationEventService(api: self.festivalAPI(), venuePictures: self.venuePictureStore())
         }
         .singleton
     }

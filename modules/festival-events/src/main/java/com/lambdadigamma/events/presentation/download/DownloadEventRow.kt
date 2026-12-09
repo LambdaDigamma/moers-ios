@@ -23,7 +23,6 @@ enum class DownloadEventState {
 
 data class DownloadEventRowState(
     val name: String,
-    val contentState: DownloadEventState = DownloadEventState.DOWNLOADED,
     val imageState: DownloadEventState? = DownloadEventState.NOT_DOWNLOADED,
 )
 
@@ -45,26 +44,19 @@ fun DownloadEventRow(
             maxLines = 1
         )
 
-        Row(
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-
-            DownloadStateInline(
-                text = stringResource(R.string.content),
-                downloadEventState = uiState.contentState
-            )
-
-            uiState.imageState?.let { imageState ->
+        uiState.imageState?.let { imageState ->
+            Row(
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 DownloadStateInline(
                     text = stringResource(R.string.images),
                     downloadEventState = imageState
                 )
             }
-
         }
 
     }

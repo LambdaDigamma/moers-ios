@@ -5,4 +5,9 @@
     <string name="news_load_error">News konnten nicht geladen werden.</string>
     <string name="news_empty">Noch keine News verfügbar.</string>
     <string name="news_empty_hint">Aktualisiere, um nach neuen Beiträgen zu suchen.</string>
+    <string name="news_post_not_found">Dieser Beitrag ist nicht mehr verfügbar.</string>
+    <string name="news_video">Video</string>
+    <string name="news_page_load_error">Die Seite konnte nicht geladen werden.</string>
+    <string name="news_page_empty">Diese Seite ist leer.</string>
+    <string name="news_page_empty_hint">Aktualisiere, um nach neuen Inhalten zu suchen.</string>
 </resources>
