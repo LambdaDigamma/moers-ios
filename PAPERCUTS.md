@@ -1,5 +1,11 @@
 # Papercuts
 
+## City Android parking map lacks tiles on the debug emulator
+
+On 9 December 2026, the Pixel 9 Pro emulator showed parking cards and Google Maps controls, but the map had no visible streets or parking markers. The Maps SDK reported an authorization failure.
+
+To reproduce, install the city debug APK, open Today, and select Available parking areas. The live parking API returned 14 areas during this check. Repeat the marker-to-detail check with a debug build authorized for Maps SDK for Android.
+
 ## Existing Festival SwiftLint errors
 
 - Impact: Strict lint fails in two legacy files touched by the Observation cleanup. The same violations exist in the committed source before this cleanup.
