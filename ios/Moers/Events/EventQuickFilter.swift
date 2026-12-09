@@ -5,79 +5,54 @@
 //  Created by Codex on 28.06.26.
 //
 
-import UIKit
+import Foundation
 import Events
 
-nonisolated enum EventQuickFilter: CaseIterable, Hashable {
-    case today
-    case tomorrow
-    case nextSevenDays
-    case weekend
-    case withImages
-    case favorites
-    case free
-    case online
+/// A filter option offered as a chip above the event list.
+nonisolated struct EventQuickFilter: Identifiable {
+    /// Stable name; the chip's accessibility identifier ends with it.
+    let id: String
+    let systemImageName: String
+    let option: any EventFilterOption
 
-    var title: String {
-        switch self {
-        case .today:
-            return String(localized: "Today")
-        case .tomorrow:
-            return String(localized: "Tomorrow")
-        case .nextSevenDays:
-            return String(localized: "7 Days")
-        case .weekend:
-            return String(localized: "Weekend")
-        case .withImages:
-            return String(localized: "With Images")
-        case .favorites:
-            return String(localized: "Favorites")
-        case .free:
-            return String(localized: "Free")
-        case .online:
-            return String(localized: "Online")
-        }
+    var title: String { option.title }
+}
+
+nonisolated extension EventQuickFilter: Hashable {
+    static func == (lhs: EventQuickFilter, rhs: EventQuickFilter) -> Bool {
+        lhs.id == rhs.id
     }
 
-    var systemImageName: String {
-        switch self {
-        case .today:
-            return "sun.max"
-        case .tomorrow:
-            return "calendar"
-        case .nextSevenDays:
-            return "calendar.badge.clock"
-        case .weekend:
-            return "sparkles"
-        case .withImages:
-            return "photo"
-        case .favorites:
-            return "heart"
-        case .free:
-            return "tag"
-        case .online:
-            return "video"
-        }
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
     }
+}
 
-    func isSelected(in filter: EventFilter) -> Bool {
-        switch self {
-        case .today:
-            return filter.dateScope == .today
-        case .tomorrow:
-            return filter.dateScope == .tomorrow
-        case .nextSevenDays:
-            return filter.dateScope == .nextSevenDays
-        case .weekend:
-            return filter.dateScope == .weekend
-        case .withImages:
-            return filter.onlyWithImages
-        case .favorites:
-            return filter.onlyFavorites
-        case .free:
-            return filter.onlyFree
-        case .online:
-            return filter.attendanceModes.contains(EventAttendanceMode.online.rawValue)
-        }
+nonisolated extension EventQuickFilter {
+    static let today = date(.today, id: "today", systemImageName: "sun.max")
+    static let tomorrow = date(.tomorrow, id: "tomorrow", systemImageName: "calendar")
+    static let nextSevenDays = date(.nextSevenDays, id: "nextSevenDays", systemImageName: "calendar.badge.clock")
+    static let weekend = date(.weekend, id: "weekend", systemImageName: "sparkles")
+    static let withImages = EventQuickFilter(id: "withImages", systemImageName: "photo", option: EventFlagOption.withImages)
+    static let favorites = EventQuickFilter(id: "favorites", systemImageName: "heart", option: EventFlagOption.favorites)
+    static let free = EventQuickFilter(id: "free", systemImageName: "tag", option: EventFlagOption.free)
+    static let online = EventQuickFilter(
+        id: "online",
+        systemImageName: "video",
+        option: EventValueOption(
+            title: String(localized: "Online"),
+            value: EventAttendanceMode.online.rawValue,
+            values: \.attendanceModes
+        )
+    )
+
+    static let all = [today, tomorrow, nextSevenDays, weekend, withImages, favorites, free, online]
+
+    private static func date(_ scope: EventDateScope, id: String, systemImageName: String) -> EventQuickFilter {
+        EventQuickFilter(
+            id: id,
+            systemImageName: systemImageName,
+            option: EventDateScopeOption(scope: scope, clearsWhenSelected: true)
+        )
     }
 }

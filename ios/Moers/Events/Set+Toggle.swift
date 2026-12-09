@@ -7,7 +7,7 @@
 
 import Foundation
 
-extension Set {
+nonisolated extension Set {
 
     mutating func toggle(_ element: Element) {
         if contains(element) {

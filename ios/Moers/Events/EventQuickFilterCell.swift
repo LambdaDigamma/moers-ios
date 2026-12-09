@@ -36,7 +36,7 @@ final class EventQuickFilterCell: UICollectionViewCell {
         titleLabel.text = filter.title
         isAccessibilityElement = true
         accessibilityLabel = filter.title
-        accessibilityIdentifier = "events.quickFilter.\(filter)"
+        accessibilityIdentifier = "events.quickFilter.\(filter.id)"
         accessibilityTraits = isSelected ? [.button, .selected] : [.button]
         applySelection(isSelected)
     }

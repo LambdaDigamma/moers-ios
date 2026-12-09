@@ -189,7 +189,7 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
                     withReuseIdentifier: EventQuickFilterCell.reuseIdentifier,
                     for: indexPath
                 ) as! EventQuickFilterCell
-                cell.configure(with: quickFilter, isSelected: quickFilter.isSelected(in: filter))
+                cell.configure(with: quickFilter, isSelected: quickFilter.option.isSelected(in: filter))
                 return cell
             case .spotlight(let event):
                 let cell = collectionView.dequeueReusableCell(
@@ -313,7 +313,7 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
 
         snapshot.appendSections([.quickFilters])
         let options = EventFilterOptions(events: allEvents)
-        let quickFilters = EventQuickFilter.allCases.filter { $0 != .free || options.supportsFreeFilter }
+        let quickFilters = EventQuickFilter.all.filter { $0 != .free || options.supportsFreeFilter }
         snapshot.appendItems(quickFilters.map { .quickFilter($0) }, toSection: .quickFilters)
 
         let events = visibleEvents()
@@ -409,25 +409,7 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
     }
 
     private func toggleQuickFilter(_ quickFilter: EventQuickFilter) {
-        switch quickFilter {
-        case .today:
-            filter.dateScope = filter.dateScope == .today ? .all : .today
-        case .tomorrow:
-            filter.dateScope = filter.dateScope == .tomorrow ? .all : .tomorrow
-        case .nextSevenDays:
-            filter.dateScope = filter.dateScope == .nextSevenDays ? .all : .nextSevenDays
-        case .weekend:
-            filter.dateScope = filter.dateScope == .weekend ? .all : .weekend
-        case .withImages:
-            filter.onlyWithImages.toggle()
-        case .favorites:
-            filter.onlyFavorites.toggle()
-        case .free:
-            filter.onlyFree.toggle()
-        case .online:
-            filter.attendanceModes.toggle(EventAttendanceMode.online.rawValue)
-        }
-
+        quickFilter.option.toggle(in: &filter)
         applySnapshot(animated: true)
     }
 
