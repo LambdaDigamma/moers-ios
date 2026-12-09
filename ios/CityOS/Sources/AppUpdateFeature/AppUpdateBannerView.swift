@@ -21,15 +21,16 @@ public struct AppUpdateBannerView: View {
     public var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "arrow.down.app.fill")
-                .font(.title3)
+                .font(.headline)
                 .foregroundColor(.accentColor)
-                .frame(width: 28, height: 28)
+                .frame(width: 32, height: 32)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(copy.bannerTitle)
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(.primary)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.85)
 
                 Text(copy.bannerMessage)
@@ -46,7 +47,7 @@ public struct AppUpdateBannerView: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .foregroundColor(.white)
+                    .foregroundColor(.black)
                     .background(Capsule().fill(Color.accentColor))
             }
             .buttonStyle(.plain)
@@ -63,8 +64,14 @@ public struct AppUpdateBannerView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text(copy.closeButtonTitle))
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
         .padding(.vertical, 10)
-        .background(Color.primary.opacity(0.06))
+        .background(.regularMaterial, in: Capsule())
+        .overlay {
+            Capsule()
+                .strokeBorder(Color.primary.opacity(0.08))
+        }
+        .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 6)
     }
 }

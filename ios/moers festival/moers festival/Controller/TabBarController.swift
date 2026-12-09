@@ -58,11 +58,8 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         self.event = EventCoordinator()
         self.map = MapCoordinator(eventCoordinator: event)
         self.other = OtherCoordinator()
-        self.appUpdateController = AppUpdateController(
-            statusFetcher: AppStoreUpdateStatusFetcher(lookup: .appID("1341448683")),
-            remoteConfigurationLoader: APIAppUpdateConfigurationLoader(api: Container.shared.festivalAPI()),
-            fallbackStoreURL: URL(string: "itms-apps://itunes.apple.com/app/id1341448683")!
-        )
+        let storeURL = URL(string: "itms-apps://itunes.apple.com/app/id1341448683")!
+        self.appUpdateController = Self.makeAppUpdateController(storeURL: storeURL)
         self.launchInterceptor = launchInterceptor
         
         super.init(nibName: nil, bundle: nil)
@@ -71,6 +68,20 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         
     }
     
+    private static func makeAppUpdateController(storeURL: URL) -> AppUpdateController {
+        #if DEBUG
+        if let mode = AppUpdateTestingMode(launchArguments: CommandLine.arguments) {
+            return AppUpdateController(testingMode: mode, storeURL: storeURL)
+        }
+        #endif
+
+        return AppUpdateController(
+            statusFetcher: AppStoreUpdateStatusFetcher(lookup: .appID("1341448683")),
+            remoteConfigurationLoader: APIAppUpdateConfigurationLoader(api: Container.shared.festivalAPI()),
+            fallbackStoreURL: storeURL
+        )
+    }
+
     deinit {
         NotificationCenter.default.removeObserver(self)
     }
@@ -395,7 +406,7 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
 
         let hostingController = UIHostingController(rootView: rootView)
         hostingController.view.translatesAutoresizingMaskIntoConstraints = false
-        hostingController.view.backgroundColor = .systemBackground
+        hostingController.view.backgroundColor = .clear
 
         addChild(hostingController)
         view.addSubview(hostingController.view)

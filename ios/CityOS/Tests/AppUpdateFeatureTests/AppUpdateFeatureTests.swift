@@ -115,6 +115,56 @@ struct AppUpdateFeatureTests {
         #expect(controller.forcedSheet == nil)
     }
 
+    #if DEBUG
+    @Test("Parses update testing launch arguments")
+    func parsesUpdateTestingLaunchArguments() {
+        #expect(AppUpdateTestingMode(launchArguments: ["App", "-AppUpdateTestingMode", "banner"]) == .banner)
+        #expect(AppUpdateTestingMode(launchArguments: ["App", "-AppUpdateTestingMode=forcedSheet"]) == .forcedSheet)
+        #expect(AppUpdateTestingMode(launchArguments: ["App", "-AppUpdateTestingMode", "forcedSheetRequired"]) == .forcedSheetRequired)
+        #expect(AppUpdateTestingMode(launchArguments: ["App", "-AppUpdateTestingMode", "unknown"]) == nil)
+        #expect(AppUpdateTestingMode(launchArguments: ["App"]) == nil)
+    }
+
+    @MainActor
+    @Test("Testing banner mode presents a soft banner")
+    func testingBannerModePresentsSoftBanner() async {
+        let controller = AppUpdateController(
+            testingMode: .banner,
+            storeURL: .fallback,
+            version: "9.9.9"
+        )
+
+        await controller.refresh()
+
+        #expect(controller.banner?.version == "9.9.9")
+        #expect(controller.banner?.allowsDismissal == true)
+        #expect(controller.forcedSheet == nil)
+    }
+
+    @MainActor
+    @Test("Testing forced sheet modes control dismissal")
+    func testingForcedSheetModesControlDismissal() async {
+        let dismissibleController = AppUpdateController(
+            testingMode: .forcedSheet,
+            storeURL: .fallback,
+            version: "9.9.9"
+        )
+        let requiredController = AppUpdateController(
+            testingMode: .forcedSheetRequired,
+            storeURL: .fallback,
+            version: "9.9.9"
+        )
+
+        await dismissibleController.refresh()
+        await requiredController.refresh()
+
+        #expect(dismissibleController.banner == nil)
+        #expect(dismissibleController.forcedSheet?.allowsDismissal == true)
+        #expect(requiredController.banner == nil)
+        #expect(requiredController.forcedSheet?.allowsDismissal == false)
+    }
+    #endif
+
 }
 
 private struct StubStatusFetcher: AppStoreUpdateStatusFetching {

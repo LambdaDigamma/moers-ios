@@ -118,3 +118,55 @@ public final class AppUpdateController {
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 }
+
+#if DEBUG
+public extension AppUpdateController {
+    convenience init(
+        testingMode: AppUpdateTestingMode,
+        storeURL: URL,
+        version: String = "999.0"
+    ) {
+        self.init(
+            statusFetcher: AppUpdateTestingStatusFetcher(
+                status: .updateAvailable(
+                    AppStoreUpdate(version: version, storeURL: storeURL)
+                )
+            ),
+            remoteConfigurationLoader: AppUpdateTestingRemoteConfigurationLoader(
+                configuration: testingMode.remoteConfiguration
+            ),
+            persistence: AppUpdatePersistence(keyPrefix: "app_update_feature_testing.\(UUID().uuidString)"),
+            fallbackStoreURL: storeURL
+        )
+    }
+}
+
+private nonisolated struct AppUpdateTestingStatusFetcher: AppStoreUpdateStatusFetching {
+    let status: AppStoreUpdateStatus
+
+    func fetchStatus() async throws -> AppStoreUpdateStatus {
+        status
+    }
+}
+
+private nonisolated struct AppUpdateTestingRemoteConfigurationLoader: RemoteAppUpdateConfigurationLoading {
+    let configuration: RemoteAppUpdateConfiguration
+
+    func fetchConfiguration() async throws -> RemoteAppUpdateConfiguration {
+        configuration
+    }
+}
+
+private extension AppUpdateTestingMode {
+    var remoteConfiguration: RemoteAppUpdateConfiguration {
+        switch self {
+            case .banner:
+                return .disabled
+            case .forcedSheet:
+                return RemoteAppUpdateConfiguration(forceUpdate: true, enableClosing: true)
+            case .forcedSheetRequired:
+                return RemoteAppUpdateConfiguration(forceUpdate: true, enableClosing: false)
+        }
+    }
+}
+#endif
