@@ -43,7 +43,7 @@ struct WatchEventDetailView: View {
                 }
 
                 // Date
-                if let startDate = event.startDate {
+                if event.programEvent.scheduleDisplay != .hidden, let startDate = event.startDate {
                     HStack(spacing: 4) {
                         Image(systemName: "calendar")
                         Text(startDate, style: .date)
