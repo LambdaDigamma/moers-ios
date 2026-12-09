@@ -43,22 +43,65 @@ class FestivalNotificationManager @Inject constructor(
         return runtimePermissionGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    suspend fun subscribeToGeneralTopic(): Result<Unit> {
+    suspend fun syncNotificationTopics(
+        language: FestivalNotificationLanguage,
+        previousLanguageTopic: String?,
+    ): Result<Unit> {
         ensureDefaultNotificationChannel()
 
+        subscribeToTopic(GENERAL_TOPIC)
+            .onFailure { return Result.failure(it) }
+
+        subscribeToTopic(language.topic)
+            .onFailure { return Result.failure(it) }
+
+        val staleLanguageTopic = previousLanguageTopic
+            ?.takeIf { it != language.topic }
+            ?.takeIf { it in FestivalNotificationLanguage.languageTopics }
+
+        if (staleLanguageTopic != null) {
+            unsubscribeFromTopic(staleLanguageTopic)
+                .onFailure { return Result.failure(it) }
+        }
+
+        return Result.success(Unit)
+    }
+
+    private suspend fun subscribeToTopic(topic: String): Result<Unit> {
         return suspendCancellableCoroutine { continuation ->
             FirebaseMessaging.getInstance()
-                .subscribeToTopic(GENERAL_TOPIC)
+                .subscribeToTopic(topic)
                 .addOnCompleteListener { task ->
                     if (!continuation.isActive) {
                         return@addOnCompleteListener
                     }
 
                     val result = if (task.isSuccessful) {
-                        Timber.i("Subscribed to FCM topic %s", GENERAL_TOPIC)
+                        Timber.i("Subscribed to FCM topic %s", topic)
                         Result.success(Unit)
                     } else {
-                        Result.failure(task.exception ?: IllegalStateException("Unable to subscribe to FCM topic."))
+                        Result.failure(task.exception ?: IllegalStateException("Unable to subscribe to FCM topic $topic."))
+                    }
+
+                    continuation.resume(result)
+                }
+        }
+    }
+
+    private suspend fun unsubscribeFromTopic(topic: String): Result<Unit> {
+        return suspendCancellableCoroutine { continuation ->
+            FirebaseMessaging.getInstance()
+                .unsubscribeFromTopic(topic)
+                .addOnCompleteListener { task ->
+                    if (!continuation.isActive) {
+                        return@addOnCompleteListener
+                    }
+
+                    val result = if (task.isSuccessful) {
+                        Timber.i("Unsubscribed from FCM topic %s", topic)
+                        Result.success(Unit)
+                    } else {
+                        Result.failure(task.exception ?: IllegalStateException("Unable to unsubscribe from FCM topic $topic."))
                     }
 
                     continuation.resume(result)

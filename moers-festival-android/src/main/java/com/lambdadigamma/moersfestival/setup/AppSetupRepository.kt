@@ -3,6 +3,8 @@ package com.lambdadigamma.moersfestival.setup
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lambdadigamma.core.utils.dataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -15,11 +17,13 @@ data class AppSetupState(
     val downloadPromptHandled: Boolean = false,
     val notificationPermissionRequested: Boolean = false,
     val notificationTopicSubscribed: Boolean = false,
+    val notificationTopicSyncVersion: Int = 0,
+    val notificationLanguageTopic: String? = null,
 )
 
 @Singleton
 class AppSetupRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
 
     fun observeState(): Flow<AppSetupState> {
@@ -29,6 +33,8 @@ class AppSetupRepository @Inject constructor(
                 downloadPromptHandled = preferences[Keys.downloadPromptHandled] ?: false,
                 notificationPermissionRequested = preferences[Keys.notificationPermissionRequested] ?: false,
                 notificationTopicSubscribed = preferences[Keys.notificationTopicSubscribed] ?: false,
+                notificationTopicSyncVersion = preferences[Keys.notificationTopicSyncVersion] ?: 0,
+                notificationLanguageTopic = preferences[Keys.notificationLanguageTopic],
             )
         }
     }
@@ -51,10 +57,19 @@ class AppSetupRepository @Inject constructor(
         }
     }
 
-    suspend fun setNotificationTopicSubscribed(subscribed: Boolean = true) {
+    suspend fun setNotificationTopicsSynced(
+        languageTopic: String,
+        syncVersion: Int = NOTIFICATION_TOPIC_SYNC_VERSION,
+    ) {
         context.dataStore.edit { preferences ->
-            preferences[Keys.notificationTopicSubscribed] = subscribed
+            preferences[Keys.notificationTopicSubscribed] = true
+            preferences[Keys.notificationTopicSyncVersion] = syncVersion
+            preferences[Keys.notificationLanguageTopic] = languageTopic
         }
+    }
+
+    companion object {
+        const val NOTIFICATION_TOPIC_SYNC_VERSION = 2
     }
 
     private object Keys {
@@ -62,5 +77,7 @@ class AppSetupRepository @Inject constructor(
         val downloadPromptHandled = booleanPreferencesKey("festival_setup_download_prompt_handled")
         val notificationPermissionRequested = booleanPreferencesKey("festival_setup_notification_permission_requested")
         val notificationTopicSubscribed = booleanPreferencesKey("festival_setup_notification_topic_subscribed")
+        val notificationTopicSyncVersion = intPreferencesKey("festival_setup_notification_topic_sync_version")
+        val notificationLanguageTopic = stringPreferencesKey("festival_setup_notification_language_topic")
     }
 }

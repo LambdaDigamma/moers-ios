@@ -48,7 +48,7 @@ This is the most important gap because it affects user-facing communication and 
 #### What iOS does
 
 - Requests notification permission as part of the onboarding flow.
-- Subscribes the device to the shared FCM topic `all`.
+- Subscribes the device to the shared FCM topic `all` and one language-specific topic.
 - Handles push taps and deep links.
 - Handles silent/background refresh payloads for `events` and `maps`.
 
@@ -62,12 +62,12 @@ Relevant iOS references:
 
 - Fetches the FCM token in `MainApplication`.
 - Displays notifications in `MessagingService`.
-- Requests notification permission directly in `MainActivity`.
+- Requests notification permission during onboarding and from notification settings.
+- Subscribes devices to `all` plus the current UI language topic, currently `all_de` or `all_en`.
 - Handles deep-link style notification targets.
 
 But Android currently does **not**:
 
-- subscribe to the shared topic `all`;
 - handle data-only or silent refresh payloads like `refresh_content=events` / `refresh_content=maps`;
 - show a real rationale flow if notification permission was denied once.
 
@@ -79,10 +79,8 @@ Relevant Android files:
 
 #### Required work
 
-- Subscribe Android clients to `FirebaseMessaging.getInstance().subscribeToTopic("all")`.
-- Decide where to do topic subscription:
-  - after notification opt-in if you want strict consent symmetry with iOS; or
-  - on first launch if topic delivery should work regardless of local permission state.
+- Keep Android clients subscribed to `all` for broad messages.
+- Keep Android clients subscribed to exactly one UI-language topic, currently `all_de` or `all_en`.
 - Handle `remoteMessage.data["refresh_content"]` and refresh:
   - event cache via `EventRepository.refreshEvents()`;
   - map archive via the festival map repository refresh path.
@@ -92,6 +90,7 @@ Relevant Android files:
 #### Acceptance criteria
 
 - Android devices receive the same broadcast notifications as iOS.
+- Localized notifications can target `all_de` or `all_en` without sending duplicates through `all`.
 - A push with `deep_link` opens the correct screen.
 - A silent or data-only refresh updates events/maps without requiring manual refresh.
 
@@ -345,7 +344,7 @@ The Android app resources are clearly set up for English and German. The iOS app
 
 ### Phase 1: parity blockers
 
-1. Notification topic subscription and silent refresh.
+1. Silent refresh behavior for notification payloads.
 2. First-run onboarding and download prompt.
 3. Map location permission and current-location support.
 4. Favorites filtering.

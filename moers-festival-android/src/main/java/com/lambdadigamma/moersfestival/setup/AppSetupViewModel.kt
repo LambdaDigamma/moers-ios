@@ -2,6 +2,8 @@ package com.lambdadigamma.moersfestival.setup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lambdadigamma.moersfestival.notifications.FestivalNotificationLanguage
+import com.lambdadigamma.moersfestival.notifications.FestivalNotificationLanguageProvider
 import com.lambdadigamma.moersfestival.notifications.FestivalNotificationManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -34,6 +36,7 @@ data class AppSetupUiState(
 class AppSetupViewModel @Inject constructor(
     private val repository: AppSetupRepository,
     private val notificationManager: FestivalNotificationManager,
+    private val notificationLanguageProvider: FestivalNotificationLanguageProvider,
 ) : ViewModel() {
 
     private var storedState = AppSetupState()
@@ -52,6 +55,7 @@ class AppSetupViewModel @Inject constructor(
         viewModelScope.launch {
             repository.observeState().collect { state ->
                 storedState = state
+                val currentLanguage = notificationLanguageProvider.currentLanguage()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -59,7 +63,7 @@ class AppSetupViewModel @Inject constructor(
                         downloadPromptHandled = state.downloadPromptHandled,
                         notificationPermissionGranted = notificationManager.hasNotificationPermission(),
                         notificationPermissionRequested = state.notificationPermissionRequested,
-                        notificationTopicSubscribed = state.notificationTopicSubscribed,
+                        notificationTopicSubscribed = state.hasSyncedNotificationTopics(currentLanguage),
                     )
                 }
 
@@ -104,31 +108,47 @@ class AppSetupViewModel @Inject constructor(
 
     private fun startNotificationTopicSyncIfNeeded() {
         val permissionGranted = notificationManager.hasNotificationPermission()
+        val currentLanguage = notificationLanguageProvider.currentLanguage()
+        val notificationTopicsSynced = storedState.hasSyncedNotificationTopics(currentLanguage)
 
         _uiState.update {
-            it.copy(notificationPermissionGranted = permissionGranted)
+            it.copy(
+                notificationPermissionGranted = permissionGranted,
+                notificationTopicSubscribed = notificationTopicsSynced,
+            )
         }
 
         if (!permissionGranted ||
-            storedState.notificationTopicSubscribed ||
+            notificationTopicsSynced ||
             notificationSyncJob?.isActive == true
         ) {
             return
         }
 
         notificationSyncJob = viewModelScope.launch {
-            syncNotificationTopic()
+            syncNotificationTopic(
+                currentLanguage = currentLanguage,
+                previousLanguageTopic = storedState.notificationLanguageTopic,
+            )
         }
     }
 
-    private suspend fun syncNotificationTopic() {
+    private suspend fun syncNotificationTopic(
+        currentLanguage: FestivalNotificationLanguage,
+        previousLanguageTopic: String?,
+    ) {
         _uiState.update { it.copy(isSyncingNotifications = true) }
 
         try {
-            resultOf { notificationManager.subscribeToGeneralTopic() }
+            resultOf {
+                notificationManager.syncNotificationTopics(
+                    language = currentLanguage,
+                    previousLanguageTopic = previousLanguageTopic,
+                )
+            }
                 .getOrElse { throwable -> Result.failure(throwable) }
                 .onSuccess {
-                    repository.setNotificationTopicSubscribed()
+                    repository.setNotificationTopicsSynced(languageTopic = currentLanguage.topic)
                 }
                 .onFailure { throwable ->
                     Timber.w(throwable, "Failed to subscribe to festival notification topic.")
@@ -138,10 +158,21 @@ class AppSetupViewModel @Inject constructor(
                 it.copy(
                     isSyncingNotifications = false,
                     notificationPermissionGranted = notificationManager.hasNotificationPermission(),
+                    notificationTopicSubscribed = storedState.hasSyncedNotificationTopics(
+                        notificationLanguageProvider.currentLanguage(),
+                    ),
                 )
             }
 
             notificationSyncJob = null
         }
+    }
+
+    private fun AppSetupState.hasSyncedNotificationTopics(
+        currentLanguage: FestivalNotificationLanguage,
+    ): Boolean {
+        return notificationTopicSubscribed &&
+            notificationTopicSyncVersion >= AppSetupRepository.NOTIFICATION_TOPIC_SYNC_VERSION &&
+            notificationLanguageTopic == currentLanguage.topic
     }
 }
