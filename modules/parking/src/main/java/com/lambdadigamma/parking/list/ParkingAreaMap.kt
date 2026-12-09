@@ -32,6 +32,7 @@ import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
+import com.lambdadigamma.core.geo.GeoJsonPoint
 import com.lambdadigamma.parking.ParkingArea
 import com.lambdadigamma.parking.R
 
@@ -43,12 +44,7 @@ internal fun ParkingAreaMap(
 ) {
     val markers = remember(parkingAreas) {
         parkingAreas.mapNotNull { area ->
-            val coordinates = area.location?.coordinates ?: return@mapNotNull null
-            val longitude = coordinates.getOrNull(0) ?: return@mapNotNull null
-            val latitude = coordinates.getOrNull(1) ?: return@mapNotNull null
-            if (latitude in -90.0..90.0 && longitude in -180.0..180.0) {
-                area to LatLng(latitude, longitude)
-            } else null
+            area.location?.parkingMapPosition()?.let { position -> area to position }
         }
     }
     if (markers.isEmpty()) return
@@ -108,4 +104,12 @@ internal fun ParkingAreaMap(
             }
         }
     }
+}
+
+internal fun GeoJsonPoint.parkingMapPosition(): LatLng? {
+    val longitude = coordinates.getOrNull(0) ?: return null
+    val latitude = coordinates.getOrNull(1) ?: return null
+    return if (latitude in -90.0..90.0 && longitude in -180.0..180.0) {
+        LatLng(latitude, longitude)
+    } else null
 }
