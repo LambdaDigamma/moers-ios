@@ -70,9 +70,23 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
         case dated(String)
     }
     
+    nonisolated private enum Hint: Hashable, Sendable {
+        case noFavorites
+        case message(String)
+
+        var text: String {
+            switch self {
+            case .noFavorites:
+                String(localized: "No event has been marked as a favorite yet.", bundle: .module)
+            case .message(let text):
+                text
+            }
+        }
+    }
+
     nonisolated private enum Item: Hashable, Equatable, Sendable {
         case event(EventViewModel<Event>)
-        case hint(String)
+        case hint(Hint)
 
         static func == (lhs: Item, rhs: Item) -> Bool {
             switch (lhs, rhs) {
@@ -314,13 +328,13 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
         }
         
         // Cell registration for hints
-        let hintCellRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, String> { cell, indexPath, hint in
+        let hintCellRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, Hint> { cell, _, hint in
             var content = UIListContentConfiguration.cell()
-            content.text = hint
+            content.text = hint.text
             content.textProperties.color = .secondaryLabel
             content.textProperties.alignment = .center
             
-            if hint == String(localized: "No event has been marked as a favorite yet.", bundle: .module) {
+            if hint == .noFavorites {
                 content.image = UIImage(systemName: "heart.slash")
                 content.imageProperties.tintColor = .secondaryLabel
                 content.imageToTextPadding = 12
@@ -384,7 +398,7 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
             snapshot.appendSections([.favourites])
             if favouriteEvents.isEmpty {
                 snapshot.appendItems(
-                    [.hint(String(localized: "No event has been marked as a favorite yet.", bundle: .module))],
+                    [.hint(.noFavorites)],
                     toSection: .favourites
                 )
             } else {
@@ -394,7 +408,7 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
             snapshot.appendSections([.active])
             if activeEvents.isEmpty {
                 snapshot.appendItems(
-                    [.hint(String(localized: "Currently there are no events taking place.", bundle: .module))],
+                    [.hint(.message(String(localized: "Currently there are no events taking place.", bundle: .module)))],
                     toSection: .active
                 )
             } else {
@@ -404,7 +418,7 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
             snapshot.appendSections([.upcoming])
             if upcomingEvents.isEmpty {
                 snapshot.appendItems(
-                    [.hint(String(localized: "Currently there are no events scheduled. Come back soon!", bundle: .module))],
+                    [.hint(.message(String(localized: "Currently there are no events scheduled. Come back soon!", bundle: .module)))],
                     toSection: .upcoming
                 )
             } else {
@@ -415,9 +429,9 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
             if keyedEvents.isEmpty {
                 snapshot.appendSections([.dated("")])
                 snapshot.appendItems(
-                    [.hint(
+                    [.hint(.message(
                         String(localized: "Currently there are no events scheduled. Come back soon!", bundle: .module)
-                    )],
+                    ))],
                     toSection: .dated("")
                 )
             } else {
@@ -432,7 +446,7 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
             if searchedEvents.isEmpty {
                 snapshot.appendSections([.dated("")])
                 snapshot.appendItems(
-                    [.hint(EventPackageStrings.noSearchResults)],
+                    [.hint(.message(EventPackageStrings.noSearchResults))],
                     toSection: .dated("")
                 )
             } else {
@@ -447,7 +461,7 @@ open class EventsViewController: UIViewController, UISearchResultsUpdating {
             if keyedEvents.isEmpty {
                 snapshot.appendSections([.dated("")])
                 snapshot.appendItems(
-                    [.hint(String(localized: "No event has been marked as a favorite yet.", bundle: .module))],
+                    [.hint(.noFavorites)],
                     toSection: .dated("")
                 )
             } else {
