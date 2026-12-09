@@ -42,9 +42,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
 
-    sourceSets.named("main") {
-        kotlin.srcDir(generateFestivalClient.flatMap { it.outputDir.dir("src/main/kotlin") })
+androidComponents {
+    onVariants { variant ->
+        variant.sources.kotlin?.addGeneratedSourceDirectory(generateFestivalClient, GenerateTask::outputDir)
     }
 }
 
@@ -78,6 +80,7 @@ openApiGenerate {
     )
     configOptions.set(
         mapOf(
+            "sourceFolder" to ".",
             "serializationLibrary" to "kotlinx_serialization",
             "useCoroutines" to "true",
             "enumUnknownDefaultCase" to "false",
