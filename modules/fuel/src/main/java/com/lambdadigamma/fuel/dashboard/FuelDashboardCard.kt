@@ -11,12 +11,13 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.google.accompanist.placeholder.material.placeholder
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.lambdadigamma.core.ui.placeholder
 import com.lambdadigamma.core.Status
 import com.lambdadigamma.fuel.R
 import com.lambdadigamma.fuel.ui.FuelPriceText
@@ -28,7 +29,7 @@ fun FuelDashboardCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val viewModel: DashboardFuelViewModel = hiltViewModel()
 
     val placeholderData = FuelDashboardData(
-        type = "L DIESEL",
+        type = "Diesel",
         location = "Moers",
         price = 2.109,
         numberOfStations = 12
@@ -75,10 +76,7 @@ fun FuelDashboardCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
                             text = dashboardResource?.data?.location ?: placeholderData.location,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.placeholder(
-                                visible = dashboardResource?.shouldBeRedacted() ?: true,
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f),
-                            )
+                            modifier = Modifier.placeholder(visible = dashboardResource?.shouldBeRedacted() ?: true)
                         )
                     }
                     Column(
@@ -92,14 +90,14 @@ fun FuelDashboardCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
                             showSmall9 = false,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.placeholder(
-                                visible = dashboardResource?.shouldBeRedacted() ?: true,
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f),
-                            )
+                            modifier = Modifier.placeholder(visible = dashboardResource?.shouldBeRedacted() ?: true)
                         )
 
                         Text(
-                            text = "PRO ${dashboardResource?.data?.type ?: placeholderData.type}".uppercase(),
+                            text = stringResource(
+                                R.string.fuel_dashboard_price_unit,
+                                dashboardResource?.data?.type ?: placeholderData.type,
+                            ),
 //                    color = MaterialTheme.colorScheme.onBackground,
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -110,12 +108,9 @@ fun FuelDashboardCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
                     dashboardResource?.data?.numberOfStations ?: placeholderData.numberOfStations
 
                 Text(
-                    text = "$numberOfStations Tankstellen in Deiner näheren Umgebung haben geöffnet.",
+                    text = pluralStringResource(R.plurals.fuel_dashboard_open_stations, numberOfStations, numberOfStations),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.placeholder(
-                        visible = dashboardResource?.shouldBeRedacted() ?: true,
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f),
-                    )
+                    modifier = Modifier.placeholder(visible = dashboardResource?.shouldBeRedacted() ?: true)
                 )
             }
             if (dashboardResource?.status == Status.ERROR) {
@@ -124,7 +119,7 @@ fun FuelDashboardCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
                         .fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(text = "Fehler beim Laden der Daten")
+                    Text(text = stringResource(R.string.fuel_dashboard_error))
                 }
             }
         }
