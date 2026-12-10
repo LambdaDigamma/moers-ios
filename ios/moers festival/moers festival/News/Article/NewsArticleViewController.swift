@@ -30,6 +30,7 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
     private let itemID: NewsItem.ID
     private let service: any NewsService
     private var article: NewsArticle?
+    private var coverPhoto: (url: URL, image: UIImage)?
     private var loadError: (any Error)?
     private var loadTask: Task<Void, Never>?
 
@@ -41,8 +42,9 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
     private lazy var dataSource = makeDataSource()
 
     /// Shows an item from the feed at once and loads its body.
-    convenience init(item: NewsItem) {
+    convenience init(item: NewsItem, preview: UIImage? = nil) {
         self.init(itemID: item.id)
+        if let preview, let url = item.image?.url { coverPhoto = (url, preview) }
         // The summary stands in for the body until it has loaded.
         article = NewsArticle(item: item, blocks: item.summary.map { [.text(RichText(plainText: $0))] } ?? [])
     }
@@ -77,7 +79,7 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
 
         collectionView.allowsSelection = false
         collectionView.delegate = self
-        // Pictures take their proportions when they load, which changes a constraint in the cell.
+        // Inline pictures take their proportions when they load, which changes a constraint in the cell.
         collectionView.selfSizingInvalidation = .enabledIncludingConstraints
         if #available(iOS 26.0, *) {
             collectionView.topEdgeEffect.style = .soft
@@ -95,13 +97,9 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
         load()
     }
 
-    override func viewSafeAreaInsetsDidChange() {
-        super.viewSafeAreaInsetsDidChange()
-        // The cover continues behind the bar by the height of the bar.
-        var snapshot = dataSource.snapshot()
-        guard snapshot.indexOfItem(.cover) != nil else { return }
-        snapshot.reconfigureItems([.cover])
-        dataSource.apply(snapshot, animatingDifferences: false)
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateCoverBackground()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -110,9 +108,42 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard let indexPath = dataSource.indexPath(for: .cover),
-              let cover = collectionView.cellForItem(at: indexPath) as? NewsCoverCell else { return }
-        cover.stretch(by: -(scrollView.contentOffset.y + scrollView.adjustedContentInset.top))
+        updateCoverBackground()
+    }
+
+    private var visibleCover: NewsCoverCell? {
+        guard let path = dataSource.indexPath(for: .cover) else { return nil }
+        return collectionView.cellForItem(at: path) as? NewsCoverCell
+    }
+
+    private func updateCoverBackground() {
+        guard let cover = visibleCover else { return }
+        let bounds = collectionView.bounds
+        let frame = cover.convert(cover.bounds, to: collectionView)
+        let left = max(0, frame.minX - bounds.minX)
+        let right = max(0, bounds.maxX - frame.maxX)
+        let safe = collectionView.safeAreaInsets
+        // Extend across system bars on either side. Keep the margins of a wide reading column.
+        cover.extendBackground(by: UIEdgeInsets(
+            top: max(collectionView.adjustedContentInset.top, -bounds.minY),
+            left: left <= safe.left + 1 ? left : 0,
+            bottom: 0,
+            right: right <= safe.right + 1 ? right : 0
+        ))
+    }
+
+    func coverAlignmentRect(for thumbnail: UIImageView) -> CGRect? {
+        view.layoutIfNeeded()
+        guard let cover = visibleCover else { return nil }
+        cover.layoutIfNeeded()
+        return cover.alignmentRect(for: thumbnail, in: view)
+    }
+
+    private func coverAspectRatio(for image: ContentImage) -> CGFloat {
+        if let coverPhoto, coverPhoto.url == image.url, coverPhoto.image.size.height > 0 {
+            return coverPhoto.image.size.width / coverPhoto.image.size.height
+        }
+        return image.aspectRatio ?? 4.0 / 5.0
     }
 
     // MARK: - Loading
@@ -257,8 +288,16 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
         }
         let cover = UICollectionView.CellRegistration<NewsCoverCell, Row> { [weak self] cell, _, _ in
             guard let self, let image = article?.item.image else { return }
-            // In a wide window the cover sits in the reading column, with nothing to continue.
-            cell.configure(image: image, extensionHeight: view.bounds.width > 720 ? 0 : view.safeAreaInsets.top)
+            let preview = coverPhoto?.url == image.url ? coverPhoto?.image : nil
+            cell.configure(image: image, preview: preview) { [weak self] photo in
+                guard let self, article?.item.image?.url == image.url else { return }
+                let previousRatio = coverAspectRatio(for: image)
+                coverPhoto = (image.url, photo)
+                // A direct link can open without dimensions or a thumbnail.
+                if abs(coverAspectRatio(for: image) - previousRatio) > 0.001 {
+                    collectionView.collectionViewLayout.invalidateLayout()
+                }
+            }
         }
         let clip = UICollectionView.CellRegistration<NewsClipCell, Row> { [weak self] cell, _, row in
             guard let self, let article else { return }
@@ -308,7 +347,14 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
             case .cover:
                 // On a wide screen the cover joins the reading column in place of spanning the window.
                 let inset = width > 720 ? margin : 0
-                let layoutSection = Self.stack(spacing: 0)
+                let layoutSection: NSCollectionLayoutSection
+                if let item = article?.item, item.video == nil, let image = item.image {
+                    let available = environment.container.effectiveContentSize
+                    let height = min((width - 2 * inset) / coverAspectRatio(for: image), available.height)
+                    layoutSection = Self.stack(spacing: 0, height: .absolute(max(1, height)))
+                } else {
+                    layoutSection = Self.stack(spacing: 0)
+                }
                 layoutSection.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: inset, bottom: 20, trailing: inset)
                 return layoutSection
             case .body:
@@ -334,8 +380,8 @@ final class NewsArticleViewController: UIViewController, UICollectionViewDelegat
     }
 
     /// Rows on top of each other, each as tall as its content.
-    private static func stack(spacing: CGFloat) -> NSCollectionLayoutSection {
-        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(200))
+    private static func stack(spacing: CGFloat, height: NSCollectionLayoutDimension = .estimated(200)) -> NSCollectionLayoutSection {
+        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: height)
         let group = NSCollectionLayoutGroup.vertical(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
         let section = NSCollectionLayoutSection(group: group)
         section.interGroupSpacing = spacing

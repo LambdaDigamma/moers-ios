@@ -9,7 +9,7 @@ import FactoryKit
 
 /// A cell that can be the source of a zoom transition to its item.
 protocol NewsThumbnailCell: UICollectionViewCell {
-    var thumbnailView: UIView { get }
+    var thumbnailView: NewsImageView { get }
 }
 
 extension NewsCardCell: NewsThumbnailCell {}
@@ -122,7 +122,7 @@ final class NewsFeedViewController: UIViewController, UICollectionViewDelegate {
     }
 
     /// The picture of the item that was opened last, while its cell is on screen.
-    var selectedThumbnailView: UIView? {
+    var selectedThumbnailView: NewsImageView? {
         guard let selectedRow, let indexPath = dataSource.indexPath(for: selectedRow) else { return nil }
         return (collectionView.cellForItem(at: indexPath) as? any NewsThumbnailCell)?.thumbnailView
     }

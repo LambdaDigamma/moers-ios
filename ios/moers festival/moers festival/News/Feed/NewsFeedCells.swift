@@ -14,7 +14,7 @@ final class NewsRowCell: UICollectionViewCell {
     private let separator = UIView()
 
     /// The picture, as the source of a zoom transition.
-    var thumbnailView: UIView { imageView }
+    var thumbnailView: NewsImageView { imageView }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -91,7 +91,7 @@ final class NewsTileCell: UICollectionViewCell {
     private let imageView = NewsImageView(frame: .zero)
 
     /// The picture, as the source of a zoom transition.
-    var thumbnailView: UIView { imageView }
+    var thumbnailView: NewsImageView { imageView }
 
     override init(frame: CGRect) {
         super.init(frame: frame)

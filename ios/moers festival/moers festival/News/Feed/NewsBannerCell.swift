@@ -17,7 +17,7 @@ final class NewsBannerCell: UICollectionViewCell {
     private var isTappable = false
 
     /// The picture, as the source of a zoom transition.
-    var thumbnailView: UIView { imageView }
+    var thumbnailView: NewsImageView { imageView }
 
     override init(frame: CGRect) {
         super.init(frame: frame)

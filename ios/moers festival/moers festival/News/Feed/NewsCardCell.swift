@@ -50,7 +50,7 @@ final class NewsCardCell: UICollectionViewCell {
     ]
 
     /// The picture, as the source of a zoom transition.
-    var thumbnailView: UIView { mediaView }
+    var thumbnailView: NewsImageView { imageView }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -58,6 +58,7 @@ final class NewsCardCell: UICollectionViewCell {
         mediaView.clipsToBounds = true
         mediaView.layer.cornerRadius = 20
         mediaView.layer.cornerCurve = .continuous
+        imageView.layer.cornerRadius = mediaView.layer.cornerRadius
 
         badge.isUserInteractionEnabled = false
         badge.configuration?.image = UIImage(systemName: "play.fill")
@@ -121,6 +122,7 @@ final class NewsCardCell: UICollectionViewCell {
     func configure(with item: NewsItem, style: Style) {
         aspectConstraints[style == .story ? .clip : .story]?.isActive = false
         aspectConstraints[style]?.isActive = true
+        imageView.contentMode = style == .story ? .scaleAspectFit : .scaleAspectFill
         imageView.load(item.video?.posterURL ?? item.image?.url, width: style == .story ? 400 : 220)
 
         badge.isHidden = item.video == nil

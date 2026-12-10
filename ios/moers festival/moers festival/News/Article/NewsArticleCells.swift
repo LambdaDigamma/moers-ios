@@ -3,6 +3,7 @@
 //  moers festival
 //
 
+import AVFoundation
 import UIKit
 
 /// Text of an article: a paragraph run, the headline or a quote. The text can be selected and its links open.
@@ -224,93 +225,75 @@ final class NewsLinkCell: UICollectionViewCell {
 
 }
 
-/// The picture at the top of an article. On iOS 26 the picture continues behind the navigation
-/// bar as a mirrored, blurred copy, so the bar floats over it and the picture itself stays uncropped.
+/// The photo keeps its proportions. The background fills the area exposed by bars and by pulling.
 final class NewsCoverCell: UICollectionViewCell {
 
     private let imageView = NewsImageView(frame: .zero)
-    private var aspectConstraint: NSLayoutConstraint?
-    private var extensionTopConstraint: NSLayoutConstraint?
-    private var imageTopConstraint: NSLayoutConstraint?
-    private var extensionHeight: CGFloat = 0
+    private var backgroundExtension: UIView?
+    private var extensionInsets = UIEdgeInsets.zero
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-
-        imageView.translatesAutoresizingMaskIntoConstraints = false
+        clipsToBounds = false
+        contentView.clipsToBounds = false
+        imageView.contentMode = .scaleAspectFit
 
         if #available(iOS 26.0, *) {
-            // The extension reaches above the cell, into the area under the bar.
-            clipsToBounds = false
-            contentView.clipsToBounds = false
-
-            let extensionView = UIBackgroundExtensionView()
-            extensionView.automaticallyPlacesContentView = false
-            extensionView.contentView = imageView
-            extensionView.translatesAutoresizingMaskIntoConstraints = false
-            contentView.addSubview(extensionView)
-
-            let top = extensionView.topAnchor.constraint(equalTo: contentView.topAnchor)
-            extensionTopConstraint = top
-            NSLayoutConstraint.activate([
-                top,
-                extensionView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-                extensionView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-                extensionView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
-            ])
+            let backdrop = UIBackgroundExtensionView()
+            backdrop.automaticallyPlacesContentView = false
+            backdrop.contentView = imageView
+            contentView.addSubview(backdrop)
+            backgroundExtension = backdrop
         } else {
             contentView.addSubview(imageView)
         }
-
-        let imageTop = imageView.topAnchor.constraint(equalTo: contentView.topAnchor)
-        imageTopConstraint = imageTop
-        NSLayoutConstraint.activate([
-            imageTop,
-            imageView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            imageView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            imageView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
-        ])
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// - Parameter extensionHeight: How far the picture continues above the cell: the height of the bar it sits under.
-    func configure(image: ContentImage, extensionHeight: CGFloat) {
+    func configure(image: ContentImage, preview: UIImage?, didLoad: @escaping (UIImage) -> Void) {
         imageView.isAccessibilityElement = image.alt != nil
         imageView.accessibilityLabel = image.alt
-        self.extensionHeight = extensionHeight
-        stretch(by: 0)
-
-        setAspectRatio(image.aspectRatio ?? 4.0 / 5.0)
-        // A picture without a known size takes its proportions once it has loaded.
-        imageView.onLoad = image.aspectRatio != nil ? nil : { [weak self] size in
-            self?.setAspectRatio(size.width / size.height)
+        imageView.onLoad = { [weak self] _ in
+            guard let self, let photo = imageView.image else { return }
+            setNeedsLayout()
+            didLoad(photo)
         }
-        imageView.load(image.url, width: 700)
+        imageView.load(image.url, width: 700, placeholder: preview)
+        setNeedsLayout()
     }
 
-    private func setAspectRatio(_ ratio: CGFloat) {
-        guard ratio.isFinite, ratio > 0, aspectConstraint?.multiplier != 1 / ratio else { return }
-        aspectConstraint?.isActive = false
-        let constraint = contentView.heightAnchor.constraint(equalTo: contentView.widthAnchor, multiplier: 1 / ratio)
-        // The cell has no height until it is measured.
-        constraint.priority = .required - 1
-        constraint.isActive = true
-        aspectConstraint = constraint
+    func extendBackground(by insets: UIEdgeInsets) {
+        guard insets != extensionInsets else { return }
+        extensionInsets = insets
+        setNeedsLayout()
     }
 
-    /// Keeps the picture at the top edge while the list is pulled down: it grows upwards by the
-    /// distance pulled, the way the event screen's artwork does, so the mirrored copy above it
-    /// stays behind the bar. The cell keeps its size.
-    func stretch(by pull: CGFloat) {
-        let pull = max(pull, 0)
-        imageTopConstraint?.constant = -pull
-        extensionTopConstraint?.constant = -pull - extensionHeight
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let bounds = contentView.bounds
+        backgroundExtension?.frame = bounds.inset(by: UIEdgeInsets(
+            top: -extensionInsets.top, left: -extensionInsets.left, bottom: 0, right: -extensionInsets.right
+        ))
+        let photoFrame = imageView.image.map { AVMakeRect(aspectRatio: $0.size, insideRect: bounds) } ?? bounds
+        imageView.frame = contentView.convert(photoFrame, to: imageView.superview)
     }
 
-    // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
+    /// The area of the full photo that lines up with the feed thumbnail at the start of the zoom.
+    func alignmentRect(for thumbnail: UIImageView, in view: UIView) -> CGRect? {
+        let photo = imageView.convert(imageView.bounds, to: view)
+        let source = thumbnail.bounds.size
+        guard photo.width > 0, photo.height > 0, source.width > 0, source.height > 0,
+              photo.intersects(view.bounds) else { return nil }
+
+        let scale = thumbnail.contentMode == .scaleAspectFit
+            ? max(photo.width / source.width, photo.height / source.height)
+            : min(photo.width / source.width, photo.height / source.height)
+        let size = CGSize(width: source.width * scale, height: source.height * scale)
+        return CGRect(x: photo.midX - size.width / 2, y: photo.midY - size.height / 2, width: size.width, height: size.height)
+    }
+
     nonisolated deinit {}
-
 }

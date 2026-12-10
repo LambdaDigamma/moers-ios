@@ -63,7 +63,7 @@ public class NewsCoordinator: Coordinator {
             case .url(let url):
                 navigationController.openNewsLink(url)
             case .post(let item):
-                show(item)
+                show(item, animated: animated)
             case .page(let page):
                 let pageViewController = NewsFeedViewController(source: .page(page.id)) { [weak self] target in
                     self?.open(target)
@@ -74,29 +74,42 @@ public class NewsCoordinator: Coordinator {
 
     }
 
-    private func show(_ item: NewsItem) {
+    private func show(_ item: NewsItem, animated: Bool) {
 
         // A clip without a story plays full screen, the way a reel does.
         if item.kind == .video, let video = item.video {
             let player = AVPlayerViewController()
             player.player = AVPlayer(url: video.url)
-            navigationController.present(player, animated: true) {
+            navigationController.present(player, animated: animated) {
                 player.player?.play()
             }
             return
         }
 
-        let articleViewController = NewsArticleViewController(item: item)
+        let page = navigationController.topViewController as? NewsFeedViewController
+        let thumbnail = page?.selectedThumbnailView
+        let url = item.image?.url
+        let preview = thumbnail?.url == url && item.video == nil ? thumbnail?.image : nil
+        let article = NewsArticleViewController(item: item, preview: preview)
 
-        if #available(iOS 18.0, *) {
-            // The page that was tapped is the one on top.
-            let pageViewController = navigationController.topViewController as? NewsFeedViewController
-            articleViewController.preferredTransition = .zoom { [weak pageViewController] _ in
-                pageViewController?.selectedThumbnailView
+        if #available(iOS 18.0, *), preview != nil, !UIAccessibility.isReduceMotionEnabled {
+            let options = UIViewController.Transition.ZoomOptions()
+            options.interactiveDismissShouldBegin = { context in
+                // Vertical drags belong to the article, including a pull from its top edge.
+                context.willBegin && abs(context.velocity.dx) > abs(context.velocity.dy)
+            }
+            options.alignmentRectProvider = { context in
+                guard let article = context.zoomedViewController as? NewsArticleViewController,
+                      let source = context.sourceView as? UIImageView else { return nil }
+                return article.coverAlignmentRect(for: source)
+            }
+            article.preferredTransition = .zoom(options: options) { [weak page] _ in
+                guard let source = page?.selectedThumbnailView, source.url == url else { return nil }
+                return source
             }
         }
 
-        navigationController.pushViewController(articleViewController, animated: true)
+        navigationController.pushViewController(article, animated: animated)
 
     }
 
