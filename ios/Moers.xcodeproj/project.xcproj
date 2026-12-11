@@ -390,7 +390,6 @@
         "DEVELOPMENT_TEAM[config=Debug (Production)]": "77N8D7LGCZ",
         "DEVELOPMENT_TEAM[config=Release (Production)]": "",
         "DEVELOPMENT_TEAM[config=Release (Production)][sdk=iphoneos*]": "77N8D7LGCZ",
-        "ENABLE_TESTABILITY[config=Release (Production)]": "YES",
         "EXCLUDED_ARCHS": "",
         "FRAMEWORK_SEARCH_PATHS": [
           "$(inherited)",
