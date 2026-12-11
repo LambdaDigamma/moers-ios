@@ -207,10 +207,6 @@ let package = Package(
         // ---------------- AppUpdateFeature ----------------
         .target(
             name: "AppUpdateFeature",
-            dependencies: [
-                "Core",
-                .product(name: "ModernNetworking", package: "ModernNetworking")
-            ],
             resources: [
                 .process("Resources")
             ],

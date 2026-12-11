@@ -8,6 +8,7 @@
 
 import Core
 import AppScaffold
+import AppUpdateFeature
 import UIKit
 import BLTNBoard
 import Events
@@ -40,6 +41,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
     private var userInterfaceStyleRegistration: UITraitChangeRegistration?
     private var isSuspendingMapForTabSelection = false
     private weak var pendingTabSelection: UIViewController?
+    private lazy var appUpdatePresenter = makeAppUpdatePresenter()
     
     public var internalTabs: [any AppScaffold.TabRepresentable] {
         [dashboard, news, map, events, other]
@@ -85,6 +87,10 @@ public class AppTabBarController: AppScaffold.TabBarController {
         
         self.applyTheming()
         self.registerForTraitChanges()
+
+        if !isSnapshotting && !Self.isRunningTests {
+            appUpdatePresenter.start()
+        }
         
     }
     
@@ -109,6 +115,46 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
     }
     
+    // MARK: - App Update -
+
+    /// Unit tests build the tab bar without a network, so they request update prompts themselves.
+    private static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    private func makeAppUpdatePresenter() -> AppUpdatePresenter {
+        let presenter = AppUpdatePresenter(controller: Self.makeAppUpdateController(), tabBarController: self)
+        presenter.suspendCompetingPresentation = { [weak self] completion in
+            self?.map.mainViewController.suspendPanelPresentation(completion: completion)
+        }
+        presenter.resumeCompetingPresentation = { [weak self] in
+            guard let self, selectedViewController === map.rootViewController,
+                  !isSuspendingMapForTabSelection else { return }
+            map.mainViewController.resumePanelPresentation()
+        }
+        return presenter
+    }
+
+    private static func makeAppUpdateController() -> AppUpdateController {
+        let storeURL = URL(string: "itms-apps://itunes.apple.com/app/id\(Constants.appStoreID)")!
+
+        #if DEBUG
+        if let mode = AppUpdateTestingMode(launchArguments: CommandLine.arguments) {
+            return AppUpdateController(testingMode: mode, storeURL: storeURL)
+        }
+        #endif
+
+        return AppUpdateController(
+            statusFetcher: AppStoreUpdateStatusFetcher(lookup: .appID(Constants.appStoreID)),
+            remoteConfigurationLoader: NoForcedAppUpdateConfigurationLoader(),
+            fallbackStoreURL: storeURL
+        )
+    }
+
+    func updateForcedUpdateSheet(_ presentation: AppUpdatePresentation?) {
+        appUpdatePresenter.updateForcedSheet(presentation)
+    }
+
     // MARK: - UI -
 
     public func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
@@ -349,4 +395,11 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
+}
+
+/// The city backend has no forced-update switch yet, so updates are only ever offered.
+private nonisolated struct NoForcedAppUpdateConfigurationLoader: RemoteAppUpdateConfigurationLoading {
+    func fetchConfiguration() async throws -> RemoteAppUpdateConfiguration {
+        .disabled
+    }
 }

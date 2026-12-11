@@ -8,8 +8,8 @@
         {
           "blend-mode" : "plus-lighter",
           "glass" : false,
-          "image-name" : "mf26_logo_21-25_weiss_screen.png",
-          "name" : "mf26_logo_21-25_weiss_screen",
+          "image-name" : "mf27_logo_weiss_3_.png",
+          "name" : "mf27_logo_weiss_3_",
           "position" : {
             "scale" : 0.35,
             "translation-in-points" : [
@@ -23,7 +23,8 @@
           "fill" : "automatic",
           "glass" : false,
           "image-name" : "header_webseite_mf_2026_1920x1080.png",
-          "name" : "header_webseite_mf_2026_1920x1080"
+          "name" : "header_webseite_mf_2026_1920x1080",
+          "opacity" : 1
         }
       ],
       "shadow" : {

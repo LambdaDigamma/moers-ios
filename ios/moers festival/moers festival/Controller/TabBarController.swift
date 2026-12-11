@@ -14,7 +14,6 @@ import UserNotifications
 import CoreLocation
 import Waxwing
 import WhatsNewKit
-import SwiftyMarkdown
 import ModernNetworking
 import AppScaffold
 import WebKit
@@ -25,7 +24,7 @@ import SwiftUI
 import AppUpdateFeature
 import FactoryKit
 
-public class TabBarController: UITabBarController, UITabBarControllerDelegate, UIAdaptivePresentationControllerDelegate {
+public class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
     let news: NewsCoordinator
     let live: LiveCoordinator
@@ -35,14 +34,8 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
     let other: OtherCoordinator
     
     private let isMapEnabled = true
-    private let isAppUpdateChecksEnabled = false
     private var cancellalbes = Set<AnyCancellable>()
-    private let appUpdateController: AppUpdateController
-    private var appUpdateBannerController: UIHostingController<AppUpdateBannerView>?
-    private var appUpdateBannerHeightConstraint: NSLayoutConstraint?
-    private var appUpdateSheetController: UIHostingController<AppUpdateSheetView>?
-    private var desiredForcedUpdatePresentation: AppUpdatePresentation?
-    private var forcedUpdateTransitionIsInProgress = false
+    private lazy var appUpdatePresenter = makeAppUpdatePresenter()
     private var pendingTabSelection: UIViewController?
     private var isSuspendingMapForTabSelection = false
     private let launchInterceptor: LaunchInterceptor?
@@ -58,8 +51,6 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         self.event = EventCoordinator()
         self.map = MapCoordinator(eventCoordinator: event)
         self.other = OtherCoordinator()
-        let storeURL = URL(string: "itms-apps://itunes.apple.com/app/id1341448683")!
-        self.appUpdateController = Self.makeAppUpdateController(storeURL: storeURL)
         self.launchInterceptor = launchInterceptor
         
         super.init(nibName: nil, bundle: nil)
@@ -68,7 +59,20 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         
     }
     
-    private static func makeAppUpdateController(storeURL: URL) -> AppUpdateController {
+    private func makeAppUpdatePresenter() -> AppUpdatePresenter {
+        let presenter = AppUpdatePresenter(controller: Self.makeAppUpdateController(), tabBarController: self)
+        presenter.suspendCompetingPresentation = { [weak self] completion in
+            self?.map.mainViewController.suspendDrawerPresentation(completion: completion)
+        }
+        presenter.resumeCompetingPresentation = { [weak self] in
+            self?.resumeMapDrawerIfSelected()
+        }
+        return presenter
+    }
+
+    private static func makeAppUpdateController() -> AppUpdateController {
+        let storeURL = URL(string: "itms-apps://itunes.apple.com/app/id1341448683")!
+
         #if DEBUG
         if let mode = AppUpdateTestingMode(launchArguments: CommandLine.arguments) {
             return AppUpdateController(testingMode: mode, storeURL: storeURL)
@@ -108,25 +112,9 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
             other.rootViewController
         ]
         
-        UIConfig.markdownConverter = { text in
-            
-            let markdown = SwiftyMarkdown(string: text)
-
-            markdown.setFontColorForAllStyles(with: UIColor.white)
-            markdown.h1.fontStyle = FontStyle.bold
-            markdown.h2.fontStyle = FontStyle.bold
-            markdown.h3.fontStyle = FontStyle.boldItalic
-            markdown.link.color = AppColors.navigationAccent
-            markdown.underlineLinks = false
-            markdown.bullet = "•"
-            
-            return markdown.attributedString()
-            
-        }
-        
         self.setupTheming()
-        if isAppUpdateChecksEnabled {
-            self.setupAppUpdateHandling()
+        if !Self.isRunningTests && !isSnapshotting() {
+            appUpdatePresenter.start()
         }
         self.removeAllPendingNotifications()
 //        self.testingNotifications()
@@ -352,128 +340,8 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
         
     }
 
-    private func setupAppUpdateHandling() {
-        appUpdateController.bannerPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] presentation in
-                self?.updateAppUpdateBanner(presentation)
-            }
-            .store(in: &cancellalbes)
-
-        appUpdateController.forcedSheetPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] presentation in
-                self?.updateForcedUpdateSheet(presentation)
-            }
-            .store(in: &cancellalbes)
-
-        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
-            .sink { [weak self] _ in
-                self?.refreshAppUpdateStatus()
-            }
-            .store(in: &cancellalbes)
-
-        refreshAppUpdateStatus()
-    }
-
-    private func refreshAppUpdateStatus() {
-        Task { [appUpdateController] in
-            await appUpdateController.refresh()
-        }
-    }
-
-    private func updateAppUpdateBanner(_ presentation: AppUpdatePresentation?) {
-        guard let presentation else {
-            removeAppUpdateBanner()
-            return
-        }
-
-        let rootView = AppUpdateBannerView(
-            presentation: presentation,
-            onUpdate: { [weak self] url in
-                self?.openAppStore(url)
-            },
-            onClose: { [weak self] in
-                self?.appUpdateController.dismissBanner()
-            }
-        )
-
-        if let appUpdateBannerController {
-            appUpdateBannerController.rootView = rootView
-            updateAppUpdateBannerHeight()
-            return
-        }
-
-        let hostingController = UIHostingController(rootView: rootView)
-        hostingController.view.translatesAutoresizingMaskIntoConstraints = false
-        hostingController.view.backgroundColor = .clear
-
-        addChild(hostingController)
-        view.addSubview(hostingController.view)
-
-        let heightConstraint = hostingController.view.heightAnchor.constraint(equalToConstant: 64)
-        NSLayoutConstraint.activate([
-            hostingController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            hostingController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            hostingController.view.bottomAnchor.constraint(equalTo: tabBar.topAnchor),
-            heightConstraint
-        ])
-
-        hostingController.didMove(toParent: self)
-
-        appUpdateBannerController = hostingController
-        appUpdateBannerHeightConstraint = heightConstraint
-        updateAppUpdateBannerHeight()
-    }
-
-    private func removeAppUpdateBanner() {
-        guard let appUpdateBannerController else {
-            additionalSafeAreaInsets.bottom = 0
-            return
-        }
-
-        appUpdateBannerController.willMove(toParent: nil)
-        appUpdateBannerController.view.removeFromSuperview()
-        appUpdateBannerController.removeFromParent()
-
-        self.appUpdateBannerController = nil
-        appUpdateBannerHeightConstraint = nil
-        additionalSafeAreaInsets.bottom = 0
-    }
-
-    private func updateAppUpdateBannerHeight() {
-        guard let appUpdateBannerController, view.bounds.width > 0 else { return }
-
-        let size = appUpdateBannerController.sizeThatFits(
-            in: CGSize(width: view.bounds.width, height: UIView.layoutFittingCompressedSize.height)
-        )
-        let height = max(64, ceil(size.height))
-
-        appUpdateBannerHeightConstraint?.constant = height
-        additionalSafeAreaInsets.bottom = height
-    }
-
-    private func openAppStore(_ url: URL) {
-        UIApplication.shared.open(url)
-    }
-
-    public override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        updateAppUpdateBannerHeight()
-    }
-
-    public func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        guard presentationController.presentedViewController === appUpdateSheetController else { return }
-
-        appUpdateSheetController = nil
-        appUpdateController.dismissForcedSheet()
-        desiredForcedUpdatePresentation = nil
-        resumeMapDrawerIfSelected()
-    }
-
     private func resumeMapDrawerIfSelected() {
-        guard desiredForcedUpdatePresentation == nil,
-              !forcedUpdateTransitionIsInProgress,
+        guard !appUpdatePresenter.isForcedSheetActive,
               !isSuspendingMapForTabSelection else { return }
         if selectedViewController === map.rootViewController {
             map.mainViewController.resumeDrawerPresentation()
@@ -548,70 +416,13 @@ public class TabBarController: UITabBarController, UITabBarControllerDelegate, U
 
 extension TabBarController {
 
+    /// Unit tests build the tab bar without a network, so they request update prompts themselves.
+    private static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
     func updateForcedUpdateSheet(_ presentation: AppUpdatePresentation?) {
-        desiredForcedUpdatePresentation = presentation
-        reconcileForcedUpdateSheet()
-    }
-
-    private func reconcileForcedUpdateSheet() {
-        guard !forcedUpdateTransitionIsInProgress else { return }
-        if let hostingController = appUpdateSheetController {
-            if let presentation = desiredForcedUpdatePresentation {
-                hostingController.rootView = forcedUpdateView(for: presentation)
-                hostingController.isModalInPresentation = !presentation.allowsDismissal
-            } else {
-                forcedUpdateTransitionIsInProgress = true
-                hostingController.dismiss(animated: true) { [weak self] in
-                    guard let self else { return }
-                    self.appUpdateSheetController = nil
-                    self.forcedUpdateTransitionIsInProgress = false
-                    self.reconcileForcedUpdateSheet()
-                }
-            }
-            return
-        }
-        guard desiredForcedUpdatePresentation != nil else {
-            resumeMapDrawerIfSelected()
-            return
-        }
-        forcedUpdateTransitionIsInProgress = true
-        map.mainViewController.suspendDrawerPresentation { [weak self] in
-            guard let self else { return }
-            guard self.desiredForcedUpdatePresentation != nil else {
-                self.forcedUpdateTransitionIsInProgress = false
-                self.resumeMapDrawerIfSelected()
-                return
-            }
-            self.dismiss(animated: false) { [weak self] in
-                self?.presentLatestForcedUpdateSheet()
-            }
-        }
-    }
-
-    private func presentLatestForcedUpdateSheet() {
-        guard let presentation = desiredForcedUpdatePresentation else {
-            forcedUpdateTransitionIsInProgress = false
-            resumeMapDrawerIfSelected()
-            return
-        }
-        let hostingController = UIHostingController(rootView: forcedUpdateView(for: presentation))
-        hostingController.modalPresentationStyle = .formSheet
-        hostingController.isModalInPresentation = !presentation.allowsDismissal
-        appUpdateSheetController = hostingController
-        present(hostingController, animated: true) { [weak self] in
-            guard let self else { return }
-            hostingController.presentationController?.delegate = self
-            self.forcedUpdateTransitionIsInProgress = false
-            self.reconcileForcedUpdateSheet()
-        }
-    }
-
-    private func forcedUpdateView(for presentation: AppUpdatePresentation) -> AppUpdateSheetView {
-        AppUpdateSheetView(
-            presentation: presentation,
-            onUpdate: { [weak self] url in self?.openAppStore(url) },
-            onClose: { [weak self] in self?.appUpdateController.dismissForcedSheet() }
-        )
+        appUpdatePresenter.updateForcedSheet(presentation)
     }
 
 }

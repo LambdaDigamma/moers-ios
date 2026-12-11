@@ -28,12 +28,6 @@
       },
     }, {
       "kind": "remote",
-      "repository": "https://github.com/SimonFairbairn/SwiftyMarkdown",
-      "version": {
-        "up-to-next-major-version": "1.2.1",
-      },
-    }, {
-      "kind": "remote",
       "repository": "https://github.com/LambdaDigamma/BulletinBoard",
       "version": {
         "up-to-next-major-version": "6.2.0",
@@ -241,10 +235,6 @@
         }, {
           "package": "INSPhotoGallery",
           "product-name": "INSPhotoGallery",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "SwiftyMarkdown",
-          "product-name": "SwiftyMarkdown",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "Waxwing",

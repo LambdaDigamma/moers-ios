@@ -1,3 +1,11 @@
+//
+//  AppUpdateController.swift
+//  AppUpdateFeature
+//
+//  Created by Lennart Fischer on 11.12.26.
+//  Copyright © 2026 Lennart Fischer. All rights reserved.
+//
+
 import Combine
 import Foundation
 import Observation
@@ -25,6 +33,9 @@ public final class AppUpdateController {
     private let remoteConfigurationLoader: any RemoteAppUpdateConfigurationLoading
     private let persistence: AppUpdatePersistence
     private let fallbackStoreURL: URL
+    private let minimumRefreshInterval: TimeInterval
+    private let now: () -> Date
+    private var lastRefresh: Date?
 
     public var bannerPublisher: AnyPublisher<AppUpdatePresentation?, Never> {
         bannerSubject.eraseToAnyPublisher()
@@ -38,12 +49,25 @@ public final class AppUpdateController {
         statusFetcher: any AppStoreUpdateStatusFetching,
         remoteConfigurationLoader: any RemoteAppUpdateConfigurationLoading,
         persistence: AppUpdatePersistence = AppUpdatePersistence(),
-        fallbackStoreURL: URL
+        fallbackStoreURL: URL,
+        minimumRefreshInterval: TimeInterval = 2 * 60 * 60,
+        now: @escaping () -> Date = Date.init
     ) {
         self.statusFetcher = statusFetcher
         self.remoteConfigurationLoader = remoteConfigurationLoader
         self.persistence = persistence
         self.fallbackStoreURL = fallbackStoreURL
+        self.minimumRefreshInterval = minimumRefreshInterval
+        self.now = now
+    }
+
+    /// Refreshes unless the last refresh is more recent than `minimumRefreshInterval`.
+    public func refreshIfStale() async {
+        if let lastRefresh, now().timeIntervalSince(lastRefresh) < minimumRefreshInterval {
+            return
+        }
+
+        await refresh()
     }
 
     public func refresh() async {
@@ -56,6 +80,8 @@ public final class AppUpdateController {
 
         do {
             let status = try await statusFetcher.fetchStatus()
+            // A failed lookup does not count, so an offline launch is retried on the next activation.
+            lastRefresh = now()
             apply(status: status, remoteConfiguration: remoteConfiguration)
         } catch {
             applyLookupFailure(remoteConfiguration: remoteConfiguration)
@@ -118,55 +144,3 @@ public final class AppUpdateController {
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 }
-
-#if DEBUG
-public extension AppUpdateController {
-    convenience init(
-        testingMode: AppUpdateTestingMode,
-        storeURL: URL,
-        version: String = "999.0"
-    ) {
-        self.init(
-            statusFetcher: AppUpdateTestingStatusFetcher(
-                status: .updateAvailable(
-                    AppStoreUpdate(version: version, storeURL: storeURL)
-                )
-            ),
-            remoteConfigurationLoader: AppUpdateTestingRemoteConfigurationLoader(
-                configuration: testingMode.remoteConfiguration
-            ),
-            persistence: AppUpdatePersistence(keyPrefix: "app_update_feature_testing.\(UUID().uuidString)"),
-            fallbackStoreURL: storeURL
-        )
-    }
-}
-
-private nonisolated struct AppUpdateTestingStatusFetcher: AppStoreUpdateStatusFetching {
-    let status: AppStoreUpdateStatus
-
-    func fetchStatus() async throws -> AppStoreUpdateStatus {
-        status
-    }
-}
-
-private nonisolated struct AppUpdateTestingRemoteConfigurationLoader: RemoteAppUpdateConfigurationLoading {
-    let configuration: RemoteAppUpdateConfiguration
-
-    func fetchConfiguration() async throws -> RemoteAppUpdateConfiguration {
-        configuration
-    }
-}
-
-private extension AppUpdateTestingMode {
-    var remoteConfiguration: RemoteAppUpdateConfiguration {
-        switch self {
-            case .banner:
-                return .disabled
-            case .forcedSheet:
-                return RemoteAppUpdateConfiguration(forceUpdate: true, enableClosing: true)
-            case .forcedSheetRequired:
-                return RemoteAppUpdateConfiguration(forceUpdate: true, enableClosing: false)
-        }
-    }
-}
-#endif

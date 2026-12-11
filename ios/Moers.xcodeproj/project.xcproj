@@ -282,6 +282,9 @@
       ],
       "package-product-members": [
         {
+          "product-name": "AppUpdateFeature",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "Core",
           "build-phase": { "build-phase": "frameworks" },
         }, {

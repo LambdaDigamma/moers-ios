@@ -1,8 +1,12 @@
-import Foundation
+//
+//  AppStoreUpdateStatusFetcher.swift
+//  AppUpdateFeature
+//
+//  Created by Lennart Fischer on 11.12.26.
+//  Copyright © 2026 Lennart Fischer. All rights reserved.
+//
 
-public protocol AppStoreUpdateStatusFetching: Sendable {
-    func fetchStatus() async throws -> AppStoreUpdateStatus
-}
+import Foundation
 
 nonisolated public struct AppStoreUpdateStatusFetcher: AppStoreUpdateStatusFetching {
     public enum Lookup: Equatable, Sendable {
@@ -128,13 +132,4 @@ nonisolated public struct AppStoreUpdateStatusFetcher: AppStoreUpdateStatusFetch
 
         return items
     }
-}
-
-nonisolated struct AppStoreLookupResponse: Decodable, Sendable {
-    let results: [AppStoreMetadata]
-}
-
-nonisolated struct AppStoreMetadata: Decodable, Sendable {
-    let version: String
-    let trackViewUrl: URL
 }

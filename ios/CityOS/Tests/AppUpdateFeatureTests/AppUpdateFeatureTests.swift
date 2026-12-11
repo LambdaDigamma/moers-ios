@@ -1,3 +1,11 @@
+//
+//  AppUpdateFeatureTests.swift
+//  AppUpdateFeatureTests
+//
+//  Created by Lennart Fischer on 11.12.26.
+//  Copyright © 2026 Lennart Fischer. All rights reserved.
+//
+
 @testable import AppUpdateFeature
 import Foundation
 import Testing
@@ -115,6 +123,78 @@ struct AppUpdateFeatureTests {
         #expect(controller.forcedSheet == nil)
     }
 
+    @Test("Skips a refresh inside the minimum interval and refreshes again after it")
+    func throttlesStaleRefreshes() async {
+        let fetcher = CountingStatusFetcher()
+        var now = Date(timeIntervalSince1970: 0)
+        let controller = AppUpdateController(
+            statusFetcher: fetcher,
+            remoteConfigurationLoader: StubRemoteConfigurationLoader(configuration: .disabled),
+            fallbackStoreURL: .fallback,
+            minimumRefreshInterval: 60,
+            now: { now }
+        )
+
+        await controller.refreshIfStale()
+        now += 59
+        await controller.refreshIfStale()
+        #expect(fetcher.count == 1)
+
+        now += 1
+        await controller.refreshIfStale()
+        #expect(fetcher.count == 2)
+    }
+
+    @Test("Retries a failed lookup without waiting for the minimum interval")
+    func retriesFailedLookups() async {
+        let fetcher = CountingStatusFetcher()
+        fetcher.fails = true
+        let controller = AppUpdateController(
+            statusFetcher: fetcher,
+            remoteConfigurationLoader: StubRemoteConfigurationLoader(configuration: .disabled),
+            fallbackStoreURL: .fallback,
+            minimumRefreshInterval: 60,
+            now: { Date(timeIntervalSince1970: 0) }
+        )
+
+        await controller.refreshIfStale()
+        await controller.refreshIfStale()
+
+        #expect(fetcher.count == 2)
+    }
+
+    @Test("Treats a failing remote configuration as not forced")
+    func fallsBackToBannerWhenRemoteConfigurationFails() async throws {
+        let userDefaults = try #require(UserDefaults(suiteName: "AppUpdateFeatureTests.\(UUID().uuidString)"))
+        let controller = AppUpdateController(
+            statusFetcher: StubStatusFetcher(result: .success(.updateAvailable(.fixture(version: "2.5.0")))),
+            remoteConfigurationLoader: FailingRemoteConfigurationLoader(),
+            persistence: AppUpdatePersistence(userDefaults: userDefaults, keyPrefix: "test"),
+            fallbackStoreURL: .fallback
+        )
+
+        await controller.refresh()
+
+        #expect(controller.banner?.version == "2.5.0")
+        #expect(controller.forcedSheet == nil)
+    }
+
+    @Test("Shows nothing when the installed version is newer than the store")
+    func showsNothingWhenNewerVersionIsInstalled() async {
+        let controller = AppUpdateController(
+            statusFetcher: StubStatusFetcher(result: .success(.newerVersionInstalled)),
+            remoteConfigurationLoader: StubRemoteConfigurationLoader(
+                configuration: RemoteAppUpdateConfiguration(forceUpdate: true, enableClosing: false)
+            ),
+            fallbackStoreURL: .fallback
+        )
+
+        await controller.refresh()
+
+        #expect(controller.banner == nil)
+        #expect(controller.forcedSheet == nil)
+    }
+
     #if DEBUG
     @Test("Parses update testing launch arguments")
     func parsesUpdateTestingLaunchArguments() {
@@ -165,34 +245,4 @@ struct AppUpdateFeatureTests {
     }
     #endif
 
-}
-
-private struct StubStatusFetcher: AppStoreUpdateStatusFetching {
-    let result: Result<AppStoreUpdateStatus, StubError>
-
-    func fetchStatus() async throws -> AppStoreUpdateStatus {
-        try result.get()
-    }
-}
-
-private struct StubRemoteConfigurationLoader: RemoteAppUpdateConfigurationLoading {
-    let configuration: RemoteAppUpdateConfiguration
-
-    func fetchConfiguration() async throws -> RemoteAppUpdateConfiguration {
-        configuration
-    }
-}
-
-private enum StubError: Error, Sendable {
-    case lookupFailed
-}
-
-private extension AppStoreUpdate {
-    static func fixture(version: String) -> AppStoreUpdate {
-        AppStoreUpdate(version: version, storeURL: URL(string: "https://apps.apple.com/app/id123456")!)
-    }
-}
-
-private extension URL {
-    static let fallback = URL(string: "itms-apps://itunes.apple.com/app/id123456")!
 }

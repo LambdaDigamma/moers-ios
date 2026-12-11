@@ -1,5 +1,5 @@
 {
-  "originHash" : "a647695f68c19b69cf712770b6e350b9379c4490a27fa39cda6b4227d322c671",
+  "originHash" : "7df7a273b8eb81f0ce5985c66b866c70b87d094625cd51c018645c5a79918cd7",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -350,15 +350,6 @@
       "state" : {
         "revision" : "4799286537280063c85a32f09884cfbca301b1a1",
         "version" : "602.0.0"
-      }
-    },
-    {
-      "identity" : "swiftymarkdown",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SimonFairbairn/SwiftyMarkdown",
-      "state" : {
-        "revision" : "dde451ab4ed9b77b328e21baa471fdfa0cf61369",
-        "version" : "1.2.4"
       }
     },
     {

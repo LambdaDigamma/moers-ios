@@ -1,24 +1,12 @@
+//
+//  AppUpdateCopy.swift
+//  AppUpdateFeature
+//
+//  Created by Lennart Fischer on 11.12.26.
+//  Copyright © 2026 Lennart Fischer. All rights reserved.
+//
+
 import Foundation
-
-public struct AppUpdatePresentation: Equatable, Identifiable, Sendable {
-    public let version: String?
-    public let storeURL: URL
-    public let allowsDismissal: Bool
-
-    public var id: String {
-        [
-            version ?? "unknown",
-            storeURL.absoluteString,
-            allowsDismissal ? "dismissible" : "required"
-        ].joined(separator: "|")
-    }
-
-    public init(version: String?, storeURL: URL, allowsDismissal: Bool) {
-        self.version = version
-        self.storeURL = storeURL
-        self.allowsDismissal = allowsDismissal
-    }
-}
 
 public struct AppUpdateCopy: Equatable, Sendable {
     public let bannerTitle: String
@@ -62,4 +50,3 @@ public struct AppUpdateCopy: Equatable, Sendable {
         self.requiredUpdateButtonTitle = requiredUpdateButtonTitle ?? String(localized: "Update now", bundle: .module)
     }
 }
-

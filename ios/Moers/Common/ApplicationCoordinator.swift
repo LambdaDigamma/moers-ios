@@ -50,22 +50,6 @@ class ApplicationCoordinator: NSObject {
         
         super.init()
         
-//        UIConfig.markdownConverter = { text in
-//
-//            let markdown = SwiftyMarkdown(string: text)
-//
-//            markdown.setFontColorForAllStyles(with: UIColor.white)
-//            markdown.h1.fontStyle = FontStyle.bold
-//            markdown.h2.fontStyle = FontStyle.bold
-//            markdown.h3.fontStyle = FontStyle.boldItalic
-//            markdown.link.color = UIColor.systemYellow
-//            markdown.underlineLinks = false
-//            markdown.bullet = "•"
-//
-//            return markdown.attributedString()
-//
-//        }
-        
     }
     
     // MARK: - View Controller Handling -
