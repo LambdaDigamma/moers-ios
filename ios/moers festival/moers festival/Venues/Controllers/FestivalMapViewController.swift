@@ -57,6 +57,7 @@ public class FestivalMapViewController: UIViewController {
     
     /// Hosts the sheets between the horizontal safe-area edges, so they stay beside a vertical tab bar.
     private let sheetHost = MapSheetHostController()
+    private var sheetAreaBottom: NSLayoutConstraint?
     /// A place opens as its own sheet over the search sheet, in the same area.
     private let detailSheetHost = MapSheetHostController()
 
@@ -129,6 +130,13 @@ public class FestivalMapViewController: UIViewController {
         loadTask?.cancel()
     }
     
+    public override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        // A tab bar along the bottom edge keeps the sheets above it; beside or above the map it takes nothing from them.
+        let hasBottomTabBar = view.safeAreaInsets.bottom > (view.window?.safeAreaInsets.bottom ?? 0)
+        sheetAreaBottom?.constant = hasBottomTabBar ? -view.safeAreaInsets.bottom : 0
+    }
+
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updateDrawerPresentation()
@@ -160,9 +168,10 @@ public class FestivalMapViewController: UIViewController {
         NSLayoutConstraint.activate([
             sheetArea.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             sheetArea.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            sheetArea.topAnchor.constraint(equalTo: view.topAnchor),
-            sheetArea.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            sheetArea.topAnchor.constraint(equalTo: view.topAnchor)
         ])
+        sheetAreaBottom = sheetArea.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        sheetAreaBottom?.isActive = true
         
     }
     
