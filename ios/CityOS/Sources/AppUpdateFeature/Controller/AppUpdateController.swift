@@ -34,6 +34,7 @@ public final class AppUpdateController {
     private let persistence: AppUpdatePersistence
     private let fallbackStoreURL: URL
     private let minimumRefreshInterval: TimeInterval
+    private let forcedSheetDismissalInterval: TimeInterval
     private let now: () -> Date
     private var lastRefresh: Date?
 
@@ -51,6 +52,7 @@ public final class AppUpdateController {
         persistence: AppUpdatePersistence = AppUpdatePersistence(),
         fallbackStoreURL: URL,
         minimumRefreshInterval: TimeInterval = 2 * 60 * 60,
+        forcedSheetDismissalInterval: TimeInterval = 24 * 60 * 60,
         now: @escaping () -> Date = Date.init
     ) {
         self.statusFetcher = statusFetcher
@@ -58,6 +60,7 @@ public final class AppUpdateController {
         self.persistence = persistence
         self.fallbackStoreURL = fallbackStoreURL
         self.minimumRefreshInterval = minimumRefreshInterval
+        self.forcedSheetDismissalInterval = forcedSheetDismissalInterval
         self.now = now
     }
 
@@ -97,6 +100,10 @@ public final class AppUpdateController {
     }
 
     public func dismissForcedSheet() {
+        if forcedSheet?.allowsDismissal == true {
+            persistence.forcedSheetDismissalDate = now()
+        }
+
         forcedSheet = nil
     }
 
@@ -116,7 +123,7 @@ public final class AppUpdateController {
 
                 if remoteConfiguration.forceUpdate {
                     banner = nil
-                    forcedSheet = presentation
+                    forcedSheet = unlessRecentlyDismissed(presentation)
                 } else {
                     forcedSheet = nil
                     banner = persistence.didDismissBanner(for: update.version) ? nil : AppUpdatePresentation(
@@ -133,14 +140,24 @@ public final class AppUpdateController {
         banner = nil
 
         if remoteConfiguration.forceUpdate {
-            forcedSheet = AppUpdatePresentation(
+            forcedSheet = unlessRecentlyDismissed(AppUpdatePresentation(
                 version: nil,
                 storeURL: fallbackStoreURL,
                 allowsDismissal: remoteConfiguration.enableClosing
-            )
+            ))
         } else {
             forcedSheet = nil
         }
+    }
+
+    /// A closable sheet stays away for `forcedSheetDismissalInterval` after the user closed one; a required
+    /// sheet always shows.
+    private func unlessRecentlyDismissed(_ presentation: AppUpdatePresentation) -> AppUpdatePresentation? {
+        guard presentation.allowsDismissal, let dismissal = persistence.forcedSheetDismissalDate else {
+            return presentation
+        }
+
+        return now().timeIntervalSince(dismissal) < forcedSheetDismissalInterval ? nil : presentation
     }
 
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.

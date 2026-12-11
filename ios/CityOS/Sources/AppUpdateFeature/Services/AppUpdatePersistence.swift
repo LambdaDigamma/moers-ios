@@ -25,6 +25,12 @@ public final class AppUpdatePersistence {
         userDefaults.set(true, forKey: dismissalKey(for: version))
     }
 
+    /// When the user last closed a closable forced-update sheet.
+    public var forcedSheetDismissalDate: Date? {
+        get { userDefaults.object(forKey: "\(keyPrefix).forcedSheet.dismissed") as? Date }
+        set { userDefaults.set(newValue, forKey: "\(keyPrefix).forcedSheet.dismissed") }
+    }
+
     private func dismissalKey(for version: String) -> String {
         "\(keyPrefix).banner.dismissed.\(version)"
     }
