@@ -1,1 +1,9 @@
+Bereit für das moers festival 2027 vom 13. bis 17. Mai!
 
+- Neuigkeiten: Der Neuigkeiten-Tab ist neu aufgebaut und zeigt Beiträge in übersichtlichen Bereichen, so wie die Redaktion sie zusammenstellt.
+- Karte: Suche, Spielorte und Stände öffnen sich in Karten, die du hoch- und runterziehen kannst. Spielorte zeigen jetzt ein Foto und alle Veranstaltungen auf einen Blick.
+- Spielplan und Favoriten: Wechsle mit den Tagesauswahl-Knöpfen oder per Wischen zwischen den Festivaltagen.
+- Veranstaltungen: Überarbeitete Detailansicht mit großem Bild.
+- iPad: Bessere Darstellung in allen Fenstergrößen und Ausrichtungen.
+- Programm, Spielorte und Neuigkeiten laden schneller und zuverlässiger.
+- Viele kleine Verbesserungen und Fehlerbehebungen.

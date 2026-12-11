@@ -1,1 +1,9 @@
+Ready for moers festival 2027, May 13 to 17!
 
+- News: The News tab has been rebuilt and shows stories in clear sections, arranged by the editorial team.
+- Map: Search, venues and booths open in sheets you can drag up and down. Venues now show a photo and all their events at a glance.
+- Timetable and Favorites: Switch between festival days with the day buttons or by swiping.
+- Events: A redesigned detail view with a large picture.
+- iPad: Better layouts in every window size and orientation.
+- The programme, venues and news load faster and more reliably.
+- Many small improvements and bug fixes.
