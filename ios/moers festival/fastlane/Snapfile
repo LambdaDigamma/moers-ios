@@ -4,11 +4,7 @@ testplan("Screenshots")
 
 derived_data_path("~/Library/Developer/Xcode/DerivedData/moersfestival")
 
-# A list of devices you want to take the screenshots from
-devices([
-  # "iPhone 17 Pro",
-  "iPad Pro 11-inch (M5)",
-])
+# The devices come from SCREENSHOT_DEVICES in the Fastfile, whose capture lane creates missing simulators.
 
 # A list of supported languages
 languages([
@@ -20,7 +16,10 @@ languages([
 output_directory "./fastlane/screenshots"
 
 override_status_bar(true)
-override_status_bar_arguments("--time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100")
+# iPads also show the date. simctl needs an ISO date with fractional seconds; the local offset keeps 9:41 in any time zone.
+# The status bar sometimes takes the weekday from the year 2000; 2028 has the same calendar, so it stays right either way.
+status_bar_time = Time.new(2028, 5, 13, 9, 41, 0).strftime("%Y-%m-%dT%H:%M:%S.%L%:z")
+override_status_bar_arguments("--time #{status_bar_time} --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100")
 localize_simulator(true)
 dark_mode(true)
 disable_slide_to_type(true)

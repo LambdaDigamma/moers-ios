@@ -28,13 +28,15 @@ class AutomaticSnapshots: XCTestCase {
         let app = XCUIApplication()
 
         app.launchArguments = [
-            "-FASTLANE_SNAPSHOT",
-            "-wasLaunchedBefore"
+            "-FASTLANE_SNAPSHOT", "YES",
+            "-wasLaunchedBefore", "YES",
+            "-UserDidCompleteSetup", "YES",
+            "-showedDownload", "YES"
         ]
         app.launchEnvironment = ["animations": "0"]
-        app.launch()
-
+        // Adds the snapshot flag and the language fastlane captures in, so it must run before the launch.
         setupSnapshot(app, waitForAnimations: true)
+        app.launch()
 
         waitForEventsToLoad(app)
 
@@ -82,7 +84,14 @@ class AutomaticSnapshots: XCTestCase {
 
         switchToInfoTab(app)
 
-        snapshot("2-info", timeWaitingForIdle: 1)
+        // The wide Info screen shows a page beside the list. The first row, the timetable download,
+        // is native; the other rows open the festival website with its cookie banner.
+        let download = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH 'InfoCell-'")).firstMatch
+        XCTAssert(download.waitForExistence(timeout: 5), "Download row should exist")
+        download.tap()
+        XCTAssert(app.switches.firstMatch.waitForExistence(timeout: 5), "Download screen should appear")
+
+        snapshot("2-info", timeWaitingForIdle: 2)
     }
 
     // MARK: - Navigation Helpers

@@ -22,12 +22,12 @@ on:
 
 jobs:
   build-ios:
-    runs-on: ${{ github.event.inputs.update_screenshots == 'true' && 'macos-26-xlarge' || 'macos-26' }}
+    runs-on: ${{ github.event.inputs.update_screenshots == 'true' && 'xcode-27-xlarge' || 'xcode-27' }}
     steps:
       - name: Select Xcode
-        # macos-26 currently ships Xcode 26.4 RC without the matching iOS platform.
-        # Pin 26.3 until the runner image is fixed upstream.
-        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+        # The project uses the Xcode 27 project format (project.xcproj), which Xcode 26 cannot open.
+        # 27.2 is the newest Xcode on the xcode-27 image (checked 2026-12-11).
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -152,7 +152,12 @@ jobs:
         id: ios_version
         run: |
           IOS_VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "ios/moers festival/moers festival/Config/Info.plist")
-          IOS_BUILD=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "ios/moers festival/moers festival/Config/Info.plist")
+          # The build number is the project-level CURRENT_PROJECT_VERSION that fastlane increment_build bumps.
+          IOS_BUILD=$(sed -nE 's/^    "CURRENT_PROJECT_VERSION": "([0-9]+)",$/\1/p' "ios/moers festival/moers festival.xcodeproj/project.xcproj")
+          if [ -z "$IOS_BUILD" ] || [ "$(printf '%s\n' "$IOS_BUILD" | wc -l)" -ne 1 ]; then
+            echo "Could not read one project-level CURRENT_PROJECT_VERSION" >&2
+            exit 1
+          fi
           TAG_NAME="festival-ios/${IOS_VERSION}/${IOS_BUILD}"
 
           echo "iOS Version: $IOS_VERSION"
@@ -168,7 +173,7 @@ jobs:
         with:
           commit_message: "🚀 Bump Moers Festival iOS version to ${{ env.ios_version }} (${{ env.ios_build }})"
           tagging_message: "${{ env.tag_name }}"
-          file_pattern: "**/Info.plist **/screenshots/**/*.png **/snapshots/**/*.png"
+          file_pattern: "**/Info.plist ios/moers?festival/moers?festival.xcodeproj/project.xcproj **/screenshots/**/*.png **/snapshots/**/*.png"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

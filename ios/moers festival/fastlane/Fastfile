@@ -25,6 +25,12 @@ INFO_PLIST_PATHS = [
   "moers festival Tests/Info.plist"
 ].freeze
 
+# The marketing stills frame raw captures from these simulators.
+SCREENSHOT_DEVICES = [
+  "iPhone 17 Pro",
+  "iPad Pro 11-inch (M5)"
+].freeze
+
 SCREENSHOT_SLOT_MAP = {
   "01-timetable.png"    => "iPhone 17 Pro-0-events.png",
   "02-event-detail.png" => "iPhone 17 Pro-1-event_detail.png",
@@ -33,6 +39,26 @@ SCREENSHOT_SLOT_MAP = {
 }.freeze
 
 # ============ Helpers ============
+
+# The app, widgets and watch app read the project-level build number.
+PROJECT_FILE = File.expand_path("../moers festival.xcodeproj/project.xcproj", __dir__)
+PROJECT_BUILD_NUMBER = /^    "CURRENT_PROJECT_VERSION": "(\d+)",$/
+
+def increment_project_build_number
+  contents = File.read(PROJECT_FILE, encoding: "UTF-8")
+  matches = contents.scan(PROJECT_BUILD_NUMBER)
+  UI.user_error!("Expected one project-level CURRENT_PROJECT_VERSION in #{PROJECT_FILE}, found #{matches.count}") unless matches.count == 1
+
+  current_build = matches.first.first.to_i
+  new_build = current_build + 1
+  File.write(PROJECT_FILE, contents.sub(PROJECT_BUILD_NUMBER, %(    "CURRENT_PROJECT_VERSION": "#{new_build}",)))
+  UI.message("Updated project build number: #{current_build} -> #{new_build}")
+end
+
+def simctl_list(*arguments)
+  output = sh("xcrun", "simctl", "list", "--json", *arguments, log: false)
+  JSON.parse(output.dup.force_encoding(Encoding::UTF_8))
+end
 
 def increment_build_number_for_plist(path)
   current_build = get_info_plist_value(path: path, key: "CFBundleVersion").to_i
@@ -103,7 +129,7 @@ platform :ios do
 
   desc "Increment build number across all targets"
   lane :increment_build do
-    INFO_PLIST_PATHS.each { |path| increment_build_number_for_plist(path) }
+    increment_project_build_number
   end
 
   desc "Increment version number (type: patch, minor, or major)"
@@ -203,7 +229,17 @@ platform :ios do
 
   desc "Capture raw screenshots from simulator (config from Snapfile)"
   lane :capture do
-    capture_screenshots
+    # Newer Xcode images do not preinstall every simulator the stills are framed for.
+    simulators = simctl_list("devices", "available")["devices"]
+    existing = simulators.select { |runtime, _| runtime.include?("iOS") }.values.flatten.map { |device| device["name"] }
+    device_types = simctl_list("devicetypes")["devicetypes"]
+    (SCREENSHOT_DEVICES - existing).each do |name|
+      device_type = device_types.find { |type| type["name"] == name }
+      UI.user_error!("No simulator device type named #{name}") unless device_type
+      sh("xcrun", "simctl", "create", name, device_type["identifier"])
+    end
+
+    capture_screenshots(devices: SCREENSHOT_DEVICES)
   end
 
   desc "Render processed stills via Remotion"
