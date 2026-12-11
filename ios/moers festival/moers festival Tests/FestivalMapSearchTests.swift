@@ -61,7 +61,7 @@ final class FestivalMapSearchTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(40))
         drawer.view.layoutIfNeeded()
         XCTAssertNil(drawer.navigationItem.title)
-        XCTAssertTrue(drawer.navigationItem.titleView === drawer.searchBar)
+        XCTAssertTrue(drawer.searchBar.isDescendant(of: drawer.view))
         XCTAssertNil(drawer.navigationItem.searchController)
         XCTAssertNil(drawer.navigationItem.rightBarButtonItem)
         XCTAssertGreaterThan(drawer.compactSheetHeight, standardHeight)

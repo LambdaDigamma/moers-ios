@@ -31,8 +31,10 @@ final class NewMapDrawerViewController: UIViewController {
     private var boothsByID: [UUID: DorfFeature] = [:]
     private(set) var selectedFilter: FestivalMapFilter = .all
     let categoriesView = FestivalMapCategoriesView()
-    private var palette: UIView?
-    private var paletteHeight: CGFloat = 0
+    /// The search field and the filter pills. A navigation bar would put the field 26 points below the sheet's top edge;
+    /// Apple Maps has it 16 points below, so the drawer lays out its own header and hides the bar.
+    private let headerView = UIStackView()
+    private var headerHeight: CGFloat = 0
     var onHeaderHeightChange: (() -> Void)?
     var mapToolbarItems: [UIBarButtonItem] = []
     private var usesSidebar = false
@@ -42,11 +44,9 @@ final class NewMapDrawerViewController: UIViewController {
     var searchField: UISearchTextField { searchBar.searchTextField }
 
     var compactSheetHeight: CGFloat {
-        // Like the collapsed Apple Maps sheet: only the search field, the filter pills stay below the fold.
-        let barHeight = navigationController?.navigationBar.sizeThatFits(CGSize(width: view.bounds.width, height: 0)).height ?? 44
-        // The navigation bar's fitting height already includes its palette.
-        let searchHeight = palette == nil ? barHeight : barHeight - paletteHeight
-        return searchHeight + view.safeAreaInsets.bottom + 8
+        // Like the collapsed Apple Maps sheet: only the search field, with as much room below it as above.
+        let field = searchField.convert(searchField.bounds, to: view)
+        return field.isEmpty ? 80 : field.minY + field.maxY
     }
 
     private lazy var collectionView: UICollectionView = {
@@ -69,41 +69,40 @@ final class NewMapDrawerViewController: UIViewController {
         searchBar.placeholder = String(localized: "Search venues and booths")
         searchBar.delegate = self
         searchBar.returnKeyType = .search
+        searchBar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
+        // The sheet never reaches a screen edge. After the device folds, UIKit leaves the header the safe area it had beside the tab bar.
+        searchBar.insetsLayoutMarginsFromSafeArea = false
         searchField.clearButtonMode = .whileEditing
         searchField.adjustsFontForContentSizeCategory = true
         searchField.font = .preferredFont(forTextStyle: .body)
         searchField.accessibilityIdentifier = "FestivalMapSearch"
         searchField.addAction(UIAction { [weak self] _ in self?.reloadDataSource() }, for: .editingChanged)
-        navigationItem.titleView = searchBar
-        navigationItem.largeTitleDisplayMode = .never
-        if #available(iOS 27, *) {
-            navigationItem.navigationBarMinimization.minimizationBehavior = .never
-        }
         categoriesView.onSelect = { [weak self] filter in
             guard let self else { return }
             self.selectFilter(filter)
             self.delegate?.drawerDidSelectCategory()
         }
-        palette = NavigationBarPalette.make(contentView: categoriesView, preferredHeight: categoriesView.intrinsicContentSize.height)
-        navigationItem.timetableBottomPalette = palette
+        headerView.axis = .vertical
+        headerView.addArrangedSubview(searchBar)
+        headerView.addArrangedSubview(categoriesView)
+        headerView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(collectionView)
-        let topAnchor: NSLayoutYAxisAnchor
-        if palette == nil {
-            categoriesView.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(categoriesView)
-            NSLayoutConstraint.activate([
-                categoriesView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-                categoriesView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                categoriesView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
-            ])
-            topAnchor = categoriesView.bottomAnchor
-        } else {
-            topAnchor = view.topAnchor
+        view.addSubview(headerView)
+        if #available(iOS 26, *) {
+            // The list blurs out below the header, as it does below a navigation bar.
+            let edgeEffect = UIScrollEdgeElementContainerInteraction()
+            edgeEffect.scrollView = collectionView
+            edgeEffect.edge = .top
+            headerView.addInteraction(edgeEffect)
         }
         NSLayoutConstraint.activate([
+            // A search bar keeps 10 points free above its field.
+            headerView.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
+            headerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            headerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            collectionView.topAnchor.constraint(equalTo: topAnchor),
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         setContentScrollView(collectionView)
@@ -113,6 +112,7 @@ final class NewMapDrawerViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(true, animated: false)
         configureMapControls(usesSidebar: usesSidebar)
     }
 
@@ -121,23 +121,34 @@ final class NewMapDrawerViewController: UIViewController {
         navigationItem.leftBarButtonItem = nil
         navigationItem.rightBarButtonItem = nil
         setToolbarItems(usesSidebar ? mapToolbarItems : [], animated: false)
-        navigationController?.setToolbarHidden(!usesSidebar || mapToolbarItems.isEmpty, animated: false)
+        updateToolbarVisibility()
+    }
+
+    private var isCollapsed: Bool {
+        guard let navigationController, navigationController.presentingViewController != nil else { return false }
+        let sheet = navigationController.presentationController as? UISheetPresentationController
+        return sheet?.selectedDetentIdentifier == .mapSearch
+    }
+
+    private func updateToolbarVisibility() {
+        let isHidden = !usesSidebar || mapToolbarItems.isEmpty || isCollapsed
+        if navigationController?.isToolbarHidden != isHidden {
+            navigationController?.setToolbarHidden(isHidden, animated: false)
+        }
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        var isCollapsed = false
-        if let navigationController, navigationController.presentingViewController != nil {
-            let sheet = navigationController.presentationController as? UISheetPresentationController
-            isCollapsed = sheet?.selectedDetentIdentifier == .mapSearch
-        }
+        let isCollapsed = isCollapsed
         collectionView.isHidden = isCollapsed
+        updateToolbarVisibility()
         // Otherwise the pills show through the floating tab bar below the collapsed sheet.
-        categoriesView.isHidden = isCollapsed
-        let height = categoriesView.intrinsicContentSize.height
-        if let palette, abs(height - paletteHeight) > 0.5 {
-            paletteHeight = height
-            NavigationBarPalette.setPreferredHeight(height, of: palette)
+        categoriesView.alpha = isCollapsed ? 0 : 1
+        let height = headerView.frame.maxY
+        if abs(height - headerHeight) > 0.5 {
+            headerHeight = height
+            // The list starts below the header and scrolls under it.
+            additionalSafeAreaInsets.top = height
             onHeaderHeightChange?()
         }
     }

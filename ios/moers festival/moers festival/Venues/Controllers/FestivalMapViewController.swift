@@ -39,13 +39,13 @@ public class FestivalMapViewController: UIViewController {
     }()
     
     private var drawerViewController: NewMapDrawerViewController?
-    private var drawerNavigationController: UINavigationController?
+    private var drawerNavigationController: MapSheetNavigationController?
     private var mapConstraints: [NSLayoutConstraint] = []
     private var placesByID: [Place.ID: Place] = [:]
     private var overlayPanelController: MapPanelContainerController?
     private var sheetTransitioningDelegate: TabSheetTransitioningDelegate?
     private var detailTransitioningDelegate: TabSheetTransitioningDelegate?
-    private var venueDetailNavigationController: UINavigationController?
+    private var venueDetailNavigationController: MapSheetNavigationController?
     private var pendingVenueID: Place.ID?
     private var drawerDetent: UISheetPresentationController.Detent.Identifier = .mapSearch
     private var drawerTransitionIsInProgress = false
@@ -55,21 +55,31 @@ public class FestivalMapViewController: UIViewController {
     private var currentFeatures: [StylableFeature] = []
     private var festivalGeoData: FGDCollection?
     
+    /// Hosts the sheets between the horizontal safe-area edges, so they stay beside a vertical tab bar.
+    private let sheetHost = MapSheetHostController()
+    /// A place opens as its own sheet over the search sheet, in the same area.
+    private let detailSheetHost = MapSheetHostController()
+
+    /// Like Apple Maps, a wide map docks its sheets at the leading edge.
+    private var usesDockedSheet: Bool {
+        traitCollection.horizontalSizeClass == .regular && TabSheetPresentationController.supportsDocking
+    }
+
+    /// Systems without sheet docking show the search in a split view sidebar.
     private var usesOverlayPanels: Bool {
-        traitCollection.horizontalSizeClass == .regular
+        traitCollection.horizontalSizeClass == .regular && !TabSheetPresentationController.supportsDocking
     }
     
     // MARK: - Lifecycle
     
     public override func viewDidLoad() {
         super.viewDidLoad()
-        definesPresentationContext = true
-
         setupUI()
         setupConstraints()
         setupMap()
         setupListeners()
         registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (self: FestivalMapViewController, _) in
+            self.configureVenueNavigation()
             self.updateDrawerPresentation()
         }
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: FestivalMapViewController, _) in
@@ -135,6 +145,24 @@ public class FestivalMapViewController: UIViewController {
         view.backgroundColor = .systemBackground
         
         view.addSubview(mapView)
+
+        // UIKit lays a presentation out in the bounds of the view that contains its context.
+        let sheetArea = PassthroughView()
+        sheetArea.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(sheetArea)
+        for host in [sheetHost, detailSheetHost] {
+            addChild(host)
+            host.view.frame = sheetArea.bounds
+            host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            sheetArea.addSubview(host.view)
+            host.didMove(toParent: self)
+        }
+        NSLayoutConstraint.activate([
+            sheetArea.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            sheetArea.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            sheetArea.topAnchor.constraint(equalTo: view.topAnchor),
+            sheetArea.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
         
     }
     
@@ -145,7 +173,8 @@ public class FestivalMapViewController: UIViewController {
     private func attachMap(to container: UIView) {
         NSLayoutConstraint.deactivate(mapConstraints)
         mapView.removeFromSuperview()
-        container.addSubview(mapView)
+        // The map stays below the area that hosts its sheets.
+        container.insertSubview(mapView, at: 0)
         mapConstraints = [
             mapView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             mapView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
@@ -376,7 +405,7 @@ extension FestivalMapViewController {
         drawer.onHeaderHeightChange = { [weak self] in
             (self?.drawerNavigationController?.presentationController as? UISheetPresentationController)?.invalidateDetents()
         }
-        drawerNavigationController = UINavigationController(rootViewController: drawer)
+        drawerNavigationController = MapSheetNavigationController(rootViewController: drawer)
         drawerViewController = drawer
         return drawer
     }
@@ -516,12 +545,13 @@ extension FestivalMapViewController {
     }
 
     private func hasUnrelatedPresentation(drawer: UIViewController, detail: UINavigationController?) -> Bool {
-        var ancestor: UIViewController? = self
+        var ancestor: UIViewController? = sheetHost
         while let controller = ancestor {
             if let presented = controller.presentedViewController,
                presented !== drawer, presented !== detail { return true }
             ancestor = controller.parent
         }
+        if let presented = detailSheetHost.presentedViewController, presented !== detail { return true }
         if detail?.presentedViewController != nil || detail?.topViewController?.presentedViewController != nil { return true }
         if let presented = drawer.presentedViewController, presented !== detail { return true }
         return false
@@ -541,33 +571,49 @@ extension FestivalMapViewController {
     private func presentCompactDrawerIfNeeded(_ drawer: NewMapDrawerViewController, detail: UINavigationController?) {
         removeOverlayPanels()
         guard let navigation = drawerNavigationController else { return }
+        updateSheetDocking()
         if navigation.presentingViewController == nil {
-            guard presentedViewController == nil else { return }
-            drawer.configureMapControls(usesSidebar: false)
+            guard sheetHost.presentedViewController == nil else { return }
             let transitionDelegate = TabSheetTransitioningDelegate()
             transitionDelegate.sheetDelegate = self
             transitionDelegate.selectedDetentIdentifier = drawerDetent
-            transitionDelegate.compactHeight = { [weak drawer] in drawer?.compactSheetHeight ?? 180 }
+            transitionDelegate.compactHeight = { [weak drawer] in drawer?.compactSheetHeight ?? 80 }
+            transitionDelegate.isDocked = usesDockedSheet
             sheetTransitioningDelegate = transitionDelegate
             navigation.isModalInPresentation = true
             navigation.modalPresentationStyle = .custom
             navigation.transitioningDelegate = transitionDelegate
             drawerTransitionIsInProgress = true
-            present(navigation, animated: false) { [weak self] in self?.finishDrawerTransition() }
-        } else if let detail, detail.presentingViewController == nil, navigation.presentedViewController == nil {
+            sheetHost.present(navigation, animated: false) { [weak self] in self?.finishDrawerTransition() }
+        } else if let detail, detail.presentingViewController == nil, detailSheetHost.presentedViewController == nil {
             configureVenueNavigation()
             drawerTransitionIsInProgress = true
-            navigation.present(detail, animated: true) { [weak self] in
+            detailSheetHost.present(detail, animated: true) { [weak self] in
                 detail.presentationController?.delegate = self
                 self?.finishDrawerTransition()
             }
         }
     }
 
+    /// The same sheets serve both layouts; only their place on screen follows the width.
+    private func updateSheetDocking() {
+        let isDocked = usesDockedSheet
+        drawerViewController?.configureMapControls(usesSidebar: isDocked)
+        for navigation in [drawerNavigationController, venueDetailNavigationController] {
+            // Apple Maps uses this width for its docked sheet.
+            navigation?.dockedContentSize = isDocked ? CGSize(width: 400, height: view.bounds.height) : nil
+            // Asking an unpresented controller for its presentation controller makes UIKit create a default one.
+            guard navigation?.presentingViewController != nil,
+                  let sheet = navigation?.presentationController as? TabSheetPresentationController,
+                  sheet.isDocked != isDocked else { continue }
+            sheet.animateChanges { sheet.isDocked = isDocked }
+        }
+    }
+
     private func configureVenueNavigation() {
         guard let navigationController = venueDetailNavigationController,
               let venue = navigationController.viewControllers.first as? VenueDetailController else { return }
-        venue.mapToolbarItems = usesOverlayPanels ? makeMapToolbarItems() : []
+        venue.mapToolbarItems = traitCollection.horizontalSizeClass == .regular ? makeMapToolbarItems() : []
         venue.showCloseButton = true
         venue.configureNavigationBar()
     }
@@ -586,13 +632,12 @@ extension FestivalMapViewController {
         venue.userLocation = { [weak self] in self?.mapView.userLocation.location }
         venue.onClose = { [weak self] in self?.closePlaceDetail() }
         venue.onDidAppear = { [weak self] in self?.updateDrawerPresentation() }
-        let detail = UINavigationController(rootViewController: venue)
+        let detail = MapSheetNavigationController(rootViewController: venue)
         // Like Apple Maps, a place opens as its own sheet on top of the search sheet.
         let detailTransition = TabSheetTransitioningDelegate()
         detailTransition.sheetDelegate = self
         detailTransition.selectedDetentIdentifier = .medium
-        detailTransition.includesCompactDetent = false
-        detailTransition.usesPresentationContext = false
+        detailTransition.isDocked = usesDockedSheet
         detailTransitioningDelegate = detailTransition
         detail.modalPresentationStyle = .custom
         detail.transitioningDelegate = detailTransition
@@ -800,7 +845,8 @@ extension FestivalMapViewController: FestivalMapDrawerDelegate {
             return
         }
 
-        if let sheet = (drawerNavigationController?.presentationController as? UISheetPresentationController) {
+        // A docked sheet leaves the map visible beside it.
+        if !usesDockedSheet, let sheet = (drawerNavigationController?.presentationController as? UISheetPresentationController) {
             sheet.animateChanges {
                 sheet.selectedDetentIdentifier = .mapSearch
             }
@@ -817,7 +863,7 @@ extension FestivalMapViewController: FestivalMapDrawerDelegate {
             return
         }
 
-        if let sheet = (drawerNavigationController?.presentationController as? UISheetPresentationController) {
+        if !usesDockedSheet, let sheet = (drawerNavigationController?.presentationController as? UISheetPresentationController) {
             sheet.animateChanges {
                 sheet.selectedDetentIdentifier = .mapSearch
             }
@@ -846,5 +892,45 @@ extension FestivalMapViewController: FestivalMapDrawerDelegate {
                 sheet.selectedDetentIdentifier = .large
             }
         }
+    }
+}
+
+/// Touches outside a sheet reach the map below.
+private final class PassthroughView: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let view = super.hitTest(point, with: event)
+        return view === self ? nil : view
+    }
+}
+
+/// Defines where the map's sheets appear.
+private final class MapSheetHostController: UIViewController {
+    override func loadView() {
+        view = PassthroughView()
+        definesPresentationContext = true
+    }
+
+    nonisolated deinit {}
+}
+
+/// A navigation controller otherwise prefers the width its bar currently has, so a docked sheet would keep any width it once had.
+private final class MapSheetNavigationController: UINavigationController {
+    var dockedContentSize: CGSize? {
+        didSet {
+            guard dockedContentSize != oldValue else { return }
+            super.preferredContentSize = dockedContentSize ?? .zero
+        }
+    }
+
+    override var preferredContentSize: CGSize {
+        get { dockedContentSize ?? super.preferredContentSize }
+        set { super.preferredContentSize = newValue }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // Otherwise the tab bar controller draws the sheet's toolbar items beside its vertical tab bar,
+        // and the sheet's content keeps clear of that bar although the sheet is nowhere near it.
+        if #available(iOS 27.3, *) { barContainerBehavior = .local }
     }
 }

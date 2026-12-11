@@ -8,51 +8,32 @@
 
 import UIKit
 
-extension UISheetPresentationController.Detent.Identifier {
-    static let mapSearch = UISheetPresentationController.Detent.Identifier("mapSearch")
-}
-
 class TabSheetTransitioningDelegate: NSObject, UIViewControllerTransitioningDelegate {
-    
+
     weak var sheetDelegate: UISheetPresentationControllerDelegate?
     var selectedDetentIdentifier: UISheetPresentationController.Detent.Identifier = .mapSearch
-    var compactHeight: (() -> CGFloat)?
     /// A place has no collapsed state; the sheet it covers keeps that.
-    var includesCompactDetent = true
-    var usesPresentationContext = true
-    
+    var compactHeight: (() -> CGFloat)?
+    var isDocked = false
+
     func presentationController(
         forPresented presented: UIViewController,
         presenting: UIViewController?,
         source: UIViewController
     ) -> UIPresentationController? {
-        
+
         let sheet = TabSheetPresentationController(
             presentedViewController: presented,
             presenting: presenting
         )
-        
-        sheet.usesPresentationContext = usesPresentationContext
-        // Like Apple Maps: glass while the map stays visible, grouped background once the list fills the screen.
-        let large = UISheetPresentationController.Detent.large()
-        if #available(iOS 27, *) {
-            large.backgroundEffect = UIColorEffect(color: .systemGroupedBackground)
-        }
-        let compact = UISheetPresentationController.Detent.custom(identifier: .mapSearch) { [weak self] context in
-            min(context.maximumDetentValue, self?.compactHeight?() ?? 180)
-        }
-        sheet.detents = includesCompactDetent ? [compact, .medium(), large] : [.medium(), large]
-        sheet.selectedDetentIdentifier = selectedDetentIdentifier
-        sheet.largestUndimmedDetentIdentifier = .large
-        sheet.prefersGrabberVisible = true
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = true
-        sheet.prefersEdgeAttachedInCompactHeight = true
-        sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
 
-        if let sheetDelegate {
-            sheet.delegate = sheetDelegate
+        sheet.compactHeight = compactHeight
+        sheet.isDocked = isDocked
+        if sheet.detents.contains(where: { $0.identifier == selectedDetentIdentifier }) {
+            sheet.selectedDetentIdentifier = selectedDetentIdentifier
         }
-        
+        sheet.delegate = sheetDelegate
+
         return sheet
     }
 

@@ -339,7 +339,6 @@ public class VenueDetailController: UIViewController {
         var items: [VenueRibbonView.Item] = []
         let events = viewModel.events
         if !events.isEmpty {
-            items.append(.init(caption: String(localized: "Events"), value: events.count.formatted()))
             let now = Date()
             if let next = events
                 .filter({ $0.startDate != nil && ($0.endDate ?? $0.startDate ?? now) > now })

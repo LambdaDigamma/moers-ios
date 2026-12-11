@@ -40,7 +40,7 @@ final class MapDrawerResizabilityTests: XCTestCase {
         defer { window.isHidden = true }
         await settle(tabs.view)
         let drawer = try XCTUnwrap(controllers(in: tabs).compactMap { $0 as? NewMapDrawerViewController }.first)
-        XCTAssertTrue(drawer.navigationController?.presentingViewController === map)
+        XCTAssertTrue(isPresented(drawer.navigationController, by: map))
         XCTAssertGreaterThan(drawer.view.bounds.height, 0)
         XCTAssertTrue(tabs.tabBar.isDescendant(of: tabs.view))
         let collection = try XCTUnwrap(descendants(of: drawer.view).compactMap { $0 as? UICollectionView }.first)
@@ -61,22 +61,30 @@ final class MapDrawerResizabilityTests: XCTestCase {
 
         map.traitOverrides.horizontalSizeClass = .regular
         await settle(tabs.view)
-        let panel = try XCTUnwrap(map.children.compactMap { $0 as? MapPanelContainerController }.first)
-        XCTAssertTrue(panel.viewController(for: .primary) === drawer.navigationController)
+        let panel = map.children.compactMap { $0 as? MapPanelContainerController }.first
+        if TabSheetPresentationController.supportsDocking {
+            // The same sheet stays up and docks, like Apple Maps.
+            XCTAssertNil(panel)
+            XCTAssertTrue(isPresented(drawer.navigationController, by: map))
+            XCTAssertEqual((sheet as? TabSheetPresentationController)?.isDocked, true)
+            XCTAssertEqual(sheet.selectedDetentIdentifier, .medium)
+        } else {
+            XCTAssertTrue(panel?.viewController(for: .primary) === drawer.navigationController)
+            XCTAssertEqual(panel?.baseState, .expanded)
+        }
         XCTAssertEqual(drawer.searchField.text, "Resize fixture")
         XCTAssertTrue(descendants(of: drawer.view).contains { $0 === collection })
-        XCTAssertEqual(panel.baseState, .expanded)
         XCTAssertFalse(collection.isHidden)
         XCTAssertGreaterThan(drawer.view.bounds.height, 300)
         map.drawerDidSelectVenue(FestivalPlaceRowUi(id: -101, name: "Resize fixture", description: "", timeInformation: nil))
         await settle(tabs.view)
-        let detail = try XCTUnwrap(panel.viewController(for: .primary) as? UINavigationController)
-        let venue = try XCTUnwrap(detail.viewControllers.first as? VenueDetailController)
+        let venue = try XCTUnwrap(controllers(in: tabs).compactMap { $0 as? VenueDetailController }.first)
+        let detail = try XCTUnwrap(venue.navigationController)
         XCTAssertFalse(detail.isNavigationBarHidden)
 
         map.traitOverrides.horizontalSizeClass = .compact
         await settle(tabs.view)
-        XCTAssertNil(panel.parent)
+        XCTAssertNil(panel?.parent)
         XCTAssertNotNil(detail.presentingViewController)
         XCTAssertTrue(controllers(in: tabs).contains { $0 === detail })
         XCTAssertTrue(detail.viewControllers.first === venue)
@@ -117,7 +125,7 @@ final class MapDrawerResizabilityTests: XCTestCase {
         tabs.selectedViewController = map
         await settle(tabs.view)
         XCTAssertNotNil(drawer.navigationController?.presentingViewController)
-        XCTAssertTrue(drawer.navigationController?.presentingViewController === map)
+        XCTAssertTrue(isPresented(drawer.navigationController, by: map))
         XCTAssertGreaterThan(drawer.view.bounds.height, 0)
         XCTAssertTrue(tabs.tabBar.isDescendant(of: tabs.view))
         map.suspendDrawerPresentation()
@@ -147,7 +155,7 @@ final class MapDrawerResizabilityTests: XCTestCase {
         }
         await settle(tabs.view)
         XCTAssertTrue(tabs.selectedViewController === map)
-        XCTAssertTrue(drawer.navigationController?.presentingViewController === map)
+        XCTAssertTrue(isPresented(drawer.navigationController, by: map))
         let drawers = controllers(in: tabs).compactMap { $0 as? NewMapDrawerViewController }
         XCTAssertEqual(Set(drawers.map { ObjectIdentifier($0) }).count, 1)
         map.suspendDrawerPresentation()
@@ -169,12 +177,17 @@ final class MapDrawerResizabilityTests: XCTestCase {
         await settle(tabs.view)
         let venues = controllers(in: tabs).compactMap { $0 as? VenueDetailController }
         let venue = try XCTUnwrap(venues.first)
-        XCTAssertEqual(venues.count, 1)
+        XCTAssertEqual(Set(venues.map { ObjectIdentifier($0) }).count, 1)
         XCTAssertEqual(venue.placeID, -102)
         map.traitOverrides.horizontalSizeClass = .regular
         await settle(tabs.view)
-        let panel = try XCTUnwrap(map.children.compactMap { $0 as? MapPanelContainerController }.first)
-        XCTAssertTrue(controllers(in: panel).contains { $0 === venue })
+        if TabSheetPresentationController.supportsDocking {
+            XCTAssertNotNil(venue.navigationController?.presentingViewController)
+            XCTAssertEqual((venue.navigationController?.presentationController as? TabSheetPresentationController)?.isDocked, true)
+        } else {
+            let panel = try XCTUnwrap(map.children.compactMap { $0 as? MapPanelContainerController }.first)
+            XCTAssertTrue(controllers(in: panel).contains { $0 === venue })
+        }
         map.suspendDrawerPresentation()
         await settle(tabs.view)
     }
@@ -188,9 +201,20 @@ final class MapDrawerResizabilityTests: XCTestCase {
         venue.onClose?()
         map.traitOverrides.horizontalSizeClass = .regular
         await settle(tabs.view)
-        let panel = try XCTUnwrap(map.children.compactMap { $0 as? MapPanelContainerController }.first)
-        XCTAssertTrue((panel.viewController(for: .primary) as? UINavigationController)?.viewControllers.first === drawer)
-        XCTAssertTrue(panel.viewController(for: .primary) === drawer.navigationController)
+        if TabSheetPresentationController.supportsDocking {
+            XCTAssertNil(venue.navigationController?.presentingViewController)
+            XCTAssertTrue(isPresented(drawer.navigationController, by: map))
+            XCTAssertEqual((drawer.navigationController?.presentationController as? TabSheetPresentationController)?.isDocked, true)
+        } else {
+            let panel = try XCTUnwrap(map.children.compactMap { $0 as? MapPanelContainerController }.first)
+            XCTAssertTrue((panel.viewController(for: .primary) as? UINavigationController)?.viewControllers.first === drawer)
+            XCTAssertTrue(panel.viewController(for: .primary) === drawer.navigationController)
+        }
+    }
+
+    /// The map presents its sheets from a child it keeps beside the tab bar.
+    private func isPresented(_ controller: UIViewController?, by map: FestivalMapViewController) -> Bool {
+        controller?.presentingViewController?.parent === map
     }
 
     private func controllers(in controller: UIViewController) -> [UIViewController] {
