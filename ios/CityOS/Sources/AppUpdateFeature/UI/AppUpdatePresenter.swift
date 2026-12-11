@@ -32,8 +32,8 @@ public final class AppUpdatePresenter: NSObject, UIAdaptivePresentationControlle
     private var cancellables = Set<AnyCancellable>()
 
     private var bannerController: UIHostingController<AppUpdateBannerView>?
-    private var sheetController: UIHostingController<AppUpdateSheetView>?
-    private weak var detailsController: UIHostingController<AppUpdateSheetView>?
+    private var sheetController: AppUpdateSheetHostingController?
+    private weak var detailsController: AppUpdateSheetHostingController?
     private var desiredForcedSheet: AppUpdatePresentation?
     private var forcedSheetTransitionIsInProgress = false
 
@@ -209,7 +209,7 @@ public final class AppUpdatePresenter: NSObject, UIAdaptivePresentationControlle
 
         if let sheetController {
             if let desiredForcedSheet {
-                sheetController.rootView = sheetView(for: desiredForcedSheet)
+                sheetController.update(with: sheetView(for: desiredForcedSheet))
                 sheetController.isModalInPresentation = !desiredForcedSheet.allowsDismissal
             } else {
                 forcedSheetTransitionIsInProgress = true

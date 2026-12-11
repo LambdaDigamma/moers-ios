@@ -12,6 +12,8 @@ public struct AppUpdatePresentation: Equatable, Identifiable, Sendable {
     public let version: String?
     public let storeURL: URL
     public let allowsDismissal: Bool
+    /// What is new in the version, shown in the update sheet when there is something to show.
+    public let releaseNotes: String?
 
     public var id: String {
         [
@@ -21,9 +23,10 @@ public struct AppUpdatePresentation: Equatable, Identifiable, Sendable {
         ].joined(separator: "|")
     }
 
-    public init(version: String?, storeURL: URL, allowsDismissal: Bool) {
+    public init(version: String?, storeURL: URL, allowsDismissal: Bool, releaseNotes: String? = nil) {
         self.version = version
         self.storeURL = storeURL
         self.allowsDismissal = allowsDismissal
+        self.releaseNotes = releaseNotes
     }
 }

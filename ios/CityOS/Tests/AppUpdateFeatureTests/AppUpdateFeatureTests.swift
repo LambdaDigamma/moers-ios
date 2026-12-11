@@ -48,6 +48,98 @@ struct AppUpdateFeatureTests {
 
         #expect(update.version == "2.5.0")
         #expect(update.storeURL.absoluteString == "https://apps.apple.com/app/id123456")
+        #expect(update.releaseNotes == nil)
+    }
+
+    @Test("Decodes the release notes of the available version, trimmed")
+    func decodesReleaseNotes() async throws {
+        let notes = try await releaseNotes(fromLookupNotes: #"\n  • Faster map\n• Fewer crashes  \n"#)
+        #expect(notes == "• Faster map\n• Fewer crashes")
+        #expect(try await releaseNotes(fromLookupNotes: "  \\n ") == nil)
+    }
+
+    @Test("Asks the user's storefront in the app's language")
+    func asksStorefrontInAppLanguage() async throws {
+        let fetcher = AppStoreUpdateStatusFetcher(
+            lookup: .appID("123456"),
+            countryCode: "DE",
+            languageCode: "de-DE",
+            currentVersionProvider: { "2.4.1" },
+            dataLoader: { url in
+                // Echo the query back as the release notes, to see what was asked.
+                Self.lookupResponse(releaseNotes: url.query ?? "")
+            }
+        )
+
+        let status = try await fetcher.fetchStatus()
+
+        guard case .updateAvailable(let update) = status else {
+            Issue.record("Expected an available update.")
+            return
+        }
+
+        #expect(update.releaseNotes == "id=123456&country=DE&lang=de")
+    }
+
+    @Test(
+        "Falls back to the default storefront when the user's has no result",
+        arguments: [
+            #"{"errorMessage": "Invalid value(s) for key(s): [country]"}"#,
+            #"{"resultCount": 0, "results": []}"#,
+        ]
+    )
+    func fallsBackToDefaultStorefront(storefrontResponse: String) async throws {
+        let fetcher = AppStoreUpdateStatusFetcher(
+            lookup: .appID("123456"),
+            countryCode: "KP",
+            languageCode: "en",
+            currentVersionProvider: { "2.4.1" },
+            dataLoader: { url in
+                url.query?.contains("country=") == true
+                    ? Data(storefrontResponse.utf8)
+                    : Self.lookupResponse(releaseNotes: "From the default storefront")
+            }
+        )
+
+        let status = try await fetcher.fetchStatus()
+
+        guard case .updateAvailable(let update) = status else {
+            Issue.record("Expected an available update.")
+            return
+        }
+
+        #expect(update.releaseNotes == "From the default storefront")
+    }
+
+    @MainActor
+    @Test("Passes the release notes to the banner and the forced sheet")
+    func passesReleaseNotesToPresentations() async throws {
+        let update = AppStoreUpdate(
+            version: "2.5.0",
+            storeURL: URL(string: "https://apps.apple.com/app/id123456")!,
+            releaseNotes: "Fewer crashes"
+        )
+        let userDefaults = try #require(UserDefaults(suiteName: "AppUpdateFeatureTests.\(UUID().uuidString)"))
+        let bannerController = AppUpdateController(
+            statusFetcher: StubStatusFetcher(result: .success(.updateAvailable(update))),
+            remoteConfigurationLoader: StubRemoteConfigurationLoader(configuration: .disabled),
+            persistence: AppUpdatePersistence(userDefaults: userDefaults, keyPrefix: "banner"),
+            fallbackStoreURL: .fallback
+        )
+        let forcedController = AppUpdateController(
+            statusFetcher: StubStatusFetcher(result: .success(.updateAvailable(update))),
+            remoteConfigurationLoader: StubRemoteConfigurationLoader(
+                configuration: RemoteAppUpdateConfiguration(forceUpdate: true, enableClosing: false)
+            ),
+            persistence: AppUpdatePersistence(userDefaults: userDefaults, keyPrefix: "forced"),
+            fallbackStoreURL: .fallback
+        )
+
+        await bannerController.refresh()
+        await forcedController.refresh()
+
+        #expect(bannerController.banner?.releaseNotes == "Fewer crashes")
+        #expect(forcedController.forcedSheet?.releaseNotes == "Fewer crashes")
     }
 
     @MainActor
@@ -245,4 +337,33 @@ struct AppUpdateFeatureTests {
     }
     #endif
 
+    private func releaseNotes(fromLookupNotes notes: String) async throws -> String? {
+        let fetcher = AppStoreUpdateStatusFetcher(
+            lookup: .appID("123456"),
+            currentVersionProvider: { "2.4.1" },
+            dataLoader: { _ in Self.lookupResponse(releaseNotes: notes) }
+        )
+
+        guard case .updateAvailable(let update) = try await fetcher.fetchStatus() else {
+            Issue.record("Expected an available update.")
+            return nil
+        }
+
+        return update.releaseNotes
+    }
+
+    /// A lookup result for version 2.5.0; `releaseNotes` is put into the JSON as it is, so it may hold escapes.
+    private nonisolated static func lookupResponse(releaseNotes: String) -> Data {
+        Data("""
+        {
+            "results": [
+                {
+                    "version": "2.5.0",
+                    "trackViewUrl": "https://apps.apple.com/app/id123456",
+                    "releaseNotes": "\(releaseNotes)"
+                }
+            ]
+        }
+        """.utf8)
+    }
 }

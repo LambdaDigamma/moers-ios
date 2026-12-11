@@ -11,4 +11,5 @@ import Foundation
 nonisolated struct AppStoreMetadata: Decodable, Sendable {
     let version: String
     let trackViewUrl: URL
+    let releaseNotes: String?
 }

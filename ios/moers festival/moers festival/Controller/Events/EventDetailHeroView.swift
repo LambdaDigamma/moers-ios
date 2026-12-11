@@ -7,10 +7,12 @@ struct EventDetailHeroView: View {
     let contentWidth: CGFloat
     let viewportHeight: CGFloat
 
+    /// The loaded picture's own shape, for a picture the server sent without a size.
+    @State private var loadedAspectRatio: CGFloat?
+
     private var height: CGFloat {
-        let width = CGFloat(max(image.width ?? 16, 1))
-        let height = CGFloat(max(image.height ?? 9, 1))
-        return min(contentWidth * height / width, viewportHeight * 0.65, 520)
+        let aspectRatio = image.aspectRatio ?? loadedAspectRatio ?? 16 / 9
+        return min(contentWidth / aspectRatio, viewportHeight * 0.65, 520)
     }
 
     var body: some View {
@@ -34,7 +36,10 @@ struct EventDetailHeroView: View {
     }
 
     private func artwork(height: CGFloat) -> some View {
-        EventDetailArtworkView(image: image, height: height)
+        EventDetailArtworkView(image: image, height: height) { size in
+            guard size.width > 0, size.height > 0 else { return }
+            loadedAspectRatio = size.width / size.height
+        }
             .accessibilityIdentifier("EventDetail.HeaderImage")
     }
 }

@@ -110,7 +110,8 @@ public final class AppUpdateController {
                 let presentation = AppUpdatePresentation(
                     version: update.version,
                     storeURL: update.storeURL,
-                    allowsDismissal: remoteConfiguration.enableClosing
+                    allowsDismissal: remoteConfiguration.enableClosing,
+                    releaseNotes: update.releaseNotes
                 )
 
                 if remoteConfiguration.forceUpdate {
@@ -121,7 +122,8 @@ public final class AppUpdateController {
                     banner = persistence.didDismissBanner(for: update.version) ? nil : AppUpdatePresentation(
                         version: update.version,
                         storeURL: update.storeURL,
-                        allowsDismissal: true
+                        allowsDismissal: true,
+                        releaseNotes: update.releaseNotes
                     )
                 }
         }
