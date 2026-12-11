@@ -937,7 +937,7 @@
     "CLANG_WARN__DUPLICATE_METHOD_MATCH": "YES",
     "CODE_SIGN_IDENTITY": "iPhone Developer",
     "COPY_PHASE_STRIP": "NO",
-    "CURRENT_PROJECT_VERSION": "79",
+    "CURRENT_PROJECT_VERSION": "80",
     "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
     "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
     "ENABLE_NS_ASSERTIONS[config=Release]": "NO",
