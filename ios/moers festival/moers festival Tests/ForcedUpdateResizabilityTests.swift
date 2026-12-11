@@ -25,10 +25,10 @@ final class ForcedUpdateResizabilityTests: XCTestCase {
         await settle(tabs.view)
         let sheet = try XCTUnwrap(tabs.presentedViewController as? UIHostingController<AppUpdateSheetView>)
         XCTAssertFalse(sheet.isModalInPresentation)
-        XCTAssertFalse((map.presentedViewController as? UINavigationController)?.viewControllers.first is NewMapDrawerViewController)
+        XCTAssertNil(presentedDrawer(of: map))
         tabs.updateForcedUpdateSheet(nil)
         await settle(tabs.view)
-        XCTAssertTrue((map.presentedViewController as? UINavigationController)?.viewControllers.first is NewMapDrawerViewController)
+        XCTAssertNotNil(presentedDrawer(of: map))
         map.suspendDrawerPresentation()
         await settle(tabs.view)
     }
@@ -44,7 +44,7 @@ final class ForcedUpdateResizabilityTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         await settle(tabs.view)
-        let drawer = try XCTUnwrap(map.presentedViewController as? UINavigationController)
+        let drawer = try XCTUnwrap(presentedDrawer(of: map))
         map.drawerDidSelectVenue(FestivalPlaceRowUi(id: -101, name: "Venue", description: "", timeInformation: nil))
         tabs.updateForcedUpdateSheet(presentation(version: "Cancelled", allowsDismissal: false))
         map.resumeDrawerPresentation()
@@ -63,9 +63,16 @@ final class ForcedUpdateResizabilityTests: XCTestCase {
             tabs.tabBarController(tabs, didSelect: map)
         }
         await settle(tabs.view)
-        XCTAssertTrue(map.presentedViewController === drawer)
+        XCTAssertTrue(presentedDrawer(of: map) === drawer)
         map.suspendDrawerPresentation()
         await settle(tabs.view)
+    }
+
+    /// The map presents its sheets from a child it keeps beside the tab bar.
+    private func presentedDrawer(of map: FestivalMapViewController) -> UINavigationController? {
+        map.children.lazy
+            .compactMap { $0.presentedViewController as? UINavigationController }
+            .first { $0.viewControllers.first is NewMapDrawerViewController }
     }
 
     private func makeTabs() -> TabBarController {
