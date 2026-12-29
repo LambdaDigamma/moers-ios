@@ -13,15 +13,16 @@ These instructions are for AI coding agents working in this repository. Keep the
 
 ## Project Map
 
-- Android Gradle root: `settings.gradle.kts` currently includes `:moers-android`, `:moers-festival-android`, and `:modules:*`.
-- Android feature modules live under `modules/`.
-- City Android app lives under `moers-android` with package `com.lambdadigamma.moers`.
-- Festival Android app lives under `moers-festival-android` with package `com.lambdadigamma.moersfestival`.
+- Run Gradle from the repository root. `settings.gradle.kts` maps the project names to folders under `android/`.
+- City Android app (`:moers-android`) lives under `android/city` with package `com.lambdadigamma.moers`.
+- Festival Android app (`:moers-festival-android`) lives under `android/festival` with package `com.lambdadigamma.moersfestival`.
+- Android libraries (`:modules:*`) live under `android/modules/`.
+- Technical notes live under `docs/android/` and `docs/ios/`, grouped by app. Integration records live under `docs/integration/`.
+- The Kotlin Multiplatform museum sample in `examples/kmp-museum/` contains `composeApp` and `shared`. The root Gradle build excludes both.
 - City iOS app lives under `ios/Moers.xcodeproj`.
 - Festival iOS app lives under `ios/moers festival`.
 - Reusable Swift package lives under `ios/CityOS`.
 - Marketing and App Store screenshot tooling lives under `marketing`.
-- `composeApp` and `shared` exist in the repository, but they are not included in the current root `settings.gradle.kts`. Verify the current Gradle settings before treating them as active build targets.
 
 ## Common Commands
 
@@ -55,5 +56,5 @@ These are references only. Do not run them without explicit approval.
 
 - Android release workflows: `.github/workflows/android-release.yml`, `.github/workflows/festival-android-release.yml`.
 - iOS release workflows: `.github/workflows/ios-release.yml`, `.github/workflows/festival-ios-release.yml`.
-- Android fastlane lanes live under `moers-android/fastlane` and `moers-festival-android/fastlane`.
+- Android fastlane lanes live under `android/city/fastlane` and `android/festival/fastlane`.
 - iOS fastlane lanes live under `ios/fastlane` and `ios/moers festival/fastlane`.

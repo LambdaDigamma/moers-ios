@@ -228,7 +228,7 @@ File queue:
 - [x] `ios/CityOS/Sources/Events/Events/Overview/DayItem.swift`: equal circles, single-line date text, and Dynamic Type.
 - [x] `ios/CityOS/Sources/Events/Events/Overview/DaySelector.swift`: equal cells, fitting row or horizontal scroll, selected-date visibility, and isolated previews.
 - [x] `ios/CityOS/Tests/EventsTests/ViewModel/DaySelectorLayoutTests.swift`: focused width, text-size, and scroll regression checks.
-- [x] `PAPERCUTS.md`: record the result for the reported date-strip issue.
+- [x] [PAPERCUTS.md](../../../PAPERCUTS.md): record the result for the reported date-strip issue.
 - [x] This report: record source, test, and device evidence.
 
 ```mermaid
@@ -364,7 +364,7 @@ The header retains an offline interactive preview. Rendered tests hold 30-, 120-
 
 The festival build and all six focused event-detail tests pass on Duo with iOS 27.2. A second focused run of the full-row seam check also passes. The title-transition, height-only resize, and horizontal overflow checks remain in place. Focused SwiftLint and the source diff check pass.
 
-The final native check confirms normal scrolling, Closed → Open resizing, and the 16-point text margin. A live open-display pull remains unverified: both the native drag and device-touch retry left the artwork unchanged. Their recordings are labelled `no-pull` and do not supply seam evidence. The held rendered pull states supply the extension-boundary checks; they do not replace live animation acceptance. This input limit remains recorded in `PAPERCUTS.md`.
+The final native check confirms normal scrolling, Closed → Open resizing, and the 16-point text margin. A live open-display pull remains unverified: both the native drag and device-touch retry left the artwork unchanged. Their recordings are labelled `no-pull` and do not supply seam evidence. The held rendered pull states supply the extension-boundary checks; they do not replace live animation acceptance. This input limit remains recorded in [PAPERCUTS.md](../../../PAPERCUTS.md).
 
 ## Event scroll width during resizing — 25 October 2026
 
@@ -393,7 +393,7 @@ The festival build and six focused tests pass on Duo with iOS 27.2. The layout t
 
 The live Duo check opens an event and scrolls its body. At 466 by 678 points, the scroll frame fills the host, the text clears the trailing controls, and the native indicator is at x = 460 with width = 3 points. Opening Duo keeps the same event in a 951-by-669-point split view. The 321-point schedule column leaves a 630-point detail host; metadata and body text stay clear of the divider and system controls.
 
-The live divider-drag check remains unverified because DeviceHub returned `noWindowsAvailable`; its accessibility value update did not move the divider. This tool limit is recorded in `PAPERCUTS.md`. The automated scene tests cover changing content widths and side insets. The live check restored the original closed portrait posture and changed no app settings or favorites.
+The live divider-drag check remains unverified because DeviceHub returned `noWindowsAvailable`; its accessibility value update did not move the divider. This tool limit is recorded in [PAPERCUTS.md](../../../PAPERCUTS.md). The automated scene tests cover changing content widths and side insets. The live check restored the original closed portrait posture and changed no app settings or favorites.
 
 ## Event text margins — 25 October 2026
 

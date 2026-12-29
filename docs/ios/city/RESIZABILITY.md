@@ -22,7 +22,7 @@ Readable content now measures the space offered to its own SwiftUI view. A backg
 
 The initial change removed an iPad-only condition from the shared split controller. The City app no longer creates that controller. Since 2026-10-05, its stable tab root keeps navigation and filter state through width changes. The shared split types remain available to other package callers.
 
-Map forms use the keyboard layout guide and safe-area side guides. Map lists use their own automatic scroll insets. Map search stays visible in a UIKit sheet with compact, medium, and large detents. Wide windows use a UIKit split view. Both layouts keep the same search state and navigation stack. See `MAP_PRESENTATION.md`.
+Map forms use the keyboard layout guide and safe-area side guides. Map lists use their own automatic scroll insets. Map search stays visible in a UIKit sheet with compact, medium, and large detents. Wide windows use a UIKit split view. Both layouts keep the same search state and navigation stack. See [MAP_PRESENTATION.md](MAP_PRESENTATION.md).
 
 Event details read separate left and right insets during layout. Text and controls clear those edges. The scroll view uses automatic insets and a 16-point bottom content margin. The stack cancels the automatic top gap so the image remains under the navigation bar. The no-image layout uses the top safe area once. The automatic-inset and header-offset changes from the concurrent festival work were preserved and reviewed.
 
@@ -89,7 +89,7 @@ The resize navigation loss and size-trait activity replay in the first two bulle
 - The shared event timer and subtitle consumers still include application lifecycle notifications. Migrate activation and timer restart together to the owning scene. These shared event-list controllers are separate from the current city Events tab.
 - The map address form has a pre-existing negative-width street-field constraint. It needs a separate form-layout fix.
 
-The actionable findings are also recorded in `PAPERCUTS.md`.
+The actionable findings are also recorded in [PAPERCUTS.md](../../../PAPERCUTS.md).
 
 ## Initial validation — 2026-10-02
 
@@ -184,4 +184,4 @@ A native iPad check also kept Settings and Map state through portrait → landsc
 
 The final retained UI captures confirm the Map background fix in light appearance and the Events search row with all five tabs and Filter visible. Evidence: [Map with native tabs](/Users/lennart/.codex/visualizations/2026/10/05/01a10c16-bc0f-7011-9e61-0b0c97cb78d3/ipad-portrait-map-tabs-fixed.png), [Events after search and filter reset](/Users/lennart/.codex/visualizations/2026/10/05/01a10c16-bc0f-7011-9e61-0b0c97cb78d3/ipad-portrait-events-tabs-search.png).
 
-The 2026-10-05 scope check preserved all 36 pre-existing files outside the two documentation files updated for that change. No commit or push was made in that check. The later Events review fixes and minimal package-lock correction are described in `EVENTS.md`.
+The 2026-10-05 scope check preserved all 36 pre-existing files outside the two documentation files updated for that change. No commit or push was made in that check. The later Events review fixes and minimal package-lock correction are described in [EVENTS.md](EVENTS.md).
