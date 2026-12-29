@@ -45,6 +45,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         
     }
     
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        Task { await RubbishBackgroundRefresh().scheduleNext() }
+    }
+
     // MARK: - State Restoration
     
     func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {

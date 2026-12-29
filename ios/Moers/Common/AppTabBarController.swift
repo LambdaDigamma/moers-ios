@@ -39,6 +39,8 @@ public class AppTabBarController: AppScaffold.TabBarController {
     let other: OtherCoordinator
     
     private var userInterfaceStyleRegistration: UITraitChangeRegistration?
+    private var rubbishRefresh: Task<Void, Never>?
+    private var lastRubbishRefresh: Date?
     private var isSuspendingMapForTabSelection = false
     private weak var pendingTabSelection: UIViewController?
     private lazy var appUpdatePresenter = makeAppUpdatePresenter()
@@ -90,6 +92,9 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
         if !isSnapshotting && !Self.isRunningTests {
             appUpdatePresenter.start()
+            for name in [UIApplication.didBecomeActiveNotification, UIApplication.significantTimeChangeNotification] {
+                NotificationCenter.default.addObserver(self, selector: #selector(loadRubbishData), name: name, object: nil)
+            }
         }
         
     }
@@ -98,7 +103,6 @@ public class AppTabBarController: AppScaffold.TabBarController {
         super.viewWillAppear(animated)
 
         applyTheming()
-        loadRubbishData()
     }
 
     public override func viewDidAppear(_ animated: Bool) {
@@ -111,6 +115,8 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
         if (firstLaunch.isFirstLaunch || !onboardingManager.userDidCompleteSetup) && !isSnapshotting {
             showBulletin()
+        } else if !isSnapshotting && !Self.isRunningTests {
+            loadRubbishData()
         }
 
     }
@@ -276,12 +282,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
     func registerRubbishMigrationStreet(_ street: RubbishCollectionStreet) {
         rubbishService.register(street)
         rubbishService.isEnabled = true
-        if rubbishService.remindersEnabled {
-            rubbishService.registerNotifications(
-                at: rubbishService.reminderHour ?? 20,
-                minute: rubbishService.reminderMinute ?? 0
-            )
-        }
+        rubbishService.refreshRemindersIfEnabled()
     }
 
     private func makeRubbishMigrationPage() -> BLTNPageItem {
@@ -291,9 +292,9 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
         page.actionHandler = { [weak self] item in
 
-            guard let item = item as? RubbishStreetPickerItem else { return }
+            guard let item = item as? RubbishStreetPickerItem, let street = item.selectedStreet else { return }
 
-            self?.registerRubbishMigrationStreet(item.selectedStreet)
+            self?.registerRubbishMigrationStreet(street)
 
             item.manager?.dismissBulletin(animated: true)
 
@@ -303,10 +304,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
         page.alternativeHandler = { [weak self] item in
 
-            self?.rubbishService.isEnabled = false
-            self?.rubbishService.remindersEnabled = false
-            self?.rubbishService.disableReminder()
-
+            // “Not now” leaves the saved address and reminder time available for a later retry.
             item.manager?.dismissBulletin(animated: true)
 
             self?.updateDashboard()
@@ -330,54 +328,44 @@ public class AppTabBarController: AppScaffold.TabBarController {
         
     }
     
-    private func loadRubbishData() {
-
-        let rubbishService = Container.shared.rubbishService()
-
-        if rubbishService.isEnabled &&
-            !firstLaunch.isFirstLaunch &&
-            onboardingManager.userDidCompleteSetup &&
-            rubbishService.rubbishStreet != nil {
-
-            Task {
-                do {
-                    let streets = try await rubbishService.loadRubbishCollectionStreets()
-
-                    await MainActor.run {
-                        let currentStreetName = rubbishService.rubbishStreet?.street ?? ""
-                        let currentStreetAddition = rubbishService.rubbishStreet?.streetAddition
-
-                        if let filteredStreet = streets.filter({
-                            $0.street == currentStreetName &&
-                            $0.streetAddition == currentStreetAddition
-                        }).first {
-
-                            rubbishService.register(filteredStreet)
-
-                            if rubbishService.remindersEnabled {
-                                rubbishService.registerNotifications(
-                                    at: rubbishService.reminderHour ?? 20,
-                                    minute: rubbishService.reminderMinute ?? 00
-                                )
-                            }
-
-                        } else {
-
-                            rubbishService.disableStreet()
-
-                            self.rubbishMigrationManager.backgroundViewStyle = .dimmed
-                            self.rubbishMigrationManager.statusBarAppearance = .hidden
-                            self.rubbishMigrationManager.showBulletin(above: self)
-
-                        }
-                    }
-                } catch {
-                    print("Error loading rubbish collection streets: \(error.localizedDescription)")
-                }
-            }
-
+    @objc private func loadRubbishData() {
+        let calendar = RubbishPickupItem.collectionCalendar
+        let today = calendar.startOfDay(for: Date())
+        guard viewIfLoaded?.window != nil, rubbishRefresh == nil,
+              !firstLaunch.isFirstLaunch, onboardingManager.userDidCompleteSetup,
+              rubbishService.isEnabled, let saved = rubbishService.rubbishStreet else { return }
+        if lastRubbishRefresh == today {
+            rubbishService.refreshRemindersIfEnabled()
+            return
         }
 
+        rubbishRefresh = Task { [weak self, rubbishService] in
+            defer { self?.rubbishRefresh = nil }
+            do {
+                let streets = try await rubbishService.loadRubbishCollectionStreets()
+                guard let self, !Task.isCancelled, !streets.isEmpty, rubbishService.isEnabled,
+                      rubbishService.rubbishStreet == saved else { return }
+
+                if let current = saved.currentMatch(in: streets) {
+                    if current != saved {
+                        rubbishService.register(current)
+                        updateDashboard()
+                    }
+                    rubbishService.refreshRemindersIfEnabled()
+                } else {
+                    rubbishService.invalidateRubbishReminderNotifications()
+                    guard presentedViewController == nil, !rubbishMigrationManager.isShowingBulletin else { return }
+                    rubbishMigrationManager.backgroundViewStyle = .dimmed
+                    rubbishMigrationManager.statusBarAppearance = .hidden
+                    rubbishMigrationManager.showBulletin(above: self)
+                }
+                lastRubbishRefresh = today
+            } catch {
+                guard !Task.isCancelled, rubbishService.isEnabled, rubbishService.rubbishStreet == saved else { return }
+                _ = rubbishService.restoreCachedReminders()
+                print("Error loading rubbish collection streets: \(error.localizedDescription)")
+            }
+        }
     }
 
     // MARK: - Helper -

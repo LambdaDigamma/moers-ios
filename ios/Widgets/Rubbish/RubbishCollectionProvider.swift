@@ -37,31 +37,29 @@ class RubbishCollectionProvider: TimelineProvider {
     
     func getTimeline(in context: Context, completion: @escaping (Timeline<RubbishCollectionEntry>) -> Void) {
         
-        let startOfNextDay = Calendar.autoupdatingCurrent.startOfDay(
-            for: Date(timeIntervalSinceNow: 60 * 60 * 24)
-        )
-        
-        if let street = rubbishService.rubbishStreet {
-            
-            Task {
+        let calendar = RubbishPickupItem.collectionCalendar
+        let now = Date()
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        let chooseStreet = String(localized: "Select your street in Mein Moers.")
+        Task {
+            var entry = RubbishCollectionEntry(date: now, rubbishPickupItems: [])
+            var refresh = nextDay
+            if rubbishService.isEnabled, let street = rubbishService.rubbishStreet {
                 do {
-                    let items = try await rubbishService.loadRubbishPickupItems(for: street)
-                    let entry = RubbishCollectionEntry(date: Date(), rubbishPickupItems: items)
-                    completion(.init(entries: [entry], policy: .after(startOfNextDay)))
+                    entry.rubbishPickupItems = try await rubbishService.loadRubbishPickupItems(for: street)
+                } catch RubbishLoadingError.noStreetConfigured {
+                    entry.notice = chooseStreet
                 } catch {
-                    print(error)
-                    completion(.init(entries: [], policy: .after(startOfNextDay)))
+                    entry.notice = String(localized: "Collection dates are unavailable.")
+                    refresh = min(nextDay, now.addingTimeInterval(30 * 60))
                 }
+            } else {
+                entry.notice = chooseStreet
             }
-            
-        } else {
-            
-            completion(.init(entries: [], policy: .after(startOfNextDay)))
-            
+            completion(.init(entries: [entry], policy: .after(refresh)))
         }
-        
     }
-    
+
     func placeholderEntry() -> RubbishCollectionEntry {
         
         return RubbishCollectionEntry(

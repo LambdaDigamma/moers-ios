@@ -145,6 +145,16 @@
         }
       }
     },
+    "Open Mein Moers to schedule more waste collection reminders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Mein Moers, um die nächsten Abfuhrerinnerungen zu laden."
+          }
+        }
+      }
+    },
     "Organic Waste" : {
       "localizations" : {
         "de" : {

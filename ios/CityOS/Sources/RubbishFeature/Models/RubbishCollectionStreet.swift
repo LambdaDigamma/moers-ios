@@ -39,6 +39,15 @@ nonisolated public struct RubbishCollectionStreet: Model, Codable, Equatable {
     public var displayName: String {
         return "\(street) \(streetAddition ?? "")"
     }
+
+    /// Tour numbers and the register year can change without changing an address.
+    /// A reused ID or a new house-number range requires an explicit selection.
+    public func currentMatch(in streets: [Self]) -> Self? {
+        let matches = streets.filter { $0.id == id }
+        guard matches.count == 1, let match = matches.first,
+              match.street == street, match.streetAddition == streetAddition else { return nil }
+        return match
+    }
     
     public init(
         id: Int,

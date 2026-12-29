@@ -21,11 +21,20 @@ final class MockNotificationCenter: UNUserNotificationCenterProtocol {
     
     var pendingNotifications: [UNNotificationRequest] = []
     var removedIdentifiers: [String] = []
+    var beforeAdd: (() async -> Void)?
+    var failNextAdd = false
+    var attemptedIdentifiers: [String] = []
     
     func add(_ request: UNNotificationRequest) async throws {
-        
-        addRequestExpectation?.fulfill()
+        attemptedIdentifiers.append(request.identifier)
+        await beforeAdd?()
+        if failNextAdd {
+            failNextAdd = false
+            throw URLError(.cannotWriteToFile)
+        }
+        pendingNotifications.removeAll { $0.identifier == request.identifier }
         pendingNotifications.append(request)
+        addRequestExpectation?.fulfill()
         
     }
     
@@ -36,7 +45,7 @@ final class MockNotificationCenter: UNUserNotificationCenterProtocol {
     }
 
     func pendingNotificationRequests() async -> [UNNotificationRequest] {
-        XCTFail("Use getPendingNotificationRequests(completionHandler:) for rubbish reminder invalidation.")
+        getPendingRequestsExpectation?.fulfill()
         return pendingNotifications
     }
     

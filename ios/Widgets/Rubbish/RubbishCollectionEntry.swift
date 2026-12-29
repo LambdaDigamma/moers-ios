@@ -15,6 +15,7 @@ public struct RubbishCollectionEntry: TimelineEntry {
     public var date: Date
     public var streetName: String = ""
     public var rubbishPickupItems: [RubbishPickupItem]
+    var notice: String?
     
     public init(
         date: Date,

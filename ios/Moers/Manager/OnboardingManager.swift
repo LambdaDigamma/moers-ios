@@ -24,6 +24,7 @@ public class OnboardingManager {
     @LazyInjected(\.locationService) var locationService: LocationService
     
     private let appearance: BLTNItemAppearance
+    lazy var reminderPermission = RubbishReminderPermission()
     
     public init() {
         self.appearance = OnboardingManager.makeAppearance()
@@ -243,9 +244,9 @@ public class OnboardingManager {
         
         page.actionHandler = { [weak self] item in
             
-            guard let item = item as? RubbishStreetPickerItem else { return }
+            guard let item = item as? RubbishStreetPickerItem, let street = item.selectedStreet else { return }
             
-            self?.rubbishService.register(item.selectedStreet)
+            self?.rubbishService.register(street)
             self?.rubbishService.isEnabled = true
             
             item.next = self?.makeRubbishReminderPage()
@@ -268,9 +269,13 @@ public class OnboardingManager {
         
     }
     
-    func makeRubbishReminderPage() -> BLTNPageItem {
-        
-        let page = RubbishReminderBulletinItem(title: String(localized: "Pick-up notifications"))
+    func makeRubbishReminderPage(for preferences: RubbishService? = nil) -> BLTNPageItem {
+        let service = preferences ?? rubbishService
+        let page = RubbishReminderBulletinItem(
+            title: String(localized: "Pick-up notifications"),
+            hour: service.reminderHour ?? 20, minute: service.reminderMinute ?? 0,
+            permission: reminderPermission
+        )
         page.descriptionText = String(localized: "Mein Moers can remind you to put your trash cans on the street in time.")
         page.image = #imageLiteral(resourceName: "NotificationPrompt")
         page.actionButtonTitle = String(localized: "Setup")
@@ -284,9 +289,7 @@ public class OnboardingManager {
             let hour = Calendar.current.component(.hour, from: item.picker.date)
             let minutes = Calendar.current.component(.minute, from: item.picker.date)
             
-            if let rubbishService = self?.rubbishService {
-                rubbishService.registerNotifications(at: hour, minute: minutes)
-            }
+            service.registerNotifications(at: hour, minute: minutes)
             
             AnalyticsManager.shared.logEnabledRubbishReminder(hour)
             

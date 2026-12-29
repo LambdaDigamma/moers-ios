@@ -66,9 +66,9 @@ final class DefaultRubbishServiceTests: XCTestCase {
 
         let reminderMinute = 15
 
-        rubbishService.reminderHour = reminderMinute
+        rubbishService.reminderMinute = reminderMinute
 
-        XCTAssertEqual(rubbishService.reminderHour, reminderMinute)
+        XCTAssertEqual(rubbishService.reminderMinute, reminderMinute)
 
     }
 

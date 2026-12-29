@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Collection dates are unavailable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Abfuhrtermine sind nicht verfügbar."
+          }
+        }
+      }
+    },
+    "Select your street in Mein Moers." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deine Straße in Mein Moers aus."
+          }
+        }
+      }
+    },
     "Departure Monitor" : {
       "localizations" : {
         "de" : {

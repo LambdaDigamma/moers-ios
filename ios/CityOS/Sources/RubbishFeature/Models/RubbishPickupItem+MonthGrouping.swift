@@ -11,7 +11,7 @@ public extension Collection where Element == RubbishPickupItem {
     
     func groupByMonths() -> [DateComponents : [RubbishPickupItem]] {
         
-        let calendar = Calendar.autoupdatingCurrent
+        let calendar = RubbishPickupItem.collectionCalendar
         
         let grouped = Dictionary(grouping: self) { item in
             return calendar.dateComponents([.day, .month, .year], from: item.date)
@@ -23,6 +23,7 @@ public extension Collection where Element == RubbishPickupItem {
     func groupByDayIntoSections() -> [RubbishSection] {
         
         let form = DateFormatter()
+        form.timeZone = RubbishPickupItem.collectionCalendar.timeZone
         form.doesRelativeDateFormatting = true
         form.dateStyle = .medium
         form.formattingContext = .standalone
