@@ -8,8 +8,6 @@
 import UIKit
 
 final class EventSectionHeaderView: UICollectionReusableView {
-    static let reuseIdentifier = "EventSectionHeaderView"
-
     private let titleLabel = UILabel()
     private let countLabel = UILabel()
 
@@ -30,18 +28,25 @@ final class EventSectionHeaderView: UICollectionReusableView {
 
     func configure(title: String, count: Int) {
         titleLabel.text = title
-        countLabel.text = count > 0 ? "\(count)" : nil
+        countLabel.text = count > 0 ? count.formatted() : nil
+        accessibilityLabel = title
+        accessibilityValue = countLabel.text
     }
 
     private func setup() {
-        titleLabel.font = UIFont.mmEventPreferredFont(forTextStyle: .headline, weight: .semibold)
+        isAccessibilityElement = true
+        accessibilityTraits = .header
+        titleLabel.numberOfLines = 0
+        titleLabel.font = .mmEventPreferredFont(forTextStyle: .title2, weight: .bold)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textColor = .label
 
-        countLabel.font = UIFont.mmEventPreferredFont(forTextStyle: .footnote, weight: .semibold)
+        countLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        countLabel.font = .preferredFont(forTextStyle: .subheadline)
         countLabel.adjustsFontForContentSizeCategory = true
         countLabel.textColor = .secondaryLabel
-        countLabel.textAlignment = .right
+        countLabel.textAlignment = .natural
+        countLabel.setContentHuggingPriority(.required, for: .horizontal)
 
         let stackView = UIStackView(arrangedSubviews: [titleLabel, countLabel])
         stackView.axis = .horizontal
@@ -54,10 +59,16 @@ final class EventSectionHeaderView: UICollectionReusableView {
             stackView.leadingAnchor.constraint(equalTo: leadingAnchor),
             stackView.trailingAnchor.constraint(equalTo: trailingAnchor),
             stackView.topAnchor.constraint(equalTo: topAnchor),
-            stackView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+            stackView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
         ])
     }
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 
+}
+
+#Preview("Events · Section", traits: .fixedLayout(width: 350, height: 50)) {
+    let header = EventSectionHeaderView()
+    header.configure(title: String(localized: "Upcoming"), count: 6)
+    return header
 }

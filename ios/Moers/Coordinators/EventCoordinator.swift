@@ -33,12 +33,10 @@ class EventCoordinator: Coordinator {
         eventViewController.coordinator = self
         
         self.navigationController.coordinator = self
+        navigationController.navigationBar.prefersLargeTitles = true
         self.navigationController.viewControllers = [eventViewController]
         self.navigationController.menuItem = generateMenuItem()
         self.eventViewController = eventViewController
-        
-//        Styling.applyStyling(navigationController: navigationController, statusBarStyle: .darkContent)
-        
     }
     
     private func generateMenuItem() -> MenuItem {

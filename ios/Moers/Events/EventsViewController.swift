@@ -35,6 +35,9 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         self.now = now
         self.referenceDate = now()
         super.init(nibName: nil, bundle: nil)
+        title = AppStrings.Menu.events
+        navigationItem.largeTitleDisplayMode = .always
+        configureSearch()
     }
 
     required init?(coder: NSCoder) {
@@ -46,8 +49,7 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
     private var loadTask: Task<Void, Never>?
     private var searchUpdateTask: Task<Void, Never>?
 
-    private var allEvents: [Event] = []
-    private var searchIndex: [Event.ID: String] = [:]
+    private var overview = EventOverview([])
     private var filter = EventFilter()
     private var searchText = ""
     private var isLoading = true
@@ -59,7 +61,6 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         super.viewDidLoad()
 
         configureView()
-        configureSearch()
         configureCollectionView()
         configureDataSource()
         NotificationCenter.default.addObserver(self, selector: #selector(calendarDayChanged), name: .NSCalendarDayChanged, object: nil)
@@ -71,10 +72,6 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
-        if #available(iOS 26.0, *) {
-            self.collectionView.rightEdgeEffect.style = .soft
-        }
-        
         UserActivity.current = UserActivities.configureEvents()
     }
 
@@ -98,18 +95,17 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         loadTask?.cancel()
         searchUpdateTask?.cancel()
     }
+}
 
-    private func configureView() {
-        title = AppStrings.Menu.events
-        view.backgroundColor = .systemGroupedBackground
-        navigationItem.largeTitleDisplayMode = .never
+private extension EventsViewController {
+    func configureView() {
+        view.backgroundColor = .systemBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             image: UIImage(systemName: "line.3.horizontal.decrease.circle"),
             style: .plain,
             target: self,
             action: #selector(showFilters)
         )
-        navigationController?.navigationBar.prefersLargeTitles = true
     }
 
     private func configureSearch() {
@@ -127,112 +123,70 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
     }
 
     private func configureCollectionView() {
-        collectionView = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
-        collectionView.backgroundColor = .systemGroupedBackground
+        let layout = UICollectionViewCompositionalLayout { [weak self] index, environment in
+            (self?.section(at: index) ?? .loading).layout(in: environment)
+        }
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.backgroundColor = .systemBackground
         collectionView.delegate = self
+        if #available(iOS 26, *) { collectionView.topEdgeEffect.style = .hard }
         collectionView.accessibilityIdentifier = "events.list"
         let refreshControl = UIRefreshControl()
         refreshControl.addTarget(self, action: #selector(refreshEvents), for: .valueChanged)
         collectionView.refreshControl = refreshControl
         collectionView.alwaysBounceVertical = true
         collectionView.translatesAutoresizingMaskIntoConstraints = false
-        collectionView.register(
-            EventLoadingCell.self,
-            forCellWithReuseIdentifier: EventLoadingCell.reuseIdentifier
-        )
-        collectionView.register(
-            EventQuickFilterCell.self,
-            forCellWithReuseIdentifier: EventQuickFilterCell.reuseIdentifier
-        )
-        collectionView.register(
-            EventSpotlightCell.self,
-            forCellWithReuseIdentifier: EventSpotlightCell.reuseIdentifier
-        )
-        collectionView.register(
-            EventListCell.self,
-            forCellWithReuseIdentifier: EventListCell.reuseIdentifier
-        )
-        collectionView.register(
-            EventEmptyCell.self,
-            forCellWithReuseIdentifier: EventEmptyCell.reuseIdentifier
-        )
-        collectionView.register(
-            EventSectionHeaderView.self,
-            forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
-            withReuseIdentifier: EventSectionHeaderView.reuseIdentifier
-        )
-
         view.addSubview(collectionView)
+        setContentScrollView(collectionView)
 
         NSLayoutConstraint.activate([
-            collectionView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            collectionView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
 
     private func configureDataSource() {
-        dataSource = DataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
-            guard let self else { return UICollectionViewCell() }
-
+        let loading = UICollectionView.CellRegistration<EventLoadingCell, EventItem> { cell, _, _ in
+            cell.startAnimating()
+        }
+        let quickFilter = UICollectionView.CellRegistration<EventQuickFilterCell, EventQuickFilter> { [weak self] cell, _, quickFilter in
+            guard let self else { return }
+            cell.configure(with: quickFilter, isSelected: quickFilter.option.isSelected(in: filter))
+        }
+        let spotlight = UICollectionView.CellRegistration<EventSpotlightCell, Event> { [calendar] cell, _, event in
+            cell.configure(with: event, calendar: calendar)
+        }
+        let row = UICollectionView.CellRegistration<EventListCell, Event> { [weak self] cell, _, event in
+            guard let self else { return }
+            let today = EventFormatter.overlapsToday(event, calendar: calendar, now: referenceDate)
+            cell.configure(with: event, calendar: calendar, today: today)
+        }
+        let empty = UICollectionView.CellRegistration<EventEmptyCell, EventItem> { [weak self] cell, _, item in
+            guard case .empty(let title, let message) = item else { return }
+            cell.configure(title: title, message: message, onRetry: self?.errorMessage == nil ? nil : { [weak self] in
+                self?.loadData()
+            })
+        }
+        dataSource = DataSource(collectionView: collectionView) { collection, indexPath, item in
             switch item {
-            case .loading:
-                let cell = collectionView.dequeueReusableCell(
-                    withReuseIdentifier: EventLoadingCell.reuseIdentifier,
-                    for: indexPath
-                ) as! EventLoadingCell
-                cell.startAnimating()
-                return cell
-            case .quickFilter(let quickFilter):
-                let cell = collectionView.dequeueReusableCell(
-                    withReuseIdentifier: EventQuickFilterCell.reuseIdentifier,
-                    for: indexPath
-                ) as! EventQuickFilterCell
-                cell.configure(with: quickFilter, isSelected: quickFilter.option.isSelected(in: filter))
-                return cell
-            case .spotlight(let event):
-                let cell = collectionView.dequeueReusableCell(
-                    withReuseIdentifier: EventSpotlightCell.reuseIdentifier,
-                    for: indexPath
-                ) as! EventSpotlightCell
-                cell.configure(with: event)
-                return cell
-            case .event(let event):
-                let cell = collectionView.dequeueReusableCell(
-                    withReuseIdentifier: EventListCell.reuseIdentifier,
-                    for: indexPath
-                ) as! EventListCell
-                cell.configure(with: event, emphasized: isEmphasized(event))
-                return cell
-            case .empty(let title, let message):
-                let cell = collectionView.dequeueReusableCell(
-                    withReuseIdentifier: EventEmptyCell.reuseIdentifier,
-                    for: indexPath
-                ) as! EventEmptyCell
-                cell.configure(title: title, message: message, onRetry: errorMessage == nil ? nil : { [weak self] in
-                    self?.loadData()
-                })
-                return cell
+            case .loading: collection.dequeueConfiguredReusableCell(using: loading, for: indexPath, item: item)
+            case .quickFilter(let filter): collection.dequeueConfiguredReusableCell(using: quickFilter, for: indexPath, item: filter)
+            case .spotlight(let event): collection.dequeueConfiguredReusableCell(using: spotlight, for: indexPath, item: event)
+            case .event(let event): collection.dequeueConfiguredReusableCell(using: row, for: indexPath, item: event)
+            case .empty: collection.dequeueConfiguredReusableCell(using: empty, for: indexPath, item: item)
             }
         }
 
-        dataSource.supplementaryViewProvider = { [weak self] collectionView, kind, indexPath in
-            guard kind == UICollectionView.elementKindSectionHeader,
-                  let self,
-                  let section = self.section(at: indexPath.section),
-                  let title = section.title else {
-                return nil
-            }
-
-            let headerView = collectionView.dequeueReusableSupplementaryView(
-                ofKind: kind,
-                withReuseIdentifier: EventSectionHeaderView.reuseIdentifier,
-                for: indexPath
-            ) as! EventSectionHeaderView
-            headerView.configure(title: title, count: self.sectionCounts[section, default: 0])
-
-            return headerView
+        let header = UICollectionView.SupplementaryRegistration<EventSectionHeaderView>(
+            elementKind: UICollectionView.elementKindSectionHeader
+        ) { [weak self] view, _, indexPath in
+            guard let self, let section = section(at: indexPath.section), let title = section.title else { return }
+            view.configure(title: title, count: sectionCounts[section, default: 0])
+        }
+        dataSource.supplementaryViewProvider = { collection, _, indexPath in
+            collection.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
         }
     }
 
@@ -268,18 +222,13 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         }
     }
 
-    private func updateEvents(_ events: [Event]) {
-        allEvents = sorted(Event.unique(events))
-        searchIndex = Dictionary(allEvents.map { ($0.id, EventFormatter.searchableText(for: $0)) }, uniquingKeysWith: { first, _ in first })
-    }
-
     private func handleLoadingProgress(_ events: [Event]) {
-        updateEvents(events + allEvents)
+        overview = EventOverview(events + overview.events)
         applySnapshot(animated: false)
     }
 
     private func handleLoadedEvents(_ events: [Event]) {
-        updateEvents(events)
+        overview = EventOverview(events)
         isLoading = false
         collectionView.refreshControl?.endRefreshing()
         errorMessage = nil
@@ -290,7 +239,7 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         isLoading = false
         collectionView.refreshControl?.endRefreshing()
         if let partialError = error as? EventIndexLoadError {
-            updateEvents(partialError.events + allEvents)
+            overview = EventOverview(partialError.events + overview.events)
             errorMessage = String(localized: "Some events could not be loaded. Try again.")
         } else {
             errorMessage = String(localized: "Check your connection and try again.")
@@ -304,7 +253,7 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
 
         var snapshot = Snapshot()
 
-        if isLoading && allEvents.isEmpty {
+        if isLoading && overview.events.isEmpty {
             snapshot.appendSections([.loading])
             snapshot.appendItems([.loading], toSection: .loading)
             apply(snapshot, animated: animated)
@@ -312,13 +261,12 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         }
 
         snapshot.appendSections([.quickFilters])
-        let options = EventFilterOptions(events: allEvents)
+        let options = EventFilterOptions(events: overview.events)
         let quickFilters = EventQuickFilter.all.filter { $0 != .free || options.supportsFreeFilter }
         snapshot.appendItems(quickFilters.map { .quickFilter($0) }, toSection: .quickFilters)
 
-        let events = visibleEvents()
-
-        if events.isEmpty {
+        let sections = overview.sections(filter: filter, searchText: searchText, calendar: calendar, now: referenceDate)
+        if sections.isEmpty {
             if isLoading {
                 snapshot.appendSections([.loading])
                 snapshot.appendItems([.loading], toSection: .loading)
@@ -336,15 +284,12 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
             snapshot.appendItems([emptyItem()], toSection: .empty)
         }
 
-        let spotlights = spotlightEvents(from: events)
-        if !spotlights.isEmpty {
-            append(spotlights, as: .spotlights, item: EventItem.spotlight, to: &snapshot)
+        for (section, events) in sections {
+            sectionCounts[section] = events.count
+            snapshot.appendSections([section])
+            let item = section == .spotlights ? EventItem.spotlight : EventItem.event
+            snapshot.appendItems(events.map(item), toSection: section)
         }
-
-        append(todayEvents(from: events), as: .today, item: EventItem.event, to: &snapshot)
-        append(tomorrowEvents(from: events), as: .tomorrow, item: EventItem.event, to: &snapshot)
-        append(nextDaysEvents(from: events), as: .nextDays, item: EventItem.event, to: &snapshot)
-        append(futureEvents(from: events), as: .future, item: EventItem.event, to: &snapshot)
 
         apply(snapshot, animated: animated)
         updateFilterButton()
@@ -416,7 +361,7 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
     @objc private func showFilters() {
         let filterViewController = EventFilterViewController(
             filter: filter,
-            options: EventFilterOptions(events: allEvents)
+            options: EventFilterOptions(events: overview.events)
         )
         filterViewController.onApply = { [weak self] filter in
             self?.suppressCollectionSelectionsDuringSheetDismissal()
@@ -511,69 +456,6 @@ extension EventsViewController: UICollectionViewDelegate {
 
 private extension EventsViewController {
 
-    private func append(
-        _ events: [Event],
-        as section: EventSection,
-        item: (Event) -> EventItem,
-        to snapshot: inout Snapshot
-    ) {
-        guard !events.isEmpty else { return }
-
-        sectionCounts[section] = events.count
-        snapshot.appendSections([section])
-        snapshot.appendItems(events.map(item), toSection: section)
-    }
-
-    func visibleEvents() -> [Event] {
-        let query = normalizedSearchText(searchText)
-
-        return allEvents.filter { event in
-            guard let start = event.startDate,
-                  start.timeIntervalSinceReferenceDate >= calendar.startOfDay(for: referenceDate).timeIntervalSinceReferenceDate
-                    || (event.endDate ?? start) > calendar.startOfDay(for: referenceDate),
-                  filter.matches(event, calendar: calendar, now: referenceDate) else { return false }
-
-            if query.isEmpty {
-                return true
-            }
-
-            let searchableText = searchIndex[event.id] ?? EventFormatter.searchableText(for: event)
-            return query.allSatisfy { searchableText.contains($0) }
-        }
-    }
-
-    func spotlightEvents(from events: [Event]) -> [Event] {
-        Array(events
-            .filter { event in
-                event.image != nil
-                && (
-                    EventFormatter.overlapsToday(event, calendar: calendar, now: referenceDate)
-                    || EventFormatter.overlapsDay(event, dayOffset: 1, calendar: calendar, now: referenceDate)
-                    || EventFormatter.isNextDaysEvent(event, calendar: calendar, now: referenceDate)
-                )
-            }
-            .prefix(6))
-    }
-
-    func todayEvents(from events: [Event]) -> [Event] {
-        events.filter { EventFormatter.overlapsToday($0, calendar: calendar, now: referenceDate) }
-    }
-
-    func tomorrowEvents(from events: [Event]) -> [Event] {
-        events.filter {
-            !EventFormatter.overlapsToday($0, calendar: calendar, now: referenceDate)
-            && EventFormatter.overlapsDay($0, dayOffset: 1, calendar: calendar, now: referenceDate)
-        }
-    }
-
-    func nextDaysEvents(from events: [Event]) -> [Event] {
-        events.filter { EventFormatter.isNextDaysEvent($0, calendar: calendar, now: referenceDate) }
-    }
-
-    func futureEvents(from events: [Event]) -> [Event] {
-        events.filter { EventFormatter.isFutureEvent($0, calendar: calendar, now: referenceDate) }
-    }
-
     func emptyItem() -> EventItem {
         if let errorMessage {
             return .empty(
@@ -595,33 +477,6 @@ private extension EventsViewController {
         )
     }
 
-    func sorted(_ events: [Event]) -> [Event] {
-        events.sorted { first, second in
-            switch (first.startDate, second.startDate) {
-            case let (firstDate?, secondDate?):
-                if firstDate == secondDate {
-                    return first.name.localizedStandardCompare(second.name) == .orderedAscending
-                }
-
-                return firstDate < secondDate
-            case (.some, .none):
-                return true
-            case (.none, .some):
-                return false
-            case (.none, .none):
-                return first.name.localizedStandardCompare(second.name) == .orderedAscending
-            }
-        }
-    }
-
-    func normalizedSearchText(_ value: String) -> [String] {
-        EventSearchTextNormalizer().normalize(value).split(whereSeparator: \.isWhitespace).map(String.init)
-    }
-
-    func isEmphasized(_ event: Event) -> Bool {
-        EventFormatter.overlapsToday(event, calendar: calendar, now: referenceDate) || EventFormatter.overlapsDay(event, dayOffset: 1, calendar: calendar, now: referenceDate)
-    }
-
     func section(at index: Int) -> EventSection? {
         guard dataSource != nil else { return nil }
 
@@ -630,110 +485,15 @@ private extension EventsViewController {
 
         return sections[index]
     }
-
-    func makeLayout() -> UICollectionViewLayout {
-        UICollectionViewCompositionalLayout { [weak self] sectionIndex, environment in
-            guard let self, let section = self.section(at: sectionIndex) else {
-                return Self.listSectionLayout(hasHeader: false)
-            }
-
-            switch section {
-            case .loading, .empty:
-                return Self.cardSectionLayout(height: 220)
-            case .quickFilters:
-                return Self.quickFilterSectionLayout(environment: environment)
-            case .spotlights:
-                return Self.spotlightSectionLayout(environment: environment)
-            case .today, .tomorrow, .nextDays, .future:
-                return Self.listSectionLayout(hasHeader: true)
-            }
-        }
-    }
-
-    static func quickFilterSectionLayout(environment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
-        let usesVerticalRows = environment.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        let itemSize = NSCollectionLayoutSize(
-            widthDimension: usesVerticalRows ? .fractionalWidth(1) : .estimated(104),
-            heightDimension: .estimated(34)
-        )
-        let item = NSCollectionLayoutItem(layoutSize: itemSize)
-        let group = NSCollectionLayoutGroup.horizontal(layoutSize: itemSize, subitems: [item])
-        let section = NSCollectionLayoutSection(group: group)
-        section.orthogonalScrollingBehavior = usesVerticalRows ? .none : .continuous
-        section.interGroupSpacing = 8
-        section.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 20, bottom: 12, trailing: 20)
-
-        return section
-    }
-
-    static func spotlightSectionLayout(environment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
-        let usesVerticalRows = environment.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        let itemSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1),
-            heightDimension: .estimated(138)
-        )
-        let item = NSCollectionLayoutItem(layoutSize: itemSize)
-        let groupSize = NSCollectionLayoutSize(
-            widthDimension: usesVerticalRows ? .fractionalWidth(1) : .absolute(
-                max(1, min(environment.container.effectiveContentSize.width * 0.88,
-                           environment.container.effectiveContentSize.width - 40))
-            ),
-            heightDimension: .estimated(138)
-        )
-        let group = NSCollectionLayoutGroup.horizontal(layoutSize: groupSize, subitems: [item])
-        let section = NSCollectionLayoutSection(group: group)
-        section.orthogonalScrollingBehavior = usesVerticalRows ? .none : .continuousGroupLeadingBoundary
-        section.interGroupSpacing = 12
-        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 18, trailing: 20)
-        section.boundarySupplementaryItems = [sectionHeader()]
-
-        return section
-    }
-
-    static func listSectionLayout(hasHeader: Bool) -> NSCollectionLayoutSection {
-        let itemSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1),
-            heightDimension: .estimated(80)
-        )
-        let item = NSCollectionLayoutItem(layoutSize: itemSize)
-        let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
-        let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 7
-        section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 20, bottom: 18, trailing: 20)
-
-        if hasHeader {
-            section.boundarySupplementaryItems = [sectionHeader()]
-        }
-
-        return section
-    }
-
-    static func cardSectionLayout(height: CGFloat) -> NSCollectionLayoutSection {
-        let itemSize = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1),
-            heightDimension: .absolute(height)
-        )
-        let item = NSCollectionLayoutItem(layoutSize: itemSize)
-        let group = NSCollectionLayoutGroup.vertical(layoutSize: itemSize, subitems: [item])
-        let section = NSCollectionLayoutSection(group: group)
-        section.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 20, trailing: 20)
-
-        return section
-    }
-
-    static func sectionHeader() -> NSCollectionLayoutBoundarySupplementaryItem {
-        NSCollectionLayoutBoundarySupplementaryItem(
-            layoutSize: NSCollectionLayoutSize(
-                widthDimension: .fractionalWidth(1),
-                heightDimension: .estimated(34)
-            ),
-            elementKind: UICollectionView.elementKindSectionHeader,
-            alignment: .top
-        )
-    }
-
 }
 
-#Preview("Events without a service") {
-    UINavigationController(rootViewController: EventsViewController())
+#Preview("City events") {
+    let events = [
+        Event(id: 1, name: "Museum tour: art and local history", startDate: Date(), category: "Exhibition"),
+        Event(id: 2, name: "Open stage", startDate: Date().addingTimeInterval(86_400), category: "Music")
+    ]
+    let service = StaticEventService(events: .success(events))
+    let navigation = UINavigationController(rootViewController: EventsViewController(eventService: service))
+    navigation.navigationBar.prefersLargeTitles = true
+    return navigation
 }

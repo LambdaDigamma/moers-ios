@@ -24,6 +24,8 @@ The initial change removed an iPad-only condition from the shared split controll
 
 Map forms use the keyboard layout guide and safe-area side guides. Map lists use their own automatic scroll insets. Map search stays visible in a UIKit sheet with compact, medium, and large detents. Wide windows use a UIKit split view. Both layouts keep the same search state and navigation stack. See [MAP_PRESENTATION.md](MAP_PRESENTATION.md).
 
+The [Events overview](EVENTS.md) now extends the collection view to all four edges. Its content respects the safe area at rest.
+
 Event details read separate left and right insets during layout. Text and controls clear those edges. The scroll view uses automatic insets and a 16-point bottom content margin. The stack cancels the automatic top gap so the image remains under the navigation bar. The no-image layout uses the top safe area once. The automatic-inset and header-offset changes from the concurrent festival work were preserved and reviewed.
 
 ```mermaid

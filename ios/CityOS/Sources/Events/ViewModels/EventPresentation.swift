@@ -28,14 +28,15 @@ nonisolated public enum EventPresentation {
     public static func dateRange(
         for event: Event,
         calendar: Calendar = .autoupdatingCurrent,
-        locale: Locale = .autoupdatingCurrent
+        locale: Locale = .autoupdatingCurrent,
+        includesStartDay: Bool = true
     ) -> String? {
         guard event.showsDateComponent, let startDate = event.startDate else { return nil }
         if !event.showsTimeComponent {
-            return dateString(startDate, template: "EddMM", calendar: calendar, locale: locale)
+            return includesStartDay ? dateString(startDate, template: "EddMM", calendar: calendar, locale: locale) : nil
         }
-        let start = dateString(startDate, template: "EddMMjm", calendar: calendar, locale: locale)
-        guard let endDate = event.endDate else { return start }
+        let start = dateString(startDate, template: includesStartDay ? "EddMMjm" : "jm", calendar: calendar, locale: locale)
+        guard let endDate = event.endDate, !calendar.isDate(startDate, equalTo: endDate, toGranularity: .minute) else { return start }
         let template = calendar.isDate(startDate, inSameDayAs: endDate) ? "jm" : "EddMMjm"
         let end = dateString(endDate, template: template, calendar: calendar, locale: locale)
         return "\(start) – \(end)"

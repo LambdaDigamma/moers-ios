@@ -395,6 +395,17 @@
         }
       }
     },
+    "Favorite" : {
+      "comment" : "Accessibility value for a saved event.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorit"
+          }
+        }
+      }
+    },
     "Favorites" : {
       "localizations" : {
         "de" : {
@@ -685,6 +696,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mein Moers can use your location to find shops close to you and display nearby petrol prices."
+          }
+        }
+      }
+    },
+    "More Events" : {
+      "comment" : "Events that do not show a public date.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Veranstaltungen"
           }
         }
       }
