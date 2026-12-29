@@ -329,3 +329,49 @@ Eight independent fixes are covered by the UIKit review PRs: Info URL parameters
 - Reproduction: Invoke `SceneDelegate.windowScene(_:performActionFor:completionHandler:)` with a callback spy. The handler forwards the shortcut to the tab controller but never calls the completion handler, including when no application controller exists.
 - Source: `ios/moers festival/moers festival/SceneDelegate.swift`, quick-action handler.
 - Next step: Return whether the shortcut was handled from the routing code, call the completion handler on each path, and add focused recognized/unrecognized shortcut tests. This remains separate from the list presentation and lifetime changes.
+
+## City waste picker could accept an empty selection (merged in [iOS #108](https://github.com/LambdaDigamma/moers-ios/pull/108), 29 December 2026)
+
+- In the iOS onboarding, migration or Settings picker, delay the street request, return an empty array or simulate a network failure. Continue previously accepted a tap with a nil index.
+- The picker now checks the index on every action. A failed request offers Retry. Location lookup cannot select an ambiguous street. On the simulator the placeholder disabled Continue. A valid row enabled it.
+
+## City waste reminders used the wrong month or lost a replacement (merged in [iOS #108](https://github.com/LambdaDigamma/moers-ios/pull/108), 29 December 2026)
+
+- Give `DefaultRubbishService` a 1 June 2027 pickup. It previously used 1 July. Across 2027 the calculation gave 2,984 incorrect dates for 974 street IDs. Repeating registration also removed all 13 replacements in one test with immediate callbacks.
+- The previous Berlin day now supplies all date components. The simulator replay verified the 31 May trigger and all 84,464 day groups. A delayed write no longer restores a cancelled request. See the [capacity and refill checks](docs/integration/2026-12-29-city-app-contracts.md#native-background-refresh-and-fallback) for apps left closed.
+
+## City saved streets could outlive their house number range (merged in [iOS #108](https://github.com/LambdaDigamma/moers-ios/pull/108) and [Android #109](https://github.com/LambdaDigamma/moers-ios/pull/109), 29 December 2026)
+
+- With the [December and January samples](docs/integration/2026-12-29-city-app-contracts.md#waste-data-and-reminders), both apps previously retained 763 in January and received no dates. Number 104 belongs to 762 in 2027. The even range for 1054 starts at 106.
+- Both apps now check the active register before loading dates. Android replaces the full register and checks the prior saved range. A legacy 579 requires confirmation. Verify a physical upgrade with a changed range before release.
+
+## City Android could keep a reminder for the wrong street (merged in [Android #109](https://github.com/LambdaDigamma/moers-ios/pull/109), 29 December 2026)
+
+- Select 287 successfully, switch to 1053 offline and inspect `RubbishRepository.setStreet`. The selection previously changed and the dates disappeared while the previous reminder remained.
+- The switch now loads pickups before saving. The offline emulator kept the existing 763 selection. Choosing 1060 after confirmation kept the selected time and scheduled 91 jobs. The worker also rejects expired, disabled or mismatched jobs.
+
+## City lists omit ongoing favorites (29 December 2026)
+
+- Save events 1 and 2 and a future event. Both details return 200 and both end in 2035. The public index only lists starts from today. After refresh, both clients show only the future favorite. The IDs remain saved. On Android a simulated null page data field also removed 30 records.
+- Decide how the index should cover ongoing events. If it stays limited to future starts, resolve missing favorites by detail and respect withdrawals. Reject incomplete pages before replacing the Android cache.
+
+## City parking can show old occupancy as live (29 December 2026)
+
+- Read the parking index, dashboard and detail. The source reported outdated data with a six-hour threshold and an October timestamp. Both apps ignore the source object and use 24 hours on the newest timestamp. Android calculated 1,857 free spaces. The iOS list still showed seven open areas with positive capacity.
+- Use the API status and notice. Hide unreliable counts on every surface, including when a cached result expires. Keep parking locations available.
+
+## City Android release and permission checks (29 December 2026)
+
+- The city Fastlane test lane only selects `:moers-android:test`. The app has no unit test sources. The internal distribution workflow skips this lane. Include the relevant module tests in the checks before distribution.
+- In `OnboardingLocationScreen`, give approximate location only. The screen requests fine location alone and treats the missing fine grant as denial. Test precise, approximate and denied access on Android 12 or later. Compare the street picker, which requests both permissions.
+- The Android 16 emulator kept general access enabled while I disabled the waste notification channel. The switch turned off. The settings action opened the channel. Enabling it again restored 17:46. The selection, pending jobs and stored preferences stayed unchanged. Verify device-specific behavior on a physical upgrade.
+
+## Generated city clients can lose source details (29 December 2026)
+
+- Select the three parking and four waste operations in the deployed `openapi.yml`. With the Festival generator settings, Swift 1.14.4 skipped both nullable object unions in `DataSource`. The real response decoded without its warning or contact. Kotlin generated contextual `BigDecimal` fields and failed when the app decoded parking numbers.
+- See the [isolated generator tests](docs/integration/2026-12-29-city-app-contracts.md#generator-tests-on-the-current-document) for verified, local input changes. Check populated and null objects, unknown statuses and timestamps before switching the app services. Keep the public document unchanged.
+
+## Festival API pin still includes the removed feed operation (29 December 2026)
+
+- Compare `api/openapi-festival.yml` at its pinned revision with the deployed document. Both use version 2026-12-01. The old feed route returned 404 and the current news screen returned 200. Both current apps use the screen. The Swift contract test and Android mock still name the old operation.
+- Update the pin, tests and mock together when regenerating. Check removed paths against deployed versions in CI. See the [API comparison](docs/integration/2026-12-29-city-app-contracts.md#first-openapi-integration).
