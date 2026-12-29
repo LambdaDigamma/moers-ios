@@ -8,8 +8,6 @@
 import UIKit
 
 final class EventEmptyCell: UICollectionViewCell {
-    static let reuseIdentifier = "EventEmptyCell"
-
     private let imageView = UIImageView()
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
@@ -44,6 +42,7 @@ final class EventEmptyCell: UICollectionViewCell {
         titleLabel.font = UIFont.mmEventPreferredFont(forTextStyle: .headline, weight: .semibold)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textColor = .label
+        titleLabel.numberOfLines = 0
         titleLabel.textAlignment = .center
 
         messageLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
@@ -52,7 +51,12 @@ final class EventEmptyCell: UICollectionViewCell {
         messageLabel.numberOfLines = 0
         messageLabel.textAlignment = .center
 
-        retryButton.setTitle(String(localized: "Try Again"), for: .normal)
+        var retry = UIButton.Configuration.gray()
+        retry.title = String(localized: "Try Again")
+        retry.baseForegroundColor = .label
+        retry.cornerStyle = .capsule
+        retry.buttonSize = .large
+        retryButton.configuration = retry
         retryButton.accessibilityIdentifier = "events.retry"
         retryButton.addAction(UIAction { [weak self] _ in self?.onRetry?() }, for: .touchUpInside)
         let stackView = UIStackView(arrangedSubviews: [imageView, titleLabel, messageLabel, retryButton])
@@ -65,10 +69,16 @@ final class EventEmptyCell: UICollectionViewCell {
         NSLayoutConstraint.activate([
             stackView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 24),
             stackView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -24),
-            stackView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            stackView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 40),
+            stackView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -40),
         ])
     }
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
+}
 
+#Preview("Events · Retry", traits: .fixedLayout(width: 350, height: 260)) {
+    let cell = EventEmptyCell()
+    cell.configure(title: String(localized: "Events could not be loaded"), message: String(localized: "Check your connection and try again."), onRetry: {})
+    return cell
 }
