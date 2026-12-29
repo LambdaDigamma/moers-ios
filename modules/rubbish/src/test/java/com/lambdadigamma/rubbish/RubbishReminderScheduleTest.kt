@@ -1,7 +1,11 @@
 package com.lambdadigamma.rubbish
 
 import com.lambdadigamma.rubbish.RubbishScheduleViewModel.Companion.toDays
+import com.lambdadigamma.rubbish.notifications.RubbishScheduleNotificationWorker
+import com.lambdadigamma.rubbish.settings.RubbishSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.LocalDate
@@ -44,5 +48,31 @@ class RubbishReminderScheduleTest {
 
         assertEquals(3, days.size)
         assertEquals(listOf(RubbishWasteType.RESIDUAL, RubbishWasteType.PAPER), days.last().types)
+    }
+
+    @Test
+    fun `a travelling device still schedules the evening before in Berlin across summer time`() {
+        val abroad = LocalDateTime.of(2027, 3, 27, 12, 0).atZone(ZoneId.of("America/New_York"))
+        val pickup = RubbishCollectionItem(date = "2027-03-29", type = RubbishWasteType.CUTTINGS)
+        val reminder = RubbishRepository.reminderSchedule(listOf(pickup), LocalTime.of(20, 0), abroad).single()
+        assertEquals(Duration.ofHours(26), reminder.delay)
+    }
+
+    @Test
+    fun `worker suppresses wrong street delayed disabled and unconfirmed reminders`() {
+        val settings = RubbishSettings.newBuilder()
+            .setRemindersEnabled(true)
+            .setRubbishCollectionStreet(RubbishSettings.RubbishCollectionStreet.newBuilder().setId(225))
+            .build()
+        val today = LocalDate.of(2027, 1, 5)
+        val tomorrow = today.plusDays(1).toEpochDay()
+        fun current(s: RubbishSettings, id: Long = 225, day: Long = tomorrow) =
+            RubbishScheduleNotificationWorker.isCurrent(s, id, day, today)
+
+        assertTrue(current(settings))
+        assertFalse(current(settings, id = 6))
+        assertFalse(current(settings, day = today.toEpochDay()))
+        assertFalse(current(settings.toBuilder().setRemindersEnabled(false).build()))
+        assertFalse(current(settings.toBuilder().setStreetNeedsConfirmation(true).build()))
     }
 }

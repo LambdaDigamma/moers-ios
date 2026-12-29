@@ -17,6 +17,7 @@ data class RubbishPickupDay(val date: LocalDate, val types: List<RubbishWasteTyp
 
 data class RubbishScheduleUiState(
     val streetName: String? = null,
+    val needsConfirmation: Boolean = false,
     val days: List<RubbishPickupDay> = emptyList(),
     val remindersEnabled: Boolean = false,
     val isLoading: Boolean = true,
@@ -44,10 +45,12 @@ class RubbishScheduleViewModel @Inject constructor(
         rubbishRepository.currentStreet,
         rubbishRepository.upcomingPickups,
         rubbishRepository.reminderEnabled,
+        rubbishRepository.needsConfirmation,
         refreshState,
-    ) { street, pickups, remindersEnabled, refresh ->
+    ) { street, pickups, remindersEnabled, needsConfirmation, refresh ->
         RubbishScheduleUiState(
-            streetName = street?.name,
+            streetName = street?.displayName,
+            needsConfirmation = needsConfirmation,
             days = pickups.toDays(),
             remindersEnabled = remindersEnabled,
             isLoading = street != null && pickups.isEmpty() && !refresh.hasCompleted,

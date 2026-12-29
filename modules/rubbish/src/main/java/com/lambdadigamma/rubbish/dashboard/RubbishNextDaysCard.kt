@@ -98,7 +98,10 @@ fun DashboardRubbishCard(
             when {
                 !uiState.hasStreet -> {
                     Text(
-                        text = stringResource(R.string.rubbish_no_street_text),
+                        text = stringResource(
+                            if (uiState.needsConfirmation) R.string.rubbish_confirm_street_text
+                            else R.string.rubbish_no_street_text,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     FilledTonalButton(onClick = onChooseStreet) {

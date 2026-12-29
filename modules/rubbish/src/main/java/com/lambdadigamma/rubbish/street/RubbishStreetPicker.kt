@@ -23,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -121,6 +122,14 @@ fun RubbishStreetPickerContent(
             )
         }
         HorizontalDivider()
+        if (uiState.saving) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (uiState.selectionFailed) {
+            Text(
+                text = stringResource(R.string.rubbish_street_save_failed),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
 
         when {
             uiState.isLoading -> LoadingContent()
@@ -138,7 +147,7 @@ fun RubbishStreetPickerContent(
                         supportingContent = street.streetAddition
                             ?.takeIf { it.isNotBlank() }
                             ?.let { addition -> { Text(addition) } },
-                        modifier = Modifier.clickable {
+                        modifier = Modifier.clickable(enabled = !uiState.saving) {
                             focusManager.clearFocus()
                             onSelect(street)
                         },

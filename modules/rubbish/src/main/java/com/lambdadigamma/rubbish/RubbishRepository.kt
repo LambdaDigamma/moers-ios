@@ -1,101 +1,145 @@
 package com.lambdadigamma.rubbish
 
 import android.content.Context
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
+import androidx.datastore.core.DataStore
 import com.lambdadigamma.core.extensions.resultOf
-import com.lambdadigamma.core.utils.LastUpdate
-import com.lambdadigamma.rubbish.notifications.RubbishScheduleNotificationWorker
+import com.lambdadigamma.rubbish.notifications.RubbishReminders
 import com.lambdadigamma.rubbish.settings.RubbishSettings
 import com.lambdadigamma.rubbish.source.RubbishApi
 import com.lambdadigamma.rubbish.widget.RubbishWidget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.util.Date
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class RubbishRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class RubbishRepository internal constructor(
     private val api: RubbishApi,
     private val rubbishDao: RubbishDao,
+    private val dataStore: DataStore<RubbishSettings>,
+    private val clock: Clock,
+    private val replaceReminders: suspend (Long?, List<Reminder>, Boolean) -> Unit,
+    private val updateWidgets: suspend () -> Unit,
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        api: RubbishApi,
+        rubbishDao: RubbishDao,
+    ) : this(
+        api, rubbishDao, context.rubbishSettingsDataStore, Clock.system(BERLIN),
+        RubbishReminders(context)::replace, { RubbishWidget.updateAll(context) },
+    )
 
-    private val dataStore = context.rubbishSettingsDataStore
-    private val lastStreetsUpdate = LastUpdate(key = "rubbishStreets", context = context)
+    // Dashboard, calendar, picker and worker share a single selection and pickup table.
+    private val updates = Mutex()
+    private var loadedOn: LocalDate? = null
 
-    // --- Streets
-
-    val streets: Flow<List<RubbishCollectionStreet>> = rubbishDao.observeStreets()
-
-    /** The selected street, or `null` when the user has not chosen one yet. */
-    val currentStreet: Flow<RubbishSettings.RubbishCollectionStreet?> = dataStore.data.map { settings ->
-        settings.rubbishCollectionStreet.takeIf { settings.hasRubbishCollectionStreet() && it.id > 0 }
+    val streets: Flow<List<RubbishCollectionStreet>> = rubbishDao.observeStreets().map { rows ->
+        rows.filter { it.year == LocalDate.now(clock).year }
     }
-
-    /** Loads all streets once a day. The list is used to search streets offline. */
-    suspend fun refreshStreets(force: Boolean = false): Result<Unit> = resultOf {
-        val lastUpdate = lastStreetsUpdate.get()
-        val isFresh = lastUpdate != null &&
-            Date().time - lastUpdate.time < TimeUnit.DAYS.toMillis(1) &&
-            rubbishDao.countStreets() > 0
-        if (force || !isFresh) {
-            rubbishDao.insertStreets(api.streets().data)
-            lastStreetsUpdate.set(Date())
-        }
-    }
-
-    suspend fun setStreet(id: Int, name: String) {
-        val street = RubbishSettings.RubbishCollectionStreet.newBuilder()
-            .setId(id.toLong())
-            .setName(name)
-            .build()
-        dataStore.updateData { it.toBuilder().setRubbishCollectionStreet(street).build() }
-        rubbishDao.deleteAllCollectionItems()
-        refreshPickups()
-    }
-
-    // --- Pickups
-
-    /** Pickups from today on, ordered by date. */
-    val upcomingPickups: Flow<List<RubbishCollectionItem>> = rubbishDao.observeCollectionItems().map { items ->
-        val today = LocalDate.now()
-        items.filter { item -> item.localDate?.isBefore(today) == false }
-    }
-
-    /** Loads the pickups of the selected street and updates the reminders. */
-    suspend fun refreshPickups(): Result<Unit> = resultOf {
-        val street = currentStreet.first()
-        val items = if (street == null) emptyList() else api.pickups(street.id).data
-        rubbishDao.replaceCollectionItems(items.map { it.copy(id = 0) })
-        rescheduleReminders()
-        RubbishWidget.updateAll(context)
-    }
-
-    // --- Reminders
-
-    val reminderEnabled: Flow<Boolean> = dataStore.data.map { it.remindersEnabled }
-
-    val reminderTime: Flow<RubbishSettings.RubbishReminderTime?> = dataStore.data.map { settings ->
+    val currentStreet = dataStore.data.map { it.activeStreet }
+    val needsConfirmation = dataStore.data.map { it.streetNeedsConfirmation }
+    val reminderEnabled = dataStore.data.map { it.remindersEnabled && it.activeStreet != null }
+    val reminderTime = dataStore.data.map { settings ->
         settings.reminderTime.takeIf { settings.hasReminderTime() }
     }
 
-    suspend fun setRemindersEnabled(enabled: Boolean) {
-        dataStore.updateData { it.toBuilder().setRemindersEnabled(enabled).build() }
-        rescheduleReminders()
+    val upcomingPickups: Flow<List<RubbishCollectionItem>> =
+        combine(currentStreet, rubbishDao.observeCollectionItems()) { selected, items ->
+            val today = LocalDate.now(clock)
+            if (selected == null) emptyList() else items.filter { it.localDate?.isBefore(today) == false }
+        }
+
+    suspend fun streetToConfirm(): String? = dataStore.data.first()
+        .takeIf { it.streetNeedsConfirmation }?.rubbishCollectionStreet?.name
+
+    suspend fun refreshStreets(force: Boolean = false): Result<Unit> = resultOf {
+        updates.withLock { loadRegister(force) }
     }
 
-    suspend fun setReminderTime(hours: Int, minutes: Int) {
+    private suspend fun loadRegister(force: Boolean = false): List<RubbishCollectionStreet> {
+        val today = LocalDate.now(clock)
+        if (!force && loadedOn == today) return streets.first()
+
+        val register = api.streets().data
+        require(register.isNotEmpty() && register.all { it.year == today.year && it.id > 0 && it.name.isNotBlank() })
+        require(register.distinctBy { it.id }.size == register.size)
+
+        val saved = dataStore.data.first().activeStreet
+        if (saved != null) {
+            val previous = rubbishDao.observeStreets().first().find { it.id.toLong() == saved.id }
+            val match = saved.resolve(register, previous)
+            if (match == null) {
+                dataStore.updateData { it.toBuilder().setStreetNeedsConfirmation(true).build() }
+                replaceReminders(null, emptyList(), true)
+                updateWidgets()
+            } else {
+                saveStreet(match)
+            }
+        }
+        rubbishDao.replaceStreets(register)
+        loadedOn = today
+        return register
+    }
+
+    /** Fetch and validate first. A failed switch must leave the previous calendar usable. */
+    suspend fun setStreet(street: RubbishCollectionStreet): Result<Unit> = resultOf {
+        updates.withLock {
+            val active = requireNotNull(street.toSavedStreet().resolve(loadRegister()))
+            loadPickups(active)
+        }
+    }
+
+    suspend fun refreshPickups(): Result<Unit> = resultOf {
+        updates.withLock {
+            if (dataStore.data.first().activeStreet == null) return@withLock
+            val register = loadRegister()
+            val active = dataStore.data.first().activeStreet?.resolve(register) ?: return@withLock
+            loadPickups(active)
+        }
+    }
+
+    private suspend fun loadPickups(street: RubbishCollectionStreet) {
+        val items = api.pickups(street.id.toLong()).data
+        // Gson can produce null for an unknown enum, even for a non-null Kotlin field.
+        items.forEach {
+            requireNotNull(it.localDate)
+            requireNotNull(it.type)
+        }
+        val changedStreet = dataStore.data.first().activeStreet?.id != street.id.toLong()
+        rubbishDao.replaceCollectionItems(items.map { it.copy(id = 0) })
+        saveStreet(street)
+        rescheduleReminders(clearPosted = changedStreet)
+        updateWidgets()
+    }
+
+    private suspend fun saveStreet(street: RubbishCollectionStreet) {
+        dataStore.updateData {
+            it.toBuilder()
+                .setRubbishCollectionStreet(street.toSavedStreet())
+                .setStreetNeedsConfirmation(false)
+                .build()
+        }
+    }
+
+    suspend fun setRemindersEnabled(enabled: Boolean) = updates.withLock {
+        dataStore.updateData { it.toBuilder().setRemindersEnabled(enabled).build() }
+        rescheduleReminders(clearPosted = !enabled)
+    }
+
+    suspend fun setReminderTime(hours: Int, minutes: Int) = updates.withLock {
         val time = RubbishSettings.RubbishReminderTime.newBuilder()
             .setHours(hours)
             .setMinutes(minutes)
@@ -104,49 +148,32 @@ class RubbishRepository @Inject constructor(
         rescheduleReminders()
     }
 
-    /**
-     * Schedules one notification on the evening before each upcoming pickup day.
-     * Only the reminder work of this feature is replaced; other WorkManager jobs are kept.
-     */
-    suspend fun rescheduleReminders() {
-        val workManager = WorkManager.getInstance(context)
-        workManager.cancelAllWorkByTag(RubbishScheduleNotificationWorker.TAG)
-
+    private suspend fun rescheduleReminders(clearPosted: Boolean = false) {
         val settings = dataStore.data.first()
-        if (!settings.remindersEnabled || currentStreet.first() == null) return
-
+        val streetId = settings.activeStreet?.id
         val time = settings.reminderTime.takeIf { settings.hasReminderTime() }
-        val reminders = reminderSchedule(
-            items = rubbishDao.collectionItems(),
-            reminderTime = LocalTime.of(time?.hours ?: DEFAULT_REMINDER_HOUR, time?.minutes ?: 0),
-            now = ZonedDateTime.now(),
-        )
-
-        for (reminder in reminders) {
-            val request = OneTimeWorkRequestBuilder<RubbishScheduleNotificationWorker>()
-                .setInitialDelay(reminder.delay.toMillis(), TimeUnit.MILLISECONDS)
-                .setInputData(RubbishScheduleNotificationWorker.inputData(reminder.types))
-                .addTag(RubbishScheduleNotificationWorker.TAG)
-                .build()
-            workManager.enqueueUniqueWork(
-                "${RubbishScheduleNotificationWorker.TAG}-${reminder.pickupDay}",
-                ExistingWorkPolicy.REPLACE,
-                request,
+        val reminders = if (streetId != null && settings.remindersEnabled) {
+            reminderSchedule(
+                items = rubbishDao.collectionItems(),
+                reminderTime = LocalTime.of(time?.hours ?: DEFAULT_REMINDER_HOUR, time?.minutes ?: 0),
+                now = ZonedDateTime.now(clock),
             )
-        }
+        } else emptyList()
+        replaceReminders(streetId, reminders, clearPosted)
     }
 
     data class Reminder(val pickupDay: LocalDate, val types: List<RubbishWasteType>, val delay: Duration)
 
     companion object {
         const val DEFAULT_REMINDER_HOUR = 20
+        val BERLIN: ZoneId = ZoneId.of("Europe/Berlin")
 
-        /** One reminder per pickup day at [reminderTime] on the day before, if that is still ahead. */
+        /** One reminder per pickup day at the configured Moers time on the previous day. */
         fun reminderSchedule(
             items: List<RubbishCollectionItem>,
             reminderTime: LocalTime,
             now: ZonedDateTime,
-            zone: ZoneId = now.zone,
+            zone: ZoneId = BERLIN,
         ): List<Reminder> = items
             .mapNotNull { item -> item.localDate?.let { it to item.type } }
             .groupBy({ it.first }, { it.second })

@@ -10,7 +10,7 @@ import retrofit2.http.Path
 
 interface RubbishApi {
 
-    @GET("rubbish/streets?all")
+    @GET("rubbish/streets")
     suspend fun streets(): DataResponse<List<RubbishCollectionStreet>>
 
     @GET("rubbish/streets/{id}/pickups")

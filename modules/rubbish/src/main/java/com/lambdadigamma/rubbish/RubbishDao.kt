@@ -13,11 +13,17 @@ abstract class RubbishDao {
     @Query("SELECT * FROM rubbish_streets ORDER BY name")
     abstract fun observeStreets(): Flow<List<RubbishCollectionStreet>>
 
-    @Query("SELECT COUNT(*) FROM rubbish_streets")
-    abstract suspend fun countStreets(): Int
+    @Query("DELETE FROM rubbish_streets")
+    abstract suspend fun deleteStreets()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertStreets(streets: List<RubbishCollectionStreet>)
+
+    @Transaction
+    open suspend fun replaceStreets(streets: List<RubbishCollectionStreet>) {
+        deleteStreets()
+        insertStreets(streets)
+    }
 
     @Query("SELECT * FROM rubbish_collection_items ORDER BY date")
     abstract fun observeCollectionItems(): Flow<List<RubbishCollectionItem>>

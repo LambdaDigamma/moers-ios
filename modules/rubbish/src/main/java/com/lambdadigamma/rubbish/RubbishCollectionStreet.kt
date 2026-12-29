@@ -1,6 +1,5 @@
 package com.lambdadigamma.rubbish
 
-import androidx.annotation.Nullable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -17,7 +16,6 @@ data class RubbishCollectionStreet(
     @ColumnInfo(name = "name")
     val name: String,
 
-    @Nullable
     @SerializedName("street_addition")
     @ColumnInfo(name = "street_addition")
     val streetAddition: String?,
@@ -42,7 +40,6 @@ data class RubbishCollectionStreet(
     @ColumnInfo(name = "cuttings_tour")
     val cuttingsWasteTour: Int,
 
-    @Nullable
     @SerializedName("sweeper_day")
     @ColumnInfo(name = "sweeper_day")
     val sweeperDay: String? = "",
@@ -51,9 +48,6 @@ data class RubbishCollectionStreet(
     val year: Int
 ) {
 
-    val displayName: String
-        get() {
-            return "${this.name} ${this.streetAddition ?: ""}"
-        }
+    val displayName: String get() = "${name} ${streetAddition.orEmpty()}".trim()
 
 }

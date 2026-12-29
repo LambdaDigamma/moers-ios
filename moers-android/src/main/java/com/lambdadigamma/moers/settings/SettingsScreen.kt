@@ -21,6 +21,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
@@ -50,6 +51,8 @@ import com.lambdadigamma.fuel.data.FuelType
 import com.lambdadigamma.moers.BuildConfig
 import com.lambdadigamma.moers.R
 import com.lambdadigamma.rubbish.notifications.rememberEnableReminders
+import com.lambdadigamma.rubbish.notifications.openReminderSettings
+import com.lambdadigamma.rubbish.notifications.rememberNotificationAccess
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -60,13 +63,22 @@ fun SettingsScreen(onBack: () -> Unit, onChooseStreet: () -> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val deniedMessage = stringResource(com.lambdadigamma.rubbish.R.string.rubbish_notifications_denied)
+    val settingsLabel = stringResource(com.lambdadigamma.rubbish.R.string.rubbish_open_settings)
+    val notificationsAllowed = rememberNotificationAccess()
+    val context = LocalContext.current
     val enableReminders = rememberEnableReminders(
         onEnable = { viewModel.setRemindersEnabled(true) },
-        onDenied = { scope.launch { snackbarHostState.showSnackbar(deniedMessage) } },
+        onDenied = {
+            scope.launch {
+                if (snackbarHostState.showSnackbar(deniedMessage, settingsLabel) == SnackbarResult.ActionPerformed) {
+                    context.openReminderSettings()
+                }
+            }
+        },
     )
 
     SettingsContent(
-        uiState = uiState,
+        uiState = uiState.copy(remindersEnabled = uiState.remindersEnabled && notificationsAllowed),
         onBack = onBack,
         onUpdateUserType = viewModel::updateUserType,
         onUpdateFuelType = viewModel::updateFuelType,

@@ -30,6 +30,8 @@ data class RubbishStreetPickerUiState(
     val streets: List<RubbishCollectionStreet> = emptyList(),
     val isLoading: Boolean = true,
     val loadingFailed: Boolean = false,
+    val saving: Boolean = false,
+    val selectionFailed: Boolean = false,
 )
 
 @HiltViewModel
@@ -41,17 +43,23 @@ class RubbishStreetPickerViewModel @Inject constructor(
     /** The search text. The search field edits it directly, so typing never waits for the filtering. */
     val query = TextFieldState()
     private val loadingFailed = MutableStateFlow(false)
+    private val saving = MutableStateFlow(false)
+    private val selectionFailed = MutableStateFlow(false)
 
     val uiState: StateFlow<RubbishStreetPickerUiState> = combine(
         rubbishRepository.streets,
         snapshotFlow { query.text.toString() },
         loadingFailed,
-    ) { streets, text, failed ->
+        saving,
+        selectionFailed,
+    ) { streets, text, failed, saving, selectionFailed ->
         RubbishStreetPickerUiState(
             query = text,
             streets = filterStreets(streets, text),
             isLoading = streets.isEmpty() && !failed,
             loadingFailed = streets.isEmpty() && failed,
+            saving = saving,
+            selectionFailed = selectionFailed,
         )
     }
         .flowOn(Dispatchers.Default)
@@ -59,6 +67,9 @@ class RubbishStreetPickerViewModel @Inject constructor(
 
     init {
         refresh()
+        viewModelScope.launch {
+            rubbishRepository.streetToConfirm()?.let { if (query.text.isEmpty()) query.setTextAndPlaceCursorAtEnd(it) }
+        }
     }
 
     fun refresh() {
@@ -68,11 +79,16 @@ class RubbishStreetPickerViewModel @Inject constructor(
         }
     }
 
-    /** Stores [street] as the user's street and loads its pickups. */
+    /** Leave the picker open when the calendar cannot be loaded. */
     fun select(street: RubbishCollectionStreet, onSelected: () -> Unit) {
+        if (saving.value) return
+        saving.value = true
+        selectionFailed.value = false
         viewModelScope.launch {
-            rubbishRepository.setStreet(street.id, street.name)
-            onSelected()
+            val result = rubbishRepository.setStreet(street)
+            saving.value = false
+            selectionFailed.value = result.isFailure
+            if (result.isSuccess) onSelected()
         }
     }
 

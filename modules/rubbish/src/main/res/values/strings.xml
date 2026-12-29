@@ -18,6 +18,9 @@
     <string name="rubbish_no_street_title">Choose your street</string>
     <string name="rubbish_no_street_text">Select your street to see its waste collection dates.</string>
     <string name="rubbish_choose_street">Choose street</string>
+    <string name="rubbish_confirm_street_title">Confirm your street</string>
+    <string name="rubbish_confirm_street_text">The waste calendar has changed. Check your house number and select your street again to resume reminders.</string>
+    <string name="rubbish_street_save_failed">Could not load collection dates. Check your connection and select the street again.</string>
     <string name="rubbish_no_pickups">There are no upcoming collection dates for your street.</string>
     <string name="rubbish_reminders_prompt_title">Get reminded</string>
     <string name="rubbish_reminders_prompt_text">Receive a notification on the evening before each collection.</string>
