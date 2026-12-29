@@ -295,6 +295,21 @@ export const iPhone4: DeviceScreenshot = {
   landscape: { width: 960, height: 640, orientation: "landscape" },
 };
 
+// iPhone Duo: each display has its own App Store screenshot size, and both go
+// into the one iPhone Duo screenshot set.
+// Source: App Store Connect Help, "Screenshot specifications" (checked 2026-12-11).
+// The iPhone Duo simulator's screens match: LCD 1398 × 2034, LCD-1 2007 × 2853.
+export const iPhoneDuoOuter: DeviceScreenshot = {
+  name: "iPhone Duo (outer display)",
+  portrait: { width: 1398, height: 2034, orientation: "portrait" },
+  landscape: { width: 2034, height: 1398, orientation: "landscape" },
+};
+export const iPhoneDuoInner: DeviceScreenshot = {
+  name: "iPhone Duo (inner display)",
+  portrait: { width: 2007, height: 2853, orientation: "portrait" },
+  landscape: { width: 2853, height: 2007, orientation: "landscape" },
+};
+
 // =============================================================================
 // iPad Devices
 // =============================================================================
@@ -685,6 +700,7 @@ export const iPhoneDevices = {
   '4.7"': [iPhoneSE3rdGen, iPhoneSE2ndGen, iPhone8, iPhone7, iPhone6S, iPhone6],
   '4"': [iPhoneSE1stGen, iPhone5S, iPhone5C, iPhone5],
   '3.5"': [iPhone4S, iPhone4],
+  Duo: [iPhoneDuoOuter, iPhoneDuoInner],
 } as const;
 
 export const iPadDevices = {
