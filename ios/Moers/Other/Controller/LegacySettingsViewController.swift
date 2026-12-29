@@ -6,6 +6,7 @@
 //  Copyright © 2018 Lennart Fischer. All rights reserved.
 //
 
+import Combine
 import Core
 import UIKit
 import BLTNBoard
@@ -23,6 +24,7 @@ class LegacySettingsViewController: UIViewController {
     
     var data: [TableViewSection] = []
     
+    private var reminderPermissionObservation: AnyCancellable?
     @LazyInjected(\.rubbishService) var rubbishService
     @LazyInjected(\.petrolService) var petrolService
     
@@ -48,7 +50,9 @@ class LegacySettingsViewController: UIViewController {
         self.setupUI()
         self.setupConstraints()
         self.setupTheming()
-        self.reloadRows()
+        reminderPermissionObservation = onboardingManager.reminderPermission.observe { [weak self] _ in
+            self?.reloadRows()
+        }
         
     }
     
@@ -98,11 +102,13 @@ class LegacySettingsViewController: UIViewController {
         
         let streetPage = onboardingManager.makeRubbishStreetPage()
         
-        streetPage.actionHandler = { item in
+        streetPage.actionHandler = { [weak self] item in
             
-            guard let item = item as? RubbishStreetPickerItem else { return }
+            guard let self, let item = item as? RubbishStreetPickerItem, let street = item.selectedStreet else { return }
             
-            self.rubbishService.register(item.selectedStreet)
+            rubbishService.register(street)
+            rubbishService.isEnabled = true
+            rubbishService.refreshRemindersIfEnabled()
             
             self.reload()
             
@@ -123,7 +129,7 @@ class LegacySettingsViewController: UIViewController {
     
     private func showRubbishReminder() {
         
-        let reminderPage = onboardingManager.makeRubbishReminderPage()
+        let reminderPage = onboardingManager.makeRubbishReminderPage(for: rubbishService)
         
         reminderPage.alternativeButtonTitle = String(localized: "Disable")
         reminderPage.actionHandler = { [weak self] item in
@@ -133,7 +139,6 @@ class LegacySettingsViewController: UIViewController {
             let hour = Calendar.current.component(.hour, from: page.picker.date)
             let minutes = Calendar.current.component(.minute, from: page.picker.date)
             
-            self?.rubbishService.invalidateRubbishReminderNotifications()
             self?.rubbishService.registerNotifications(at: hour, minute: minutes)
             
             self?.reloadRows()
@@ -197,37 +202,9 @@ class LegacySettingsViewController: UIViewController {
         
     }
     
-    // swiftlint:disable:next function_body_length
     private func reloadRows() {
         
-        let hour = rubbishService.reminderHour
-        let minute = rubbishService.reminderMinute
-        
-        var rubbishReminder: String
-        
-        if let hour = hour, let minute = minute, rubbishService.remindersEnabled {
-            
-            var hourString = ""
-            var minuteString = ""
-            
-            if hour < 10 {
-                hourString += "0\(hour)"
-            } else {
-                hourString += "\(hour)"
-            }
-            
-            if minute < 10 {
-                minuteString += "0\(minute)"
-            } else {
-                minuteString += "\(minute)"
-            }
-            
-            rubbishReminder = String(localized: "Reminder: \(hourString):\(minuteString)")
-            
-        } else {
-            rubbishReminder = String(localized: "Reminder: not activated")
-        }
-        
+        let rubbishReminder = onboardingManager.reminderPermission.settingsTitle(for: rubbishService)
         let userType = UserManager.shared.user.type
         
         var sections: [TableViewSection] = []
@@ -286,12 +263,12 @@ class LegacySettingsViewController: UIViewController {
     
     private func triggerRubbishCollection(isEnabled: Bool) {
         
-        rubbishService.isEnabled = isEnabled
-        rubbishService.disableReminder()
-        rubbishService.disableStreet()
-        
         if isEnabled {
-            self.showRubbishStreet()
+            showRubbishStreet()
+        } else {
+            rubbishService.isEnabled = false
+            rubbishService.disableReminder()
+            rubbishService.disableStreet()
         }
         
         self.reloadRows()

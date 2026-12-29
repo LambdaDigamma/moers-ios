@@ -18,36 +18,22 @@ import WidgetKit
 public class DefaultRubbishService: RubbishService {
     
     private let client: any HTTPClient
-    private var notificationCenter: UNUserNotificationCenterProtocol
-    private let decoder: JSONDecoder
-    private let session = URLSession.shared
-//    private let storagePickupItemsManager: AnyStoragable<RubbishPickupItem>
-//    private let storageStreetsManager: AnyStoragable<RubbishCollectionStreet>
-    private let storageKeyStreets = "streets"
-    private let storageKeyPickups = "pickups"
-    private var requests: [UNNotificationRequest] = []
-    
+    private let notificationCenter: UNUserNotificationCenterProtocol
+    private let now: () -> Date
+    private var registerSnapshot: (date: Date, streets: [RubbishCollectionStreet])?
+    private var reminderLoad: Task<Void, Never>?
+    private var notificationUpdate: Task<Bool, Never>?
+
     public init(
         client: any HTTPClient,
         notificationCenter: UNUserNotificationCenterProtocol = UNUserNotificationCenter.current(),
-        userDefaults: UserDefaults = .standard
-//        storagePickupItemsManager: AnyStoragable<RubbishPickupItem> = NoCache(),
-//        storageStreetsManager: AnyStoragable<RubbishCollectionStreet> = NoCache()
+        userDefaults: UserDefaults = .standard,
+        now: @escaping () -> Date = Date.init
     ) {
-        
         self.client = client
-        
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        
-        self.decoder = JSONDecoder()
-        self.decoder.dateDecodingStrategy = .formatted(formatter)
-
-//        self.storageStreetsManager = storageStreetsManager
-//        self.storagePickupItemsManager = storagePickupItemsManager
         self.notificationCenter = notificationCenter
+        self.now = now
         self.configureUserDefaultsBackedStorage(userDefaults)
-        
     }
 
     @MainActor
@@ -92,7 +78,10 @@ public class DefaultRubbishService: RubbishService {
     // MARK: - Public Methods
     
     public func register(_ street: RubbishCollectionStreet) {
-        
+        if let saved = rubbishStreet, saved.currentMatch(in: [street]) == nil {
+            invalidateRubbishReminderNotifications()
+        }
+
         self.id = street.id
         self.street = street.street
         self.streetAddition = street.streetAddition
@@ -112,97 +101,92 @@ public class DefaultRubbishService: RubbishService {
     }
     
     public func loadRubbishCollectionStreets() async throws -> [RubbishCollectionStreet] {
-        let request = HTTPRequest(
-            method: .get,
-            path: "/api/v2/rubbish/streets",
-            queryItems: [URLQueryItem(name: "all", value: "1")]
-        )
-        
+        // The unfiltered register also contains expired and future house-number ranges.
+        var request = HTTPRequest(method: .get, path: "/api/v2/rubbish/streets")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let date = now()
+        let year = RubbishPickupItem.collectionCalendar.component(.year, from: date)
         let result = await client.load(request)
         let items = try await result.decoding([RubbishCollectionStreet].self)
-        
-        let sorted = items.sorted { lhs, rhs in
-            return lhs.displayName < rhs.displayName
-        }
-        
-        return sorted
+        try Task.checkCancellation()
+        let streets = items.filter { $0.year == year }.sorted { $0.displayName < $1.displayName }
+        guard !streets.isEmpty else { throw RubbishLoadingError.noYearData }
+        registerSnapshot = (date, streets)
+        return streets
     }
-    
+
     public func loadRubbishPickupItems(
         for street: RubbishCollectionStreet
     ) async throws -> [RubbishPickupItem] {
-        let request = HTTPRequest(
-            method: .get,
-            path: "/api/v2/rubbish/streets/\(street.id)/pickups"
-        )
-        
+        let current = try await verifiedStreet(street)
+        return try await fetchPickups(for: current)
+    }
+
+    private func verifiedStreet(
+        _ street: RubbishCollectionStreet, forceRefresh: Bool = false
+    ) async throws -> RubbishCollectionStreet {
+        // Widgets can refresh before the host app has migrated its saved street.
+        let streets: [RubbishCollectionStreet]
+        if !forceRefresh, let snapshot = registerSnapshot,
+           RubbishPickupItem.collectionCalendar.isDate(snapshot.date, inSameDayAs: now()) {
+            streets = snapshot.streets
+        } else {
+            streets = try await loadRubbishCollectionStreets()
+        }
+        guard let current = street.currentMatch(in: streets) else {
+            throw RubbishLoadingError.noStreetConfigured
+        }
+        return current
+    }
+
+    private func fetchPickups(for current: RubbishCollectionStreet) async throws -> [RubbishPickupItem] {
+        var request = HTTPRequest(method: .get, path: "/api/v2/rubbish/streets/\(current.id)/pickups")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         do {
             let result = await client.load(request)
-            let items = try await result.decoding([RubbishPickupItem].self)
-            return items
+            return try await result.decoding([RubbishPickupItem].self)
         } catch {
             let apiError = error as? APIError ?? APIError.networkError(error)
             throw RubbishLoadingError.internalError(apiError)
         }
     }
-    
+
     // MARK: - Notifications
     
     public func registerNotifications(at hour: Int, minute: Int) {
-        
-        self.reminderHour = hour
-        self.reminderMinute = minute
-        self.remindersEnabled = true
-        
-        Task {
-            guard let rubbishStreet = self.rubbishStreet else {
-                return
-            }
-            
-            do {
-                let items = try await self.loadRubbishPickupItems(for: rubbishStreet)
-                
-                // Build Rubbish Collection Notification Requests
-                for item in items {
-                    let notificationContent = UNMutableNotificationContent()
-                    
-                    notificationContent.badge = 1
-                    
-#if os(iOS)
-                    notificationContent.title = PackageStrings.Notification.title
-                    notificationContent.body = PackageStrings.Notification.body + item.type.title
-#endif
-                    
-                    let date = item.date
-                    let calendar = Calendar.current
-                    var dateComponents = DateComponents()
-                    let previousDate = calendar.date(byAdding: .day, value: -1, to: date) ?? Date()
-                    
-                    dateComponents.day = calendar.component(.day, from: previousDate)
-                    dateComponents.month = calendar.component(.month, from: date)
-                    dateComponents.year = calendar.component(.year, from: date)
-                    dateComponents.hour = self.reminderHour ?? 20
-                    dateComponents.minute = self.reminderMinute ?? 0
-                    dateComponents.second = 0
-                    
-                    let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: false)
-                    let identifier = "RubbishReminder-\(dateComponents.day ?? 0)-\(dateComponents.month ?? 0)-\(dateComponents.year ?? 0)-\(item.type.rawValue)"
-                    let request = UNNotificationRequest(identifier: identifier, content: notificationContent, trigger: trigger)
-                    
-                    self.requests.append(request)
-                }
-                
-                self.invalidateRubbishReminderNotifications()
-                
-                // Recursively schedule all Notifications
-                await self.scheduleNextNotification()
-                
-            } catch {
-                print("Scheduling reminders failed: \(error.localizedDescription)")
-            }
+        reminderHour = hour
+        reminderMinute = minute
+        remindersEnabled = true
+        reminderLoad?.cancel()
+        guard let street = rubbishStreet else {
+            invalidateRubbishReminderNotifications()
+            return
+        }
+        if restoreCachedReminders() { return }
+
+        reminderLoad = Task { [weak self] in
+            _ = await self?.loadReminders(for: street, forceRefresh: false)
         }
     }
-    
+
+    /// The system can suspend the app as soon as the refresh task reports completion.
+    public func refreshRemindersInBackground() async -> Bool {
+        guard !Task.isCancelled, isEnabled, remindersEnabled, let street = rubbishStreet else { return false }
+        return await loadReminders(for: street, forceRefresh: true)
+    }
+
+    public func restoreCachedReminders() -> Bool {
+        guard remindersEnabled, let reminderSnapshot,
+              let snapshot = try? JSONDecoder().decode(RubbishReminderSnapshot.self, from: reminderSnapshot),
+              snapshot.street == rubbishStreet,
+              RubbishPickupItem.collectionCalendar.isDate(snapshot.verifiedAt, inSameDayAs: now())
+        else { return false }
+        replaceReminders(with: RubbishReminderSchedule(
+            items: snapshot.items, hour: reminderHour ?? 20, minute: reminderMinute ?? 0
+        ))
+        return true
+    }
+
     public func disableReminder() {
         
         self.invalidateRubbishReminderNotifications()
@@ -213,7 +197,10 @@ public class DefaultRubbishService: RubbishService {
     }
     
     public func disableStreet() {
-        
+        invalidateRubbishReminderNotifications()
+        self.id = nil
+        self.year = nil
+        self.streetAddition = nil
         self.street = nil
         self.residualWaste = nil
         self.organicWaste = nil
@@ -225,38 +212,11 @@ public class DefaultRubbishService: RubbishService {
     }
     
     public func invalidateRubbishReminderNotifications() {
-        let notificationCenter = self.notificationCenter
+        reminderLoad?.cancel()
+        reminderSnapshot = nil
+        replaceReminders(with: nil)
+    }
 
-        notificationCenter.getPendingNotificationRequests { requests in
-            
-            let requestIdentifiers = requests
-                .filter { $0.identifier.contains("RubbishReminder") }
-                .map { $0.identifier }
-            
-            Task { @MainActor in
-                notificationCenter.removePendingNotificationRequests(withIdentifiers: requestIdentifiers)
-            }
-        }
-    }
-    
-    private func scheduleNextNotification() async {
-        if let request = requests.popLast() {
-            await scheduleNotification(request: request)
-            await scheduleNextNotification()
-        } else {
-            let requests = await notificationCenter.pendingNotificationRequests()
-            print("Scheduled \(requests.count) notifications")
-        }
-    }
-    
-    private func scheduleNotification(request: UNNotificationRequest) async {
-        do {
-            try await notificationCenter.add(request)
-        } catch {
-            print(error.localizedDescription)
-        }
-    }
-    
     // MARK: - Testing
     
     private func registerTestNotification() async throws {
@@ -295,6 +255,7 @@ public class DefaultRubbishService: RubbishService {
     // MARK: - Saving of Settings
 
     private func configureUserDefaultsBackedStorage(_ userDefaults: UserDefaults) {
+        _reminderSnapshot.storage = userDefaults
         _street.storage = userDefaults
         _streetAddition.storage = userDefaults
         _id.storage = userDefaults
@@ -359,6 +320,103 @@ public class DefaultRubbishService: RubbishService {
     @UserDefaultsBacked(key: "RubbishReminderMinute")
     public var reminderMinute: Int?
 
+    @UserDefaultsBacked(key: "RubbishReminderSnapshot")
+    private var reminderSnapshot: Data?
+
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
+}
+
+// MARK: - Reminder updates
+
+private extension DefaultRubbishService {
+
+    func loadReminders(for street: RubbishCollectionStreet, forceRefresh: Bool) async -> Bool {
+        let verifiedAt = now()
+        do {
+            let current = try await verifiedStreet(street, forceRefresh: forceRefresh)
+            guard !Task.isCancelled, remindersEnabled, rubbishStreet == street else { return false }
+            let items = try await fetchPickups(for: current)
+            guard !Task.isCancelled, remindersEnabled, rubbishStreet == street else { return false }
+            if current != street { register(current) }
+            let snapshot = RubbishReminderSnapshot(verifiedAt: verifiedAt, street: current, items: items)
+            reminderSnapshot = try? JSONEncoder().encode(snapshot)
+            let schedule = RubbishReminderSchedule(
+                items: items, hour: reminderHour ?? 20, minute: reminderMinute ?? 0
+            )
+            let update = replaceReminders(with: schedule)
+            return await withTaskCancellationHandler {
+                await update.value
+            } onCancel: {
+                update.cancel()
+            }
+        } catch RubbishLoadingError.noStreetConfigured {
+            guard !Task.isCancelled, rubbishStreet == street else { return false }
+            reminderSnapshot = nil
+            return await replaceReminders(with: nil).value
+        } catch {
+            // A failed refresh must not erase the last complete schedule or the reminder to reopen.
+            if !Task.isCancelled { print("Scheduling reminders failed: \(error.localizedDescription)") }
+            return false
+        }
+    }
+
+    @discardableResult
+    func replaceReminders(with schedule: RubbishReminderSchedule?) -> Task<Bool, Never> {
+        // An add already submitted to the notification center can finish after cancellation.
+        // Wait for that write before taking the next snapshot, even when disabling reminders.
+        let previous = notificationUpdate
+        previous?.cancel()
+        let update = Task { [notificationCenter, now] in
+            _ = await previous?.value
+            guard !Task.isCancelled else { return false }
+            let pending = await notificationCenter.pendingNotificationRequests()
+            guard !Task.isCancelled else { return false }
+
+            let owned = pending.filter { $0.identifier.hasPrefix(RubbishReminderSchedule.identifierPrefix) }
+            let requests = schedule?.requests(now: now(), otherPending: pending.count - owned.count) ?? []
+            return await Self.apply(requests, replacing: owned, on: notificationCenter)
+        }
+        notificationUpdate = update
+        return update
+    }
+
+    static func apply(
+        _ requests: [UNNotificationRequest],
+        replacing owned: [UNNotificationRequest],
+        on center: UNUserNotificationCenterProtocol
+    ) async -> Bool {
+        guard !requests.isEmpty else {
+            center.removePendingNotificationRequests(withIdentifiers: owned.map(\.identifier))
+            return true
+        }
+        let desired = Set(requests.map(\.identifier))
+        let refill = RubbishReminderSchedule.refillIdentifier
+        let stale = owned.map(\.identifier).filter { !desired.contains($0) && $0 != refill }
+        if !stale.isEmpty { center.removePendingNotificationRequests(withIdentifiers: stale) }
+
+        let existing = Dictionary(uniqueKeysWithValues: owned.map { ($0.identifier, $0) })
+        var success = true
+        for request in requests {
+            guard !Task.isCancelled else { return false }
+            // Keep the earlier warning if a collection could not be added.
+            if request.identifier == refill, !success, existing[refill] != nil { continue }
+            if let old = existing[request.identifier],
+               old.content.title == request.content.title, old.content.body == request.content.body,
+               let oldTrigger = old.trigger as? UNCalendarNotificationTrigger,
+               let newTrigger = request.trigger as? UNCalendarNotificationTrigger,
+               oldTrigger.dateComponents == newTrigger.dateComponents { continue }
+            do {
+                try await center.add(request)
+            } catch {
+                success = false
+                print("Scheduling reminder failed: \(error.localizedDescription)")
+            }
+        }
+        guard success, !Task.isCancelled else { return false }
+        if existing[refill] != nil, !desired.contains(refill) {
+            center.removePendingNotificationRequests(withIdentifiers: [refill])
+        }
+        return true
+    }
 }

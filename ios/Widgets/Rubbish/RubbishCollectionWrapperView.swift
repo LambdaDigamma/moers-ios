@@ -15,9 +15,11 @@ struct RubbishCollectionWrapperView: View {
     @Environment(\.widgetFamily) var widgetFamily
     
     public let items: [RubbishPickupItem]
+    let notice: String?
     
-    public init(items: [RubbishPickupItem]) {
+    public init(items: [RubbishPickupItem], notice: String? = nil) {
         self.items = items
+        self.notice = notice
     }
     
     public var body: some View {
@@ -31,7 +33,12 @@ struct RubbishCollectionWrapperView: View {
 ////                    .clipShape(RoundedRectangle(cornerRadius: 10))
 //            }
             
-            if widgetFamily == .systemSmall {
+            if let notice {
+                Text(notice)
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .padding(8)
+            } else if widgetFamily == .systemSmall {
                 small()
             } else if widgetFamily == .systemMedium {
                 medium()
@@ -52,10 +59,8 @@ struct RubbishCollectionWrapperView: View {
     @ViewBuilder
     private func small() -> some View {
         
-        let tomorrow = Date(timeIntervalSinceNow: 60 * 60 * 24)
-        let tomorrowItems = items.filter { (item: RubbishPickupItem) in
-            return Calendar.autoupdatingCurrent.isDateInTomorrow(item.date)
-        }
+        let tomorrow = Self.calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        let tomorrowItems = items(for: tomorrow)
         
         RubbishDayPanel(date: title(for: tomorrow), items: tomorrowItems)
             .cornerRadius(16)
@@ -85,7 +90,8 @@ struct RubbishCollectionWrapperView: View {
     }
     
     private var days: [Date] {
-        return Date.todayPlusNDays(2)
+        let today = Self.calendar.startOfDay(for: Date())
+        return (0...2).compactMap { Self.calendar.date(byAdding: .day, value: $0, to: today) }
     }
     
     private func items(for day: Date) -> [RubbishPickupItem] {
@@ -102,20 +108,21 @@ internal extension RubbishCollectionWrapperView {
     
     static let shortRubbishDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.timeZone = calendar.timeZone
         formatter.doesRelativeDateFormatting = true
         formatter.timeStyle = .none
         formatter.dateStyle = .short
         return formatter
     }()
     
-    static let calendar: Calendar = {
-        return Calendar.autoupdatingCurrent
-    }()
+    static let calendar = RubbishPickupItem.collectionCalendar
     
 }
 
 struct RubbishCollectionWrapperView_Previews: PreviewProvider {
     static var previews: some View {
+        RubbishCollectionWrapperView(items: [], notice: String(localized: "Select your street in Mein Moers."))
+            .previewContext(WidgetPreviewContext(family: .systemSmall))
         
 //        RubbishCollectionWrapperView(items: RubbishPickupItem.placeholder)
 //            .previewContext(WidgetPreviewContext(family: .accessoryRectangular))

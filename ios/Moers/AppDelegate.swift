@@ -58,18 +58,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         let serviceConfiguration = ServiceConfiguration()
         
         serviceConfiguration.execute(with: application)
+        RubbishBackgroundRefresh.register()
         
         UNUserNotificationCenter.current().delegate = self
         
         self.setupThirdParties()
-        self.setup()
+        // A refresh can launch the process without the user opening the app.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(firstActivation(_:)), name: UIApplication.didBecomeActiveNotification, object: nil
+        )
         
         application.registerForRemoteNotifications()
-        UNUserNotificationCenter.current().setBadgeCount(0) { error in
-            if let error {
-                print("Error resetting app badge count: \(error.localizedDescription)")
-            }
-        }
         
         return true
     }
@@ -180,8 +179,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     
     // MARK: - Helper
     
-    private func setup() {
+    @objc private func firstActivation(_ notification: Notification) {
+        NotificationCenter.default.removeObserver(self, name: UIApplication.didBecomeActiveNotification, object: nil)
         AnalyticsManager.shared.numberOfAppRuns += 1
+        UNUserNotificationCenter.current().setBadgeCount(0) { error in
+            if let error {
+                print("Error resetting app badge count: \(error.localizedDescription)")
+            }
+        }
     }
     
     private func setupThirdParties() {

@@ -57,6 +57,7 @@ public struct RubbishCalendarItem: View {
     
     public static let shortRubbishDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.timeZone = RubbishPickupItem.collectionCalendar.timeZone
         formatter.timeStyle = .none
         formatter.dateStyle = .short
         return formatter

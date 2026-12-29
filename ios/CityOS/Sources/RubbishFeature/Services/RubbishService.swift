@@ -24,6 +24,8 @@ public protocol RubbishService {
     ) async throws -> [RubbishPickupItem]
     
     func registerNotifications(at hour: Int, minute: Int)
+    func restoreCachedReminders() -> Bool
+    func refreshRemindersInBackground() async -> Bool
     
     func invalidateRubbishReminderNotifications()
     
@@ -31,4 +33,14 @@ public protocol RubbishService {
     
     func disableStreet()
     
+}
+
+public extension RubbishService {
+    func restoreCachedReminders() -> Bool { false }
+    func refreshRemindersInBackground() async -> Bool { false }
+
+    func refreshRemindersIfEnabled() {
+        guard remindersEnabled else { return }
+        registerNotifications(at: reminderHour ?? 20, minute: reminderMinute ?? 0)
+    }
 }

@@ -14,6 +14,13 @@ nonisolated public struct RubbishPickupItem: Model, Codable, Identifiable, Equat
     
     public var date: Date
     public var type: RubbishWasteType
+
+    /// A pickup is a civil day in Moers, even when the device is travelling.
+    public static let collectionCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }()
     
     public init(date: Date, type: RubbishWasteType) {
         self.date = date
@@ -42,8 +49,10 @@ nonisolated public struct RubbishPickupItem: Model, Codable, Identifiable, Equat
         let decoder = JSONDecoder()
         
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = collectionCalendar
+        formatter.timeZone = collectionCalendar.timeZone
         formatter.dateFormat = "yyyy-MM-dd"
-        formatter.timeZone = TimeZone(abbreviation: "Europe/Berlin")
         
         decoder.keyDecodingStrategy = .useDefaultKeys
         decoder.dateDecodingStrategy = .formatted(formatter)

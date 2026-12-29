@@ -32,7 +32,7 @@ struct RubbishWidget: Widget {
             provider: RubbishCollectionProvider()
         ) { (entry: RubbishCollectionEntry) in
             
-            RubbishCollectionWrapperView(items: entry.rubbishPickupItems)
+            RubbishCollectionWrapperView(items: entry.rubbishPickupItems, notice: entry.notice)
             
         }
         .configurationDisplayName(WidgetStrings.RubbishCollection.widgetTitle)

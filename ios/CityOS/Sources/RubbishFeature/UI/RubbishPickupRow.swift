@@ -12,6 +12,12 @@ public struct RubbishPickupRow: View {
     @ScaledMetric var iconSize: CGFloat = 44
     
     private let item: RubbishPickupItem
+    private static let pickupDate: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .full
+        formatter.timeZone = RubbishPickupItem.collectionCalendar.timeZone
+        return formatter
+    }()
     
     public init(item: RubbishPickupItem) {
         self.item = item
@@ -30,11 +36,7 @@ public struct RubbishPickupRow: View {
                     .font(.body)
                     .fontWeight(.semibold)
                 
-                Text(DateFormatter.localizedString(
-                    from: item.date,
-                    dateStyle: .full,
-                    timeStyle: .none)
-                )
+                Text(item.date, formatter: Self.pickupDate)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }

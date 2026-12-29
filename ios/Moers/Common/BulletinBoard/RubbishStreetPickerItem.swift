@@ -23,6 +23,9 @@ class RubbishStreetPickerItem: BLTNPageItem, PickerViewDelegate, PickerViewDataS
     
     private var streets: [RubbishFeature.RubbishCollectionStreet] = []
     private var streetLoading: AnyCancellable?
+    private var needsRetry = false
+    private var originalDescription: String?
+    private var continueTitle: String?
     private var authorizationObservation: AnyCancellable?
     private var streetEstimation: AnyCancellable?
     
@@ -30,8 +33,9 @@ class RubbishStreetPickerItem: BLTNPageItem, PickerViewDelegate, PickerViewDataS
     
     private lazy var picker = PickerView()
     
-    public var selectedStreet: RubbishFeature.RubbishCollectionStreet {
-        return streets[picker.currentSelectedRow]
+    var selectedStreet: RubbishCollectionStreet? {
+        guard let row = picker.currentSelectedRow, row > 0, row <= streets.count else { return nil }
+        return streets[row - 1]
     }
     
     override init(title: String) {
@@ -51,6 +55,8 @@ class RubbishStreetPickerItem: BLTNPageItem, PickerViewDelegate, PickerViewDataS
 
     override func setUp() {
         super.setUp()
+        originalDescription = descriptionText
+        continueTitle = actionButtonTitle
         loadStreets()
     }
 
@@ -58,7 +64,17 @@ class RubbishStreetPickerItem: BLTNPageItem, PickerViewDelegate, PickerViewDataS
         streetLoading = nil
         authorizationObservation = nil
         streetEstimation = nil
+        descriptionText = originalDescription
+        actionButtonTitle = continueTitle
         super.tearDown()
+    }
+
+    override func actionButtonTapped(sender: UIButton) {
+        if needsRetry {
+            loadStreets()
+        } else if selectedStreet != nil {
+            super.actionButtonTapped(sender: sender)
+        }
     }
     
     private func setupPicker() {
@@ -70,18 +86,35 @@ class RubbishStreetPickerItem: BLTNPageItem, PickerViewDelegate, PickerViewDataS
     }
     
     private func loadStreets() {
-        
+        needsRetry = false
+        descriptionText = originalDescription
+        actionButtonTitle = continueTitle
+        actionButton?.isEnabled = false
+        streets = []
+        picker.currentSelectedRow = 0
+        picker.reloadPickerView()
+
         let task = Task { [weak self, rubbishService] in
             guard !Task.isCancelled, self != nil else { return }
             do {
                 let streets = try await rubbishService.loadRubbishCollectionStreets()
+                guard !streets.isEmpty else { throw RubbishLoadingError.noYearData }
                 guard !Task.isCancelled, let self else { return }
                 self.streets = streets
+                let saved = rubbishService.rubbishStreet
+                let current = saved?.currentMatch(in: streets)
+                let row = streets.firstIndex(where: { $0.id == current?.id }).map { $0 + 1 } ?? 0
+                self.picker.currentSelectedRow = row
                 self.picker.reloadPickerView()
-                self.loadUserLocationForStreetEstimation()
+                self.picker.selectRow(row, animated: false)
+                if saved == nil { self.loadUserLocationForStreetEstimation() }
             } catch {
-                guard !Task.isCancelled else { return }
-                self?.logger.error("Loading rubbish collection streets failed: \(error.localizedDescription)")
+                guard !Task.isCancelled, let self else { return }
+                self.logger.error("Loading rubbish collection streets failed: \(error.localizedDescription)")
+                self.needsRetry = true
+                self.descriptionText = String(localized: "The street list is unavailable. Try again.")
+                self.actionButtonTitle = String(localized: "Try again")
+                self.actionButton?.isEnabled = true
             }
         }
         streetLoading = AnyCancellable { task.cancel() }
@@ -112,9 +145,10 @@ class RubbishStreetPickerItem: BLTNPageItem, PickerViewDelegate, PickerViewDataS
                     guard !Task.isCancelled else { return }
                     let placemark = try await geocodingService.placemark(from: location)
                     guard !Task.isCancelled, let self else { return }
-                    if let index = self.streets.firstIndex(where: { $0.street.contains(placemark.street) }) {
-                        self.picker.selectRow(index, animated: true)
-                        self.picker.adjustCurrentSelectedAfterOrientationChanges()
+                    let matches = self.streets.indices.filter { self.streets[$0].street == placemark.street }
+                    if self.selectedStreet == nil, matches.count == 1, let index = matches.first,
+                       self.streets[index].streetAddition == nil {
+                        self.picker.selectRow(index + 1, animated: true)
                     }
                     break
                 }
@@ -142,11 +176,16 @@ class RubbishStreetPickerItem: BLTNPageItem, PickerViewDelegate, PickerViewDataS
     // MARK: - PickerViewDelegate / PickerViewDataSource
     
     func pickerViewNumberOfRows(_ pickerView: PickerView) -> Int {
-        return streets.count
+        return streets.isEmpty ? 0 : streets.count + 1
     }
     
     func pickerView(_ pickerView: PickerView, titleForRow row: Int, index: Int) -> String {
-        return streets[row].displayName
+        guard row > 0, row <= streets.count else { return String(localized: "Select your street") }
+        return streets[row - 1].displayName
+    }
+
+    func pickerView(_ pickerView: PickerView, didSelectRow row: Int, index: Int) {
+        actionButton?.isEnabled = needsRetry || selectedStreet != nil
     }
     
     func pickerViewHeightForRows(_ pickerView: PickerView) -> CGFloat {

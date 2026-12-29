@@ -70,6 +70,9 @@ If you have any problems, you should therefore rather contact ENNI itself.
     internal enum Notification {
         
         internal static let title = String(localized: "Pick-up Schedule", bundle: .module)
+        internal static let refill = String(
+            localized: "Open Mein Moers to schedule more waste collection reminders.", bundle: .module
+        )
         internal static let body = String(localized: "Tomorrow will be collected: ", bundle: .module)
         
     }
