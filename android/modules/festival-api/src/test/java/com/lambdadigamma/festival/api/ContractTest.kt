@@ -46,7 +46,7 @@ class ContractTest {
 
         /** `type` -> schema name, read from the ContentBlock discriminator in the API document. */
         fun contentBlockDiscriminatorMapping(): Map<String, String> {
-            val lines = File("../../api/openapi-festival.yml").readLines()
+            val lines = File("../../../api/openapi-festival.yml").readLines()
             val start = lines.indexOfFirst { it == "    ContentBlock:" }
             val mapping = lines.drop(start).dropWhile { it.trim() != "mapping:" }.drop(1)
             return mapping

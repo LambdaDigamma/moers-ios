@@ -30,7 +30,7 @@ class FestivalHeadersInterceptorTest {
 
     @Test
     fun `the version is the info version of the API document`() {
-        val document = File("../../api/openapi-festival.yml").readText()
+        val document = File("../../../api/openapi-festival.yml").readText()
         val version = Regex("""^  version: '([^']+)'""", RegexOption.MULTILINE).find(document)!!.groupValues[1]
 
         assertEquals(version, BuildConfig.MOERS_VERSION)

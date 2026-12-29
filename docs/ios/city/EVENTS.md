@@ -51,7 +51,7 @@ Shared event detail uses platform-appropriate background colours on tvOS. The iO
 
 ## Branch decisions retained
 
-The City tab root is intentional. `RESIZABILITY.md` describes its state-retention behavior and earlier checks. Festival's app, widget, and embedded watch app share one build number to satisfy bundle validation. Availability cleanup removes checks below each target's deployment floor; checks above that floor remain. These decisions are separate from the Events defect fixes. The earlier documents now distinguish historical checks from current behavior.
+The City tab root is intentional. [RESIZABILITY.md](RESIZABILITY.md) describes its state-retention behavior and earlier checks. Festival's app, widget, and embedded watch app share one build number to satisfy bundle validation. Availability cleanup removes checks below each target's deployment floor; checks above that floor remain. These decisions are separate from the Events defect fixes. The earlier documents now distinguish historical checks from current behavior.
 
 ## Validation
 
@@ -73,7 +73,7 @@ Local evidence: [active search](/Users/lennart/.codex/visualizations/2026/10/05/
 
 The Festival Favorites empty state also passes the portrait and landscape check. In landscape, its content starts at x = 62 and has width 750 within an 874-point screen, so it clears both horizontal safe areas. No favorites existed; populated rows were not exercised. The asymmetric-inset unit test checks the content stack independently. [Landscape evidence](/Users/lennart/.codex/visualizations/2026/10/05/01a10de0-1afa-7843-bacf-770f6a56b8fd/events-review-festival-saved-landscape.png).
 
-A separate course-description spacing issue found during the device check is recorded in `../PAPERCUTS.md`. The description publisher and text-view assignment are unchanged by these fixes. The full test suite, older runtimes, and release workflows were not run for this review fix.
+A separate course-description spacing issue found during the device check is recorded in [PAPERCUTS.md](../../../PAPERCUTS.md). The description publisher and text-view assignment are unchanged by these fixes. The full test suite, older runtimes, and release workflows were not run for this review fix.
 
 ## Integration validation, 24 October 2026
 
@@ -90,4 +90,4 @@ The Events branch now includes the reviewed master fixes, native map search, and
 
 The city and navigation tests pass on the iPhone 17 runtime that exposed the missing inclusive Date operator. Phone and wide iPad checks confirm Events search, filters, detail navigation, accessibility text, map search and Back, and state retention across tabs. A fresh launch at the largest accessibility text size has the correct layout.
 
-Changing system text size while Events is open can leave the native search bar at its previous height. This issue and the locale-test skips have reproduction details in `../PAPERCUTS.md`. Targeted lint still reports the existing four-member tuple in `EventViewModel.time`; that declaration is unchanged. The integration commits pass the source whitespace check. The full test suite and release workflows were not run.
+Changing system text size while Events is open can leave the native search bar at its previous height. This issue and the locale-test skips have reproduction details in [PAPERCUTS.md](../../../PAPERCUTS.md). Targeted lint still reports the existing four-member tuple in `EventViewModel.time`; that declaration is unchanged. The integration commits pass the source whitespace check. The full test suite and release workflows were not run.

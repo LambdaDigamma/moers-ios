@@ -8,7 +8,7 @@ platform :android do
   desc "Increment version code (Build number)"
   lane :increment_version_code do
     gradle(
-      project_dir: "..",
+      project_dir: "../..",
       task: ":moers-android:incrementVersionCode",
       flags: "--no-configuration-cache"
     )
@@ -22,7 +22,7 @@ platform :android do
       UI.message "Incrementing Version: #{mode}"
 
       gradle(
-        project_dir: "..",
+        project_dir: "../..",
         task: ":moers-android:incrementVersion",
         flags: "--no-configuration-cache",
         properties: {
@@ -37,7 +37,7 @@ platform :android do
   desc "Runs all the tests"
   lane :test do
     gradle(
-      project_dir: "..",
+      project_dir: "../..",
       task: ":moers-android:test"
     )
   end
@@ -45,7 +45,7 @@ platform :android do
   desc "Build a debug APK"
   lane :debug_build do
     gradle(
-      project_dir: "..",
+      project_dir: "../..",
       tasks: ["clean", ":moers-android:assembleDebug"]
     )
   end
@@ -54,7 +54,7 @@ platform :android do
   lane :deploy_internal do |options|
 
     gradle(
-      project_dir: "..",
+      project_dir: "../..",
       tasks: ["clean", ":moers-android:bundleRelease"]
     )
 
@@ -72,7 +72,7 @@ platform :android do
   desc "Deploy a new version to production track"
   lane :deploy_production do |options|
     gradle(
-      project_dir: "..",
+      project_dir: "../..",
       tasks: ["clean", ":moers-android:bundleRelease"],
       print_command: false,
       properties: {

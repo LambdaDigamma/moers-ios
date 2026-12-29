@@ -2,7 +2,7 @@
 
 ## Scope
 
-This guide compares the Android festival app in `moers-festival-android` plus its feature modules against the iOS phone app in `ios/moers festival`.
+This guide compares the Android festival app in `android/festival` plus its feature modules against the iOS phone app in `ios/moers festival`.
 
 The goal is Android phone parity with the iOS phone app. Separate Apple-only targets like watchOS and tvOS are noted where useful, but they are not treated as parity blockers for the Android app.
 
@@ -73,9 +73,9 @@ But Android currently does **not**:
 
 Relevant Android files:
 
-- `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival/MainApplication.kt`
-- `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival/MainActivity.kt`
-- `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival/notifications/MessagingService.kt`
+- `android/festival/src/main/java/com/lambdadigamma/moersfestival/MainApplication.kt`
+- `android/festival/src/main/java/com/lambdadigamma/moersfestival/MainActivity.kt`
+- `android/festival/src/main/java/com/lambdadigamma/moersfestival/notifications/MessagingService.kt`
 
 #### Required work
 
@@ -114,9 +114,9 @@ Android now has a first-run onboarding flow for the festival intro and notificat
 
 Relevant Android touchpoints:
 
-- `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival/App.kt`
-- `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival/MainActivity.kt`
-- `modules/festival-events/src/main/java/com/lambdadigamma/events/presentation/download/DownloadScreen.kt`
+- `android/festival/src/main/java/com/lambdadigamma/moersfestival/App.kt`
+- `android/festival/src/main/java/com/lambdadigamma/moersfestival/MainActivity.kt`
+- `android/modules/festival-events/src/main/java/com/lambdadigamma/events/presentation/download/DownloadScreen.kt`
 
 #### Acceptance criteria
 
@@ -136,7 +136,7 @@ The Android map is functionally solid, but it currently behaves like a static fe
 
 Relevant iOS references:
 
-- `ios/moers festival/moers festival/Venues/Controllers/NewMapViewController.swift`
+- `ios/moers festival/moers festival/Venues/Controllers/FestivalMapViewController.swift`
 - `ios/moers festival/moers festival/Controller/LaunchInterceptor.swift`
 
 #### What Android currently does
@@ -149,9 +149,9 @@ Relevant iOS references:
 
 Relevant Android files:
 
-- `moers-festival-android/src/main/AndroidManifest.xml`
-- `modules/festival-map/src/main/java/com/lambdadigamma/map/presentation/composable/FestivalMapView.kt`
-- `modules/core/src/main/java/com/lambdadigamma/core/geo/LocationService.kt`
+- `android/festival/src/main/AndroidManifest.xml`
+- `android/modules/festival-map/src/main/java/com/lambdadigamma/map/presentation/composable/FestivalMapView.kt`
+- `android/modules/core/src/main/java/com/lambdadigamma/core/geo/LocationService.kt`
 
 #### Required work
 
@@ -188,8 +188,8 @@ Relevant iOS reference:
 
 Relevant Android files:
 
-- `modules/festival-events/src/main/java/com/lambdadigamma/events/presentation/favorites/composable/FavoriteEventsScreen.kt`
-- `modules/festival-events/src/main/java/com/lambdadigamma/events/presentation/favorites/FavoriteEventsViewModel.kt`
+- `android/modules/festival-events/src/main/java/com/lambdadigamma/events/presentation/favorites/composable/FavoriteEventsScreen.kt`
+- `android/modules/festival-events/src/main/java/com/lambdadigamma/events/presentation/favorites/FavoriteEventsViewModel.kt`
 
 #### Required work
 
@@ -243,8 +243,8 @@ Relevant iOS references:
 
 Relevant Android touchpoints:
 
-- `moers-festival-android/src/main/AndroidManifest.xml`
-- navigation factories under `modules/festival-news`, `modules/festival-events`, `modules/festival-map`
+- `android/festival/src/main/AndroidManifest.xml`
+- navigation factories under `android/modules/festival-news`, `android/modules/festival-events`, `android/modules/festival-map`
 
 #### Acceptance criteria
 
@@ -275,8 +275,8 @@ Relevant iOS references:
 
 Relevant Android files:
 
-- `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival/InfoScreen.kt`
-- `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival/ui/AppInformationScreen.kt`
+- `android/festival/src/main/java/com/lambdadigamma/moersfestival/InfoScreen.kt`
+- `android/festival/src/main/java/com/lambdadigamma/moersfestival/ui/AppInformationScreen.kt`
 
 #### Recommendation
 
@@ -286,10 +286,10 @@ Treat this as medium priority. It matters for completeness, but it is less criti
 
 #### Android current state
 
-Event, venue and news bodies come from the v2 festival API as `ContentBlock`s (`text`, `image`, `gallery`, `video`, `quote`, `link`). `modules/pages` maps every block type to a `BodyBlock` and renders it:
+Event, venue and news bodies come from the v2 festival API as `ContentBlock`s (`text`, `image`, `gallery`, `video`, `quote`, `link`). `android/modules/pages` maps every block type to a `BodyBlock` and renders it:
 
-- `modules/pages/src/main/java/com/lambdadigamma/pages/content/BodyMapping.kt`
-- `modules/pages/src/main/java/com/lambdadigamma/pages/content/BodyRenderer.kt`
+- `android/modules/pages/src/main/java/com/lambdadigamma/pages/content/BodyMapping.kt`
+- `android/modules/pages/src/main/java/com/lambdadigamma/pages/content/BodyRenderer.kt`
 
 Both use exhaustive `when`s, so a new block type in `api/openapi-festival.yml` does not compile until Android maps and draws it.
 

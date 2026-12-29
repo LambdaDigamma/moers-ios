@@ -63,7 +63,7 @@ To reproduce, install the city debug APK, open Today, and select Available parki
 
 ## City-only map layouts retain manual system and keyboard insets
 
-- Status: The local city resizability changes remove fixed bar deductions, parent-drawer inset copies, and keyboard frame observers from the affected map flows. Forms use the keyboard layout guide. See `ios/RESIZABILITY.md` for validation and limits.
+- Status: The local city resizability changes remove fixed bar deductions, parent-drawer inset copies, and keyboard frame observers from the affected map flows. Forms use the keyboard layout guide. See [the city resizability notes](docs/ios/city/RESIZABILITY.md) for validation and limits.
 - Original reproduction: In the city app, open a map detail or an entry form, display the keyboard, and resize the window. The old `MapFeature` controllers could use stale geometry. Festival source uses its own map controllers and does not instantiate these surfaces.
 - Remaining check: Verify a software keyboard while resizing on an iPad. Synthetic notifications from another window are covered by the focused tests; hardware keyboard input on the simulator cannot prove software keyboard clearance.
 
@@ -77,7 +77,7 @@ To reproduce, install the city debug APK, open Today, and select Available parki
 
 ## City resize loses navigation and Events filter state
 
-- Update 2026-10-05: The City root now has one tab controller and one coordinator per section. The sidebar and size-trait activity replay are removed. This removes the source of resize-time navigation and filter transfer. Focused validation is in `ios/RESIZABILITY.md`. The process-wide activity fallback during scene restoration remains a separate issue; test two scenes when that fallback is changed.
+- Update 2026-10-05: The City root now has one tab controller and one coordinator per section. The sidebar and size-trait activity replay are removed. This removes the source of resize-time navigation and filter transfer. Focused validation is in [the city resizability notes](docs/ios/city/RESIZABILITY.md). The process-wide activity fallback during scene restoration remains a separate issue; test two scenes when that fallback is changed.
 
 - Impact: Changing between compact tabs and the regular sidebar can reset an Events filter or select a page that the person did not select.
 - Reproduction: On iPhone Duo iOS 27.1, close the device, open Events, and apply the Today filter. Open the device: the filter is no longer active. Select Map in the regular sidebar, then close the device: Events becomes selected. The app process remains the same.
@@ -107,7 +107,7 @@ To reproduce, install the city debug APK, open Today, and select Available parki
 
 ## Festival programme day button wraps in the wide primary column
 
-- Status: Fixed in the local 4 October 2026 date-strip change. Equal circles and single-line labels replace text compression. The row scrolls when the dates need more room. Five focused tests pass on iOS 18.6. The current Duo build shows all five dates on one line in the 340-point primary column; tapping `22` selects Friday and changes its events. See `ios/moers festival/RESIZABILITY.md` for the full check.
+- Status: Fixed in the local 4 October 2026 date-strip change. Equal circles and single-line labels replace text compression. The row scrolls when the dates need more room. Five focused tests pass on iOS 18.6. The current Duo build shows all five dates on one line in the 340-point primary column; tapping `22` selects Friday and changes its events. See [the festival resizability notes](docs/ios/festival/RESIZABILITY.md) for the full check.
 - Original impact: A two-digit day could use two lines in the programme date selector.
 - Original reproduction: On iPhone Duo iOS 27.1, open the device and show Programme. In the 340-point primary column, day `22` wraps onto two lines. The device check observed this in the installed build before the Info & Tickets follow-up.
 - Original next step: Check the date selector's available width and text compression in the primary column. Keep each day number on one line and verify all five date buttons at narrow and wide widths.
@@ -134,7 +134,7 @@ To reproduce, install the city debug APK, open Today, and select Available parki
 
 ## Package lockfiles do not match their BulletinBoard requirements
 
-- Status: The review fix pins BulletinBoard `6.2.0` in the City workspace and both app project lockfiles. Other dependency versions match the baseline. The focused City checks pass with automatic resolution disabled; the Festival check is recorded in `ios/EVENTS.md`.
+- Status: The review fix pins BulletinBoard `6.2.0` in the City workspace and both app project lockfiles. Other dependency versions match the baseline. The focused City checks pass with automatic resolution disabled; the Festival check is recorded in [the city events notes](docs/ios/city/EVENTS.md).
 
 - Impact: A festival build that disables automatic package resolution fails before compilation. Both app projects require BulletinBoard `6.2.0..<7.0.0`, but the festival project lockfile and the city workspace lockfile pin `6.1.1`.
 - Reproduction: Build the festival project with `-disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile`. Xcode reports an out-of-date resolved file. Adding `-skipPackageUpdates` without those flags also fails when the local cache lacks the published `6.2.0` tag.
@@ -145,7 +145,7 @@ To reproduce, install the city debug APK, open Today, and select Available parki
 
 ## City rubbish migration uses the hour as the minute
 
-- Status: The review fix passes `reminderMinute` to the minute argument. Focused validation is recorded in `ios/EVENTS.md`.
+- Status: The review fix passes `reminderMinute` to the minute argument. Focused validation is recorded in [the city events notes](docs/ios/city/EVENTS.md).
 
 - Impact: After a person selects a replacement rubbish street in the migration bulletin, a reminder set to 20:30 can be scheduled for 20:20.
 - Reproduction: Enable rubbish reminders with hour 20 and minute 30. Use a saved street that is absent from the loaded street list. Select a replacement street in the migration bulletin. Inspect the scheduled notification time.
