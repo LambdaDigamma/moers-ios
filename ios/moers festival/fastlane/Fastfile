@@ -28,7 +28,9 @@ INFO_PLIST_PATHS = [
 # The marketing stills frame raw captures from these simulators.
 SCREENSHOT_DEVICES = [
   "iPhone 17 Pro",
-  "iPad Pro 11-inch (M5)"
+  "iPad Pro 11-inch (M5)",
+  # Captures the outer display closed and the inner display open.
+  "iPhone Duo"
 ].freeze
 
 SCREENSHOT_SLOT_MAP = {
@@ -228,18 +230,22 @@ platform :ios do
   # ============ Screenshots ============
 
   desc "Capture raw screenshots from simulator (config from Snapfile)"
-  lane :capture do
+  desc "Pass devices:\"iPhone Duo\" (comma-separated) to capture only some of SCREENSHOT_DEVICES"
+  lane :capture do |options|
+    devices = options[:devices] ? options[:devices].split(",").map(&:strip) : SCREENSHOT_DEVICES
+    UI.user_error!("Unknown screenshot devices: #{(devices - SCREENSHOT_DEVICES).join(', ')}") unless (devices - SCREENSHOT_DEVICES).empty?
+
     # Newer Xcode images do not preinstall every simulator the stills are framed for.
     simulators = simctl_list("devices", "available")["devices"]
     existing = simulators.select { |runtime, _| runtime.include?("iOS") }.values.flatten.map { |device| device["name"] }
     device_types = simctl_list("devicetypes")["devicetypes"]
-    (SCREENSHOT_DEVICES - existing).each do |name|
+    (devices - existing).each do |name|
       device_type = device_types.find { |type| type["name"] == name }
       UI.user_error!("No simulator device type named #{name}") unless device_type
       sh("xcrun", "simctl", "create", name, device_type["identifier"])
     end
 
-    capture_screenshots(devices: SCREENSHOT_DEVICES)
+    capture_screenshots(devices: devices)
   end
 
   desc "Render processed stills via Remotion"
@@ -280,6 +286,26 @@ platform :ios do
           "02" => "map",
           "03" => "info"
         }
+      },
+      # Both iPhone Duo displays share one App Store screenshot set, ordered by file name:
+      # the outer display (closed) first, then the inner display (open).
+      "moers-festival-duo-outer" => {
+        device_name: "iPhone Duo",
+        slot_names: {
+          "01" => "outer-events",
+          "02" => "outer-event_detail",
+          "03" => "outer-map",
+          "04" => "outer-info"
+        }
+      },
+      "moers-festival-duo-inner" => {
+        device_name: "iPhone Duo",
+        index_offset: 4,
+        slot_names: {
+          "01" => "inner-events",
+          "02" => "inner-map",
+          "03" => "inner-info"
+        }
       }
     }
 
@@ -292,7 +318,7 @@ platform :ios do
         composition_dir = File.join(out_dir, locale, comp_name)
         config[:slot_names].each do |src_num, slot_name|
           src = File.join(composition_dir, "#{src_num}.png")
-          dest_name = "#{config[:device_name]}-#{src_num.to_i - 1}-#{slot_name}.png"
+          dest_name = "#{config[:device_name]}-#{src_num.to_i - 1 + config.fetch(:index_offset, 0)}-#{slot_name}.png"
           if File.exist?(src)
             FileUtils.cp(src, File.join(dest, dest_name))
             UI.message("Copied #{comp_name}/#{src_num}.png -> #{dest_name}")

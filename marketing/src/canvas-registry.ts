@@ -836,6 +836,40 @@ export const canvasRegistry: CanvasRegistry = {
       landscapeOrient,
     ),
 
+    // iPhone Duo outer and inner displays
+    createEntry(
+      "iphone-duo-outer-portrait",
+      "iPhone Duo",
+      "iPhone Duo Outer Display (Portrait)",
+      1398,
+      2034,
+      portraitOrient,
+    ),
+    createEntry(
+      "iphone-duo-outer-landscape",
+      "iPhone Duo",
+      "iPhone Duo Outer Display (Landscape)",
+      2034,
+      1398,
+      landscapeOrient,
+    ),
+    createEntry(
+      "iphone-duo-inner-portrait",
+      "iPhone Duo",
+      "iPhone Duo Inner Display (Portrait)",
+      2007,
+      2853,
+      portraitOrient,
+    ),
+    createEntry(
+      "iphone-duo-inner-landscape",
+      "iPhone Duo",
+      "iPhone Duo Inner Display (Landscape)",
+      2853,
+      2007,
+      landscapeOrient,
+    ),
+
     // iPad 13" displays
     createEntry(
       "ipad-pro-13-m5-portrait",

@@ -732,3 +732,40 @@ export const IPadFrame: React.FC<IPadFrameProps> = ({
     {children}
   </PhoneFrame>
 );
+
+// iPhone Duo
+// There is no iPhone Duo artwork in frames/, so the bezel is drawn. The screen takes the
+// display's aspect ratio, so a capture of that display fills it without being cropped.
+type IPhoneDuoFrameProps = {
+  children: React.ReactNode;
+  screen: { width: number; height: number };
+};
+
+export const IPhoneDuoFrame: React.FC<IPhoneDuoFrameProps> = ({
+  children,
+  screen,
+}) => (
+  <div style={{ containerType: "inline-size", width: "100%" }}>
+    <div
+      style={{
+        padding: "2.4cqw",
+        borderRadius: "9cqw",
+        background:
+          "linear-gradient(145deg, #4a4a4e 0%, #1c1c1e 42%, #2e2e31 100%)",
+        boxShadow:
+          "inset 0 0 0 0.3cqw rgba(255,255,255,0.22), inset 0 0 0 1.1cqw #0a0a0b",
+      }}
+    >
+      <div
+        style={{
+          aspectRatio: `${screen.width} / ${screen.height}`,
+          borderRadius: "6.8cqw",
+          overflow: "hidden",
+          backgroundColor: "black",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  </div>
+);

@@ -8,6 +8,10 @@ import {
 } from "./components/MoersFestivaliPhone17Pro";
 import { MoersFestivaliPadPro13M4 } from "./components/MoersFestivaliPadPro13M4";
 import {
+  MoersFestivaliPhoneDuoInner,
+  MoersFestivaliPhoneDuoOuter,
+} from "./components/MoersFestivaliPhoneDuo";
+import {
   FestivalInstagramStoryDownload,
   INSTAGRAM_STORY_HEIGHT,
   INSTAGRAM_STORY_WIDTH,
@@ -23,6 +27,8 @@ import {
   iPadPro13M4,
   iPhone17Pro,
   iPhone17ProMax,
+  iPhoneDuoInner,
+  iPhoneDuoOuter,
   ScreenshotSize,
 } from "./apple-screenshot-sizes";
 import { setRemotionImageLoader } from "./components/PhoneFrame";
@@ -108,6 +114,22 @@ export const screenshotCollections: ScreenshotCollection[] = [
     canvas: MoersFestivaliPadPro13M4 as React.ComponentType<AnyProps>,
     numberOfScreens: 3,
     screenshotSize: iPadPro13M4.landscape,
+    schema: FestivalPromoSchema as ZodType<AnyProps>,
+    defaultProps: { locale: "de-DE" },
+  },
+  {
+    name: "moers-festival-duo-outer",
+    canvas: MoersFestivaliPhoneDuoOuter as React.ComponentType<AnyProps>,
+    numberOfScreens: 4,
+    screenshotSize: iPhoneDuoOuter.portrait,
+    schema: FestivalPromoSchema as ZodType<AnyProps>,
+    defaultProps: { locale: "de-DE" },
+  },
+  {
+    name: "moers-festival-duo-inner",
+    canvas: MoersFestivaliPhoneDuoInner as React.ComponentType<AnyProps>,
+    numberOfScreens: 3,
+    screenshotSize: iPhoneDuoInner.landscape,
     schema: FestivalPromoSchema as ZodType<AnyProps>,
     defaultProps: { locale: "de-DE" },
   },
