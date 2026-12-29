@@ -13,12 +13,13 @@ final class EventAsyncImageView: UIImageView {
     private var representedURL: URL?
 
     func setImage(url: URL?) {
+        if url == representedURL, image != nil { return }
         representedURL = url
         imageTask?.cancel()
         image = nil
 
         guard let url else {
-            backgroundColor = .tertiarySystemFill
+            showPlaceholder()
             return
         }
 
@@ -30,17 +31,25 @@ final class EventAsyncImageView: UIImageView {
 
                 switch result {
                 case .success(let response):
+                    self.contentMode = .scaleAspectFill
                     self.image = response.image
                     self.backgroundColor = .secondarySystemBackground
                 case .failure:
-                    self.image = nil
-                    self.backgroundColor = .tertiarySystemFill
+                    self.showPlaceholder()
                 }
             }
         }
     }
 
+    private func showPlaceholder() {
+        backgroundColor = .secondarySystemFill
+        tintColor = .secondaryLabel
+        contentMode = .center
+        image = UIImage(systemName: "photo", withConfiguration: UIImage.SymbolConfiguration(textStyle: .largeTitle))
+    }
+
     func cancelImageLoad() {
+        representedURL = nil
         imageTask?.cancel()
         imageTask = nil
     }

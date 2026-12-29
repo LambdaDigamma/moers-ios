@@ -1,4 +1,4 @@
-nonisolated enum MapSearchSection: Hashable {
+nonisolated enum MapSearchSection: Int {
     case categories
     case places
 }

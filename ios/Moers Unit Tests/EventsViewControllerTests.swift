@@ -52,6 +52,88 @@ final class EventsViewControllerTests: XCTestCase {
         XCTAssertTrue(labels(in: controller.view).contains("No events found"))
     }
 
+    func testCalendarGroupsByMonthAcrossYearsAndKeepsHiddenDatesPrivate() async throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+        let december = try XCTUnwrap(calendar.date(byAdding: .day, value: 8, to: now))
+        let january = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: december))
+        let events = [
+            Event(id: 1, name: "Concert", startDate: january),
+            Event(id: 2, name: "Festival", startDate: december),
+            Event(id: 3, name: "Tour", startDate: january),
+            Event(id: 4, name: "Workshop", startDate: now, extras: EventExtras(scheduleDisplay: .hidden))
+        ]
+        let controller = Moers.EventsViewController(
+            eventService: StaticEventService(events: .success(events)), calendar: calendar, now: { now }
+        )
+        let window = install(controller)
+        defer { window.isHidden = true }
+        let collection = try collectionView(in: controller)
+        await settle(collection)
+        XCTAssertEqual(collection.numberOfSections, 4)
+        for (index, date) in [december, january].enumerated() {
+            let path = IndexPath(item: 0, section: index + 1)
+            let header = try XCTUnwrap(collection.supplementaryView(forElementKind: UICollectionView.elementKindSectionHeader, at: path))
+            XCTAssertTrue(header.accessibilityTraits.contains(.header))
+            XCTAssertEqual(header.accessibilityLabel, EventPresentation.dateString(date, template: "yMMMM", calendar: calendar))
+            XCTAssertEqual(collection.numberOfItems(inSection: index + 1), index + 1)
+        }
+        let hidden = try XCTUnwrap(collection.cellForItem(at: IndexPath(item: 0, section: 3)))
+        XCTAssertEqual(hidden.accessibilityLabel, "Workshop")
+    }
+
+    func testSpotlightSkipsRepeatedPostersButCalendarKeepsEveryPerformance() async throws {
+        let now = Date()
+        let nextMonth = try XCTUnwrap(Calendar.current.date(byAdding: .month, value: 1, to: now))
+        let poster = URL(fileURLWithPath: "/nonexistent-concert-poster")
+        let events = [
+            Event(id: 1, name: "First concert", startDate: now, image: poster),
+            Event(id: 2, name: "Second concert", startDate: now, image: poster),
+            Event(id: 3, name: "Tour", startDate: nextMonth, image: URL(fileURLWithPath: "/nonexistent-tour-photo"))
+        ]
+        let controller = Moers.EventsViewController(eventService: StaticEventService(events: .success(events)))
+        let window = install(controller)
+        defer { window.isHidden = true }
+        let collection = try collectionView(in: controller)
+        await settle(collection)
+        XCTAssertEqual(collection.numberOfSections, 4)
+        XCTAssertEqual(collection.numberOfItems(inSection: 1), 2)
+        XCTAssertEqual(collection.numberOfItems(inSection: 2), 2)
+        XCTAssertEqual(collection.numberOfItems(inSection: 3), 1)
+        XCTAssertEqual(collection.cellForItem(at: IndexPath(item: 0, section: 1))?.accessibilityIdentifier, "events.spotlight.1")
+    }
+
+    func testSearchShowsOneResultPerEventAndRestoresPhotosAfterClearing() async throws {
+        let now = Date()
+        let photo = URL(fileURLWithPath: "/nonexistent-events-layout-test-image")
+        let events = [
+            Event(id: 1, name: "Festival", startDate: now, image: photo),
+            Event(id: 2, name: "Library", startDate: now)
+        ]
+        let controller = Moers.EventsViewController(eventService: StaticEventService(events: .success(events)))
+        let window = install(controller)
+        defer { window.isHidden = true }
+        let collection = try collectionView(in: controller)
+        await settle(collection)
+        let first = IndexPath(item: 0, section: 1)
+        XCTAssertTrue(collection.cellForItem(at: first) is EventSpotlightCell)
+        let search = try XCTUnwrap(controller.navigationItem.searchController)
+        search.searchBar.text = "Festival"
+        search.searchResultsUpdater?.updateSearchResults(for: search)
+        await settle(collection)
+        XCTAssertEqual(collection.numberOfSections, 2)
+        XCTAssertEqual(collection.numberOfItems(inSection: 1), 1)
+        let result = try XCTUnwrap(collection.cellForItem(at: first))
+        XCTAssertTrue(result is EventListCell)
+        XCTAssertTrue(result.accessibilityTraits.contains(.button))
+        XCTAssertTrue(result.accessibilityLabel?.contains("Festival") == true)
+        search.searchBar.text = ""
+        search.searchResultsUpdater?.updateSearchResults(for: search)
+        await settle(collection)
+        XCTAssertTrue(collection.cellForItem(at: first) is EventSpotlightCell)
+        XCTAssertEqual(collection.numberOfItems(inSection: 2), 2)
+    }
+
     func testFailureOffersRetryAndPullToRefresh() async throws {
         let controller = Moers.EventsViewController(eventService: StaticEventService(events: .failure(URLError(.notConnectedToInternet))))
         let window = install(controller)

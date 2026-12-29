@@ -14,9 +14,10 @@ public final class SearchDrawerViewController: UIViewController {
     public let searchDrawer = SearchDrawerView()
     public let searchController = UISearchController(searchResultsController: nil)
     
-    private let fuse = Fuse(location: 0, distance: 100, threshold: 0.45, maxPatternLength: 32, isCaseSensitive: false)
+    private let fuse = Fuse(threshold: 0.25, isCaseSensitive: false)
     private var locations: [Location] = []
     private var locationsByID: [Core.AnyLocation: Location] = [:]
+    private var categorySymbols: [String: String] = [:]
     private var dataSource: UICollectionViewDiffableDataSource<MapSearchSection, SearchDrawerItem>!
     private var distanceUpdates: AnyCancellable?
     
@@ -35,6 +36,27 @@ public final class SearchDrawerViewController: UIViewController {
         view = searchDrawer
     }
 
+    public override func viewDidLoad() {
+        super.viewDidLoad()
+        setContentScrollView(searchDrawer.collectionView)
+    }
+
+    var compactSheetHeight: CGFloat {
+        let field = searchController.searchBar.searchTextField
+        guard let navigationController, let panel = navigationController.viewIfLoaded, field.window != nil else { return 92 }
+        let frame = field.convert(field.bounds, to: panel)
+        // Repeat the space between the sheet's top edge and the field below the field.
+        return frame.isEmpty ? 92 : frame.minY + frame.maxY
+    }
+
+    public override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let sheet = navigationController?.presentingViewController == nil
+            ? nil : navigationController?.presentationController as? UISheetPresentationController
+        searchDrawer.collectionView.isHidden = sheet?.selectedDetentIdentifier == MapSheetPresentationController.compactDetent
+        container?.updateCompactSheetHeight()
+    }
+
     private func configureSearch() {
 
         definesPresentationContext = true
@@ -49,8 +71,19 @@ public final class SearchDrawerViewController: UIViewController {
         bar.accessibilityIdentifier = "SearchBar"
         bar.searchTextField.adjustsFontForContentSizeCategory = true
         bar.searchTextField.allowsCopyingTokens = false
-        navigationItem.titleView = bar
-        navigationItem.backButtonTitle = String(localized: "Search", bundle: .module)
+        // Let the navigation bar supply the side margins. When search activates, UIKit otherwise
+        // expands the bar to the entire sheet width and the Close button goes past the trailing edge.
+        let title = UIView(frame: CGRect(origin: .zero, size: UIView.layoutFittingExpandedSize))
+        title.frame.size.height = bar.sizeThatFits(title.bounds.size).height
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        title.addSubview(bar)
+        NSLayoutConstraint.activate([
+            bar.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: title.trailingAnchor),
+            bar.topAnchor.constraint(equalTo: title.topAnchor),
+            bar.bottomAnchor.constraint(equalTo: title.bottomAnchor)
+        ])
+        navigationItem.titleView = title
     }
 
     func focusSearch() {
@@ -59,38 +92,34 @@ public final class SearchDrawerViewController: UIViewController {
     }
 
     private func configureDataSource() {
-        let registration = UICollectionView.CellRegistration<UICollectionViewListCell, SearchDrawerItem> {
-            [weak self] cell, _, item in
+        let categoryRegistration = UICollectionView.CellRegistration<MapCategoryCell, String> {
+            [weak self] cell, _, category in
             guard let self else { return }
-            var content = UIListContentConfiguration.subtitleCell()
-            switch item {
-            case .category(let category):
-                content.text = category
-                content.image = UIImage(systemName: "magnifyingglass")
-                content.imageProperties.tintColor = .tintColor
-                content.textProperties.color = .label
-                cell.accessories = []
-            case .location(let identifier):
-                guard let location = locationsByID[identifier] else { return }
-                content = UIProperties.listContent(for: location)
-                cell.accessories = [.disclosureIndicator()]
-            }
-            cell.contentConfiguration = content
+            cell.configure(category: category, symbol: categorySymbols[category] ?? "tag.fill")
+        }
+        let placeRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, Core.AnyLocation> {
+            [weak self] cell, _, identifier in
+            guard let location = self?.locationsByID[identifier] else { return }
+            cell.contentConfiguration = UIProperties.listContent(for: location)
+            cell.accessibilityTraits.insert(.button)
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: searchDrawer.collectionView) {
             collection, indexPath, item in
-            collection.dequeueConfiguredReusableCell(using: registration, for: indexPath, item: item)
+            switch item {
+            case .category(let category):
+                collection.dequeueConfiguredReusableCell(using: categoryRegistration, for: indexPath, item: category)
+            case .location(let identifier):
+                collection.dequeueConfiguredReusableCell(using: placeRegistration, for: indexPath, item: identifier)
+            }
         }
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionHeader
-        ) { [weak self] view, _, indexPath in
-            guard let section = self?.dataSource.snapshot().sectionIdentifiers[indexPath.section] else { return }
-            var content = UIListContentConfiguration.groupedHeader()
-            content.text = section == .categories
-                ? String(localized: "Categories", bundle: .module)
-                : String(localized: "Places", bundle: .module)
-            content.textProperties.color = .secondaryLabel
+        ) { view, _, _ in
+            var content = UIListContentConfiguration.prominentInsetGroupedHeader()
+            content.text = String(localized: "Places", bundle: .module)
+            content.textProperties.color = .label
             view.contentConfiguration = content
+            view.accessibilityTraits.insert(.header)
         }
         dataSource.supplementaryViewProvider = { collection, _, indexPath in
             collection.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
@@ -100,27 +129,31 @@ public final class SearchDrawerViewController: UIViewController {
     private func updateResults() {
         let query = (searchController.searchBar.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let selectedCategories = searchController.searchBar.searchTextField.tokens.compactMap { $0.representedObject as? String }
-        let categories = Array(Set(locations.flatMap(\.tags))).sorted()
-            .filter { !selectedCategories.contains($0) }
-        let suggestions = query.isEmpty ? Array(categories.prefix(4)) : fuse.search(query, in: categories)
-            .sorted { $0.score < $1.score }.prefix(5).map { categories[$0.index] }
-        let matches: [Location] = query.isEmpty ? locations : fuse.search(query, in: locations.map(\.name))
-            .sorted { $0.score < $1.score }.map { locations[$0.index] }
-        let results = matches.filter { location in selectedCategories.allSatisfy { location.tags.contains($0) } }
+        categorySymbols.removeAll(keepingCapacity: true)
+        let candidates = locations.filter { location in
+            let tags = location.tags
+            guard selectedCategories.allSatisfy(tags.contains) else { return false }
+            for tag in tags where !selectedCategories.contains(tag) {
+                categorySymbols[tag] = location is Entry ? "tag.fill" : UIProperties.symbolName(for: location)
+            }
+            return true
+        }
+        let categories = categorySymbols.keys.sorted()
+        let suggestions = query.isEmpty ? categories : Array(categories.filter { $0.localizedStandardContains(query) }.prefix(5))
+        let results = query.isEmpty ? candidates : matches(query, in: candidates.map(\.name)).map { candidates[$0] }
         locationsByID.removeAll(keepingCapacity: true)
         var snapshot = NSDiffableDataSourceSnapshot<MapSearchSection, SearchDrawerItem>()
-        if !suggestions.isEmpty {
-            snapshot.appendSections([.categories])
-            snapshot.appendItems(suggestions.map(SearchDrawerItem.category), toSection: .categories)
+        snapshot.appendSections([.categories])
+        snapshot.appendItems(suggestions.map(SearchDrawerItem.category), toSection: .categories)
+        if !results.isEmpty {
+            snapshot.appendSections([.places])
+            snapshot.appendItems(results.compactMap { location in
+                let identifier = Core.AnyLocation(location)
+                guard locationsByID[identifier] == nil else { return nil }
+                locationsByID[identifier] = location
+                return .location(identifier)
+            }, toSection: .places)
         }
-        snapshot.appendSections([.places])
-        var seen = Set<Core.AnyLocation>()
-        snapshot.appendItems(results.compactMap { location in
-            let identifier = Core.AnyLocation(location)
-            guard seen.insert(identifier).inserted else { return nil }
-            locationsByID[identifier] = location
-            return .location(identifier)
-        }, toSection: .places)
         let previousItems = Set(dataSource.snapshot().itemIdentifiers)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { previousItems.contains($0) })
         dataSource.apply(snapshot, animatingDifferences: false)
@@ -131,6 +164,19 @@ public final class SearchDrawerViewController: UIViewController {
         } else {
             searchDrawer.collectionView.backgroundView = nil
         }
+    }
+
+    private func matches(_ query: String, in names: [String]) -> [Int] {
+        // Prefer actual name matches. Only suggest spelling corrections when no name contains the query.
+        let exact = names.indices.filter { names[$0].localizedStandardContains(query) }
+        if !exact.isEmpty {
+            return exact.sorted {
+                let first = names[$0].localizedCaseInsensitiveCompare(query) == .orderedSame
+                let second = names[$1].localizedCaseInsensitiveCompare(query) == .orderedSame
+                return first && !second
+            }
+        }
+        return fuse.search(query, in: names).sorted { $0.score < $1.score }.map(\.index)
     }
 
     private func updateLocations() {
@@ -190,13 +236,13 @@ extension SearchDrawerViewController: UICollectionViewDelegate {
         switch item {
         case .category(let category):
             let field = searchController.searchBar.searchTextField
-            let token = UISearchToken(icon: UIImage(systemName: "tag"), text: category)
+            let token = UISearchToken(icon: UIImage(systemName: categorySymbols[category] ?? "tag.fill"), text: category)
             token.representedObject = category
             field.insertToken(token, at: field.tokens.count)
             searchController.searchBar.text = ""
         case .location(let identifier):
             guard let location = locationsByID[identifier] else { return }
-            container?.showLocation(location, fromList: true)
+            container?.showLocation(location)
         }
         
     }

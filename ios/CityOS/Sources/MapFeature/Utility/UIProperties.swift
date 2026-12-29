@@ -22,13 +22,25 @@ public struct UIProperties {
         var content = UIListContentConfiguration.subtitleCell()
         content.text = location.name
         content.secondaryText = detailSubtitle(for: location)
+        content.textProperties.font = .preferredFont(forTextStyle: .headline)
+        content.secondaryTextProperties.font = .preferredFont(forTextStyle: .subheadline)
         content.textProperties.numberOfLines = 0
         content.secondaryTextProperties.numberOfLines = 0
         content.textProperties.color = .label
         content.secondaryTextProperties.color = .secondaryLabel
-        content.image = UIImage(systemName: symbolName(for: location))
-        content.imageProperties.tintColor = .tintColor
-        content.imageProperties.preferredSymbolConfiguration = .init(textStyle: .title2)
+        let badge: (symbol: String, color: UIColor)
+        switch location {
+        case is Camera: badge = ("camera.circle.fill", .systemGreen)
+        case is PetrolStationViewModel: badge = ("fuelpump.circle.fill", .systemRed)
+        default: badge = ("mappin.circle.fill", .systemOrange)
+        }
+        let palette = UIImage.SymbolConfiguration(paletteColors: [.white, badge.color])
+        content.image = UIImage(systemName: badge.symbol, withConfiguration: palette)
+        content.imageProperties.preferredSymbolConfiguration = .init(pointSize: 28, weight: .semibold)
+        content.imageProperties.reservedLayoutSize = CGSize(width: 32, height: 32)
+        content.imageToTextPadding = 12
+        content.textToSecondaryTextVerticalPadding = 2
+        content.directionalLayoutMargins = .init(top: 12, leading: 16, bottom: 12, trailing: 16)
         return content
     }
 
@@ -63,19 +75,12 @@ public struct UIProperties {
             }
             
         } else if let location = location as? PetrolStationViewModel {
-            
-            let open = location.isOpen ? String(localized: "open", bundle: .module) : String(localized: "closed", bundle: .module)
-            
-            if location.distance.value != 0 {
-                
-                let dist = prettifyDistance(distance: location.distance.converted(to: .meters).value)
-                
-                return dist + " · " + location.localizedCategory
-                
-            } else {
-                return open + " · " + location.localizedCategory
-            }
-            
+            let status = location.isOpen ? String(localized: "open", bundle: .module) : String(localized: "closed", bundle: .module)
+            let street = [location.street, location.houseNumber].compactMap { $0 }.joined(separator: " ")
+            let distance = location.distance.converted(to: .meters).value
+            return [distance > 0 ? prettifyDistance(distance: distance) : nil, status, street]
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+
         } else {
             
             if location.distance.value != 0 {

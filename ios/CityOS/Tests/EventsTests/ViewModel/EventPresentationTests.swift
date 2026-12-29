@@ -42,4 +42,19 @@ final class EventPresentationTests: XCTestCase {
         XCTAssertTrue(german.contains("19:15"), german)
         XCTAssertNotEqual(english, german)
     }
+
+    func testCalendarRowOmitsBadgeDateAndIdenticalEndTime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let start = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-31T17:00:00Z"))
+        var event = Event(id: 1, name: "Concert", startDate: start, endDate: start)
+        let locale = Locale(identifier: "de_DE")
+        let full = try XCTUnwrap(EventPresentation.dateRange(for: event, calendar: calendar, locale: locale))
+        XCTAssertEqual(full.components(separatedBy: "17:00").count, 2)
+        XCTAssertEqual(EventPresentation.dateRange(for: event, calendar: calendar, locale: locale, includesStartDay: false), "17:00")
+        event.endDate = start.addingTimeInterval(3600)
+        XCTAssertEqual(EventPresentation.dateRange(for: event, calendar: calendar, locale: locale, includesStartDay: false), "17:00 – 18:00")
+        event.extras = EventExtras(scheduleDisplay: .date)
+        XCTAssertNil(EventPresentation.dateRange(for: event, calendar: calendar, locale: locale, includesStartDay: false))
+    }
 }

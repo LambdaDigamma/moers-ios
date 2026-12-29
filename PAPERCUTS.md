@@ -1,5 +1,17 @@
 # Papercuts
 
+## City map sometimes receives unreadable fuel data
+
+On 29 December 2026, the iPad simulator showed cameras but no fuel stations. The app log reported a decoding failure when loading the stations. The same simulator displayed the stations earlier. The failure makes a search for a known station look like a search with no matches.
+
+Open Map on the city app, expand search and check for the Diesel category. If it is missing, search for Aral and check the app log for “Error loading petrol stations”. Check the upstream response format and the fuel decoder together.
+
+## City event 1075 uses last year's concert image
+
+On 29 December 2026, event 1075 showed the title “8. Moerser Neujahrskonzert” and the date 1 January 2027. The supplied photo advertises the 7th concert on 1 January 2026. Visitors see conflicting dates on the same screen.
+
+Open Events and swipe to the New Year concert in Spotlight. Compare the text in the photo with the date and title below it. Replace the event image in the source feed.
+
 ## City Android parking map lacks tiles on the debug emulator
 
 On 9 December 2026, the Pixel 9 Pro emulator showed parking cards and Google Maps controls, but the map had no visible streets or parking markers. The Maps SDK reported an authorization failure.

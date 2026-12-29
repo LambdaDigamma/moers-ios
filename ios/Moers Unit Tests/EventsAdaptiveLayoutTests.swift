@@ -9,19 +9,20 @@ final class EventsAdaptiveLayoutTests: XCTestCase {
         for width in [CGFloat(375), 1024] {
             let normalHeight = try await quickFilterHeight(width: width, category: .large)
             let accessibleHeight = try await quickFilterHeight(width: width, category: .accessibilityExtraExtraExtraLarge)
+            XCTAssertGreaterThanOrEqual(normalHeight, 44)
             XCTAssertGreaterThan(accessibleHeight, normalHeight)
         }
     }
 
-    func testSpotlightsGrowAndKeepAllTextAtTheLargestTextSize() async throws {
+    func testSpotlightTextGrowsAndFitsWhenAccessibilityLayoutHidesThePhoto() async throws {
         for width in [CGFloat(375), 1024] {
-            let normalHeight = try await spotlightHeight(width: width, category: .large)
-            let accessibleHeight = try await spotlightHeight(width: width, category: .accessibilityExtraExtraExtraLarge)
+            let normalHeight = try await spotlightTitleHeight(width: width, category: .large)
+            let accessibleHeight = try await spotlightTitleHeight(width: width, category: .accessibilityExtraExtraExtraLarge)
             XCTAssertGreaterThan(accessibleHeight, normalHeight)
         }
     }
 
-    func testHorizontalSectionsStayInsideAsymmetricSafeAreas() async throws {
+    func testCollectionFillsViewAndFirstCardsRespectAsymmetricInsets() async throws {
         for width in [CGFloat(375), 1024] {
             for category in [UIContentSizeCategory.large, .accessibilityExtraExtraExtraLarge] {
                 let (window, collection) = try install(width: width, category: category)
@@ -29,17 +30,49 @@ final class EventsAdaptiveLayoutTests: XCTestCase {
                 await settle(collection)
                 let rootView = try XCTUnwrap(collection.superview)
                 let safeFrame = rootView.safeAreaLayoutGuide.layoutFrame
-                let viewport = collection.convert(collection.bounds, to: rootView)
-                XCTAssertEqual(viewport.minX, safeFrame.minX, accuracy: 1)
-                XCTAssertEqual(viewport.maxX, safeFrame.maxX, accuracy: 1)
-                XCTAssertTrue(collection.clipsToBounds)
+                XCTAssertEqual(collection.frame, rootView.bounds)
+                XCTAssertGreaterThanOrEqual(collection.adjustedContentInset.top, rootView.safeAreaInsets.top)
+                XCTAssertGreaterThanOrEqual(collection.adjustedContentInset.bottom, rootView.safeAreaInsets.bottom)
 
-                for scroller in collection.subviews.compactMap({ $0 as? UIScrollView }) {
-                    let frame = scroller.convert(scroller.bounds, to: rootView)
+                // The scrolling surface reaches the edges. At rest the first filter and event stay readable.
+                for section in [0, 1] {
+                    let path = IndexPath(item: 0, section: section)
+                    collection.scrollToItem(at: path, at: .top, animated: false)
+                    await settle(collection)
+                    let cell = try XCTUnwrap(collection.cellForItem(at: path))
+                    let frame = cell.convert(cell.bounds, to: rootView)
                     XCTAssertGreaterThanOrEqual(frame.minX, safeFrame.minX - 1)
                     XCTAssertLessThanOrEqual(frame.maxX, safeFrame.maxX + 1)
                 }
             }
+        }
+    }
+
+    func testCalendarUsesTwoColumnsOnlyWhenThereIsRoomAndWrapsLongTitles() async throws {
+        let name = "Museum tour with the artists and a walk through the old town"
+        let events = [Event(id: 1, name: name, startDate: Date()), Event(id: 2, name: "Tour", startDate: Date())]
+        for (width, category) in [(CGFloat(375), UIContentSizeCategory.large), (1024, .large), (1024, .accessibilityExtraExtraLarge)] {
+            let (window, collection) = try install(width: width, category: category, events: events)
+            defer { window.isHidden = true }
+            await settle(collection)
+            let first = IndexPath(item: 0, section: 1)
+            collection.scrollToItem(at: first, at: .top, animated: false)
+            await settle(collection)
+            let cell = try XCTUnwrap(collection.cellForItem(at: first))
+            let second = try XCTUnwrap(collection.layoutAttributesForItem(at: IndexPath(item: 1, section: 1)))
+            if width > 800 && !category.isAccessibilityCategory {
+                XCTAssertEqual(cell.frame.minY, second.frame.minY, accuracy: 1)
+                XCTAssertGreaterThan(second.frame.minX, cell.frame.maxX)
+                let safeFrame = collection.safeAreaLayoutGuide.layoutFrame
+                XCTAssertGreaterThanOrEqual(cell.frame.minX, safeFrame.minX)
+                XCTAssertLessThanOrEqual(second.frame.maxX, safeFrame.maxX)
+                XCTAssertEqual(second.frame.width, cell.frame.width, accuracy: 1)
+            } else {
+                XCTAssertGreaterThanOrEqual(second.frame.minY, cell.frame.maxY)
+            }
+            let label = try XCTUnwrap(labels(in: cell).first { $0.text == name })
+            XCTAssertEqual(label.numberOfLines, 0)
+            assertTextFits(in: cell, context: "width \(width), text \(category.rawValue)")
         }
     }
 
@@ -52,7 +85,7 @@ final class EventsAdaptiveLayoutTests: XCTestCase {
         return cell.bounds.height
     }
 
-    private func spotlightHeight(width: CGFloat, category: UIContentSizeCategory) async throws -> CGFloat {
+    private func spotlightTitleHeight(width: CGFloat, category: UIContentSizeCategory) async throws -> CGFloat {
         let (window, collection) = try install(width: width, category: category)
         defer { window.isHidden = true }
         await settle(collection)
@@ -61,25 +94,25 @@ final class EventsAdaptiveLayoutTests: XCTestCase {
         await settle(collection)
         let cell = try XCTUnwrap(collection.cellForItem(at: path))
         assertTextFits(in: cell, context: "width \(width), text \(category.rawValue)")
-        if category.isAccessibilityCategory {
-            let title = try XCTUnwrap(labels(in: cell).first { $0.text == "Museum tour" })
-            XCTAssertEqual(title.numberOfLines, 0)
-        }
-        return cell.bounds.height
+        let title = try XCTUnwrap(labels(in: cell).first { $0.text == "Museum tour with the artists and a walk through the old town" })
+        XCTAssertEqual(title.numberOfLines, 0)
+        // The large-text layout removes the photo. The text must still grow, even on a wide iPad.
+        return title.bounds.height
     }
 
     private func install(
         width: CGFloat,
-        category: UIContentSizeCategory
+        category: UIContentSizeCategory,
+        events: [Event]? = nil
     ) throws -> (UIWindow, UICollectionView) {
         let event = Event(
             id: 1,
-            name: "Museum tour",
+            name: "Museum tour with the artists and a walk through the old town",
             startDate: Date(),
             category: "Art",
             image: URL(fileURLWithPath: "/nonexistent-events-layout-test-image")
         )
-        let controller = Moers.EventsViewController(eventService: StaticEventService(events: .success([event])))
+        let controller = Moers.EventsViewController(eventService: StaticEventService(events: .success(events ?? [event])))
         controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 24, bottom: 0, right: 72)
         let navigation = UINavigationController(rootViewController: controller)
         navigation.traitOverrides.preferredContentSizeCategory = category

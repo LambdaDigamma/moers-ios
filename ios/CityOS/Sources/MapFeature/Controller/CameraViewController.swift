@@ -8,53 +8,71 @@
 
 import UIKit
 import WebKit
-import Core
 
-class CameraViewController: UIViewController {
+final class CameraViewController: UIViewController, WKNavigationDelegate {
 
-    lazy var webView: WKWebView = { CoreViewFactory.webView() }()
-
+    let webView = WKWebView()
     var panoID: PanoID?
-    
-    // MARK: - UIViewController Lifecycle
-    
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        self.setupUI()
-        self.setupConstraints()
-        
-        guard let panoID = panoID else { return }
-        
-        guard let url = URL(string: "http://360moers.de/tour.html?s=pano\(panoID)&skipintro&html5=only)") else { return }
-        
-        let request = URLRequest(url: url)
-        
-        webView.load(request)
-        
+        navigationItem.largeTitleDisplayMode = .never
+        navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
+            self?.dismiss(animated: true)
+        })
+        navigationItem.rightBarButtonItem?.accessibilityIdentifier = "MapCameraCloseButton"
+
+        view.backgroundColor = .systemBackground
+        webView.navigationDelegate = self
+        webView.isOpaque = false
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(webView)
+        // The tour has its own controls in the corners. Keep them clear of the system bars.
+        let safeArea = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: safeArea.topAnchor),
+            webView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor)
+        ])
+
+        loadPanorama()
     }
-    
-    // MARK: - Private Methods
-    
-    private func setupUI() {
-        
-        self.view.addSubview(webView)
-        
-        self.navigationItem.largeTitleDisplayMode = .never
-        
+
+    private func loadPanorama() {
+        guard let panoID,
+              let url = URL(string: "https://moers-stadtrundgang.telepano.de/tour.html?s=pano\(panoID)&skipintro&html5=only")
+        else { return }
+        navigationItem.leftBarButtonItem = nil
+        contentUnavailableConfiguration = UIContentUnavailableConfiguration.loading()
+        webView.load(URLRequest(url: url))
     }
-    
-    private func setupConstraints() {
-        
-        let constraints = [webView.topAnchor.constraint(equalTo: self.safeTopAnchor),
-                           webView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
-                           webView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
-                           webView.bottomAnchor.constraint(equalTo: self.safeBottomAnchor)]
-        
-        NSLayoutConstraint.activate(constraints)
-        
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
+        navigationItem.leftBarButtonItem = nil
+        contentUnavailableConfiguration = nil
     }
-    
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: Error) {
+        showError(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {
+        showError(error)
+    }
+
+    private func showError(_ error: Error) {
+        guard (error as? URLError)?.code != .cancelled else { return }
+        var configuration = UIContentUnavailableConfiguration.empty()
+        configuration.image = UIImage(systemName: "exclamationmark.triangle")
+        configuration.text = error.localizedDescription
+        contentUnavailableConfiguration = configuration
+        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .refresh, primaryAction: UIAction { [weak self] _ in
+            self?.loadPanorama()
+        })
+    }
+
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         return .allButUpsideDown
     }

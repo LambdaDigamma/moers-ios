@@ -1,7 +1,15 @@
 import UIKit
 
 final class MapPlaceHeaderView: UIView {
-    private let summary = UIListContentView(configuration: .subtitleCell())
+    private let summary = MapPlaceTitleView(multiline: true)
+    private lazy var topSpacing = stack.topAnchor.constraint(equalTo: topAnchor)
+    var usesNavigationTitle = false {
+        didSet {
+            guard oldValue != usesNavigationTitle else { return }
+            summary.isHidden = usesNavigationTitle
+            topSpacing.constant = usesNavigationTitle ? 10 : 0
+        }
+    }
     private let actions = UIStackView()
     private let stack = UIStackView()
     var performAction: ((MapPlaceAction) -> Void)?
@@ -11,13 +19,17 @@ final class MapPlaceHeaderView: UIView {
             actions.isHidden = !showsActions
         }
     }
-    private(set) var routeButton: UIButton?
+    private var routeButton: UIButton?
+    var showsLargeTitle = false {
+        didSet {
+            if oldValue != showsLargeTitle { updatePresentation() }
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        tintColor = .systemBlue
         stack.axis = .vertical
-        stack.spacing = 16
+        stack.spacing = 20
         stack.translatesAutoresizingMaskIntoConstraints = false
         actions.spacing = 8
         actions.distribution = .fillEqually
@@ -25,7 +37,7 @@ final class MapPlaceHeaderView: UIView {
         stack.addArrangedSubview(actions)
         addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor),
+            topSpacing,
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
@@ -36,36 +48,42 @@ final class MapPlaceHeaderView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(title: String, subtitle: String, symbol: String, availableActions: [MapPlaceAction]) {
-        var content = UIListContentConfiguration.subtitleCell()
-        content.text = title
-        content.secondaryText = subtitle
-        content.textProperties.font = .preferredFont(forTextStyle: .title2)
-        content.textProperties.numberOfLines = 2
-        content.secondaryTextProperties.numberOfLines = 2
-        content.image = UIImage(systemName: symbol)
-        content.imageProperties.tintColor = .tintColor
-        content.imageProperties.preferredSymbolConfiguration = .init(textStyle: .title1)
-        content.directionalLayoutMargins = .init(top: 8, leading: 0, bottom: 0, trailing: 0)
-        summary.configuration = content
+    // The light blue keeps the secondary actions legible against dark map material.
+    private static let mapTint = UIColor { traits in
+        traits.userInterfaceStyle == .dark && traits.accessibilityContrast == .normal ? .systemCyan : .systemBlue
+    }
+
+    private func updatePresentation() {
+        summary.setLarge(showsLargeTitle)
+        let tint = showsLargeTitle ? UIColor.systemBlue : Self.mapTint
+        for case let button as UIButton in actions.arrangedSubviews {
+            button.configuration?.baseForegroundColor = button === routeButton ? .white : tint
+            button.configuration?.baseBackgroundColor = tint
+        }
+    }
+
+    func showTravelTime(minutes: Int) {
+        let duration = String(localized: "\(minutes) min", bundle: .module)
+        routeButton?.configuration?.title = duration
+        routeButton?.accessibilityValue = duration
+    }
+
+    func configure(title: String, subtitle: String, availableActions: [MapPlaceAction]) {
+        summary.configure(title: title, subtitle: subtitle)
         actions.arrangedSubviews.forEach { actions.removeArrangedSubview($0); $0.removeFromSuperview() }
         routeButton = nil
         for action in availableActions {
-            var configuration: UIButton.Configuration = action == .route ? .filled() : .tinted()
-            configuration.baseForegroundColor = action == .route ? .white : .systemBlue
-            configuration.buttonSize = .large
-            configuration.imagePlacement = .top
-            configuration.imagePadding = 6
+            var configuration = actionConfiguration(primary: action == .route)
             switch action {
             case .route:
                 configuration.title = String(localized: "Route", bundle: .module)
-                configuration.image = UIImage(systemName: "arrow.turn.up.right")
+                configuration.image = UIImage(systemName: "car.fill")
             case .call:
                 configuration.title = String(localized: "Call", bundle: .module)
                 configuration.image = UIImage(systemName: "phone.fill")
             case .website:
                 configuration.title = String(localized: "Website", bundle: .module)
-                configuration.image = UIImage(systemName: "safari")
+                configuration.image = UIImage(systemName: "safari.fill")
             case .camera:
                 configuration.title = String(localized: "View", bundle: .module)
                 configuration.image = UIImage(systemName: "camera.fill")
@@ -75,9 +93,34 @@ final class MapPlaceHeaderView: UIView {
                 self?.performAction?(action)
             })
             button.accessibilityIdentifier = action == .route ? "MapRouteButton" : "MapPlaceAction-\(action)"
-            if action == .route { routeButton = button }
+            let height = button.heightAnchor.constraint(greaterThanOrEqualToConstant: 53)
+            height.priority = .defaultHigh
+            height.isActive = true
+            if action == .route {
+                button.accessibilityLabel = configuration.title
+                routeButton = button
+            }
             actions.addArrangedSubview(button)
         }
+    }
+
+    private func actionConfiguration(primary: Bool) -> UIButton.Configuration {
+        var configuration: UIButton.Configuration = primary ? .filled() : .tinted()
+        let tint = showsLargeTitle ? UIColor.systemBlue : Self.mapTint
+        configuration.baseForegroundColor = primary ? .white : tint
+        configuration.baseBackgroundColor = tint
+        configuration.cornerStyle = .fixed
+        configuration.background.cornerRadius = 16
+        configuration.contentInsets = .init(top: 6, leading: 8, bottom: 6, trailing: 8)
+        configuration.imagePlacement = .top
+        configuration.imagePadding = 5
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .body, scale: .medium)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13, weight: .bold))
+            return attributes
+        }
+        return configuration
     }
 
     override func layoutSubviews() {
@@ -88,4 +131,10 @@ final class MapPlaceHeaderView: UIView {
     }
 
     nonisolated deinit {}
+}
+
+#Preview("Map place", traits: .fixedLayout(width: 380, height: 190)) {
+    let header = MapPlaceHeaderView()
+    header.configure(title: "Moerser Schloss", subtitle: "Kastell 9, Moers", availableActions: [.route, .call, .website])
+    return header
 }

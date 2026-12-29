@@ -7,10 +7,16 @@ final class SelectionViewController: UIViewController {
     private var dataSource: UICollectionViewDiffableDataSource<Int, Core.AnyLocation>!
     private var locationsByID: [Core.AnyLocation: Location] = [:]
     private lazy var collectionView: UICollectionView = {
-        let configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
-        let layout = UICollectionViewCompositionalLayout.list(using: configuration)
+        let layout = UICollectionViewCompositionalLayout { _, environment in
+            var configuration = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
+            configuration.backgroundColor = .clear
+            let section = NSCollectionLayoutSection.list(using: configuration, layoutEnvironment: environment)
+            section.contentInsets.top = 8
+            return section
+        }
         let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
         view.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .clear
         view.delegate = self
         return view
     }()
@@ -24,10 +30,10 @@ final class SelectionViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
         view.addSubview(collectionView)
+        setContentScrollView(collectionView)
         NSLayoutConstraint.activate([
-            collectionView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -44,7 +50,7 @@ final class SelectionViewController: UIViewController {
             [weak self] cell, _, identifier in
             guard let self, let location = locationsByID[identifier] else { return }
             cell.contentConfiguration = UIProperties.listContent(for: location)
-            cell.accessories = [.disclosureIndicator()]
+            cell.accessibilityTraits.insert(.button)
         }
         dataSource = UICollectionViewDiffableDataSource<Int, Core.AnyLocation>(collectionView: collectionView) {
             collectionView, indexPath, identifier in
@@ -75,7 +81,7 @@ extension SelectionViewController: UICollectionViewDelegate {
         collectionView.deselectItem(at: indexPath, animated: true)
         guard let identifier = dataSource.itemIdentifier(for: indexPath),
               let location = locationsByID[identifier] else { return }
-        container?.showLocation(location, fromList: true)
+        container?.showLocation(location, fromCluster: true)
     }
 }
 

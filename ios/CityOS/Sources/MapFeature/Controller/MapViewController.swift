@@ -38,6 +38,12 @@ public class MapViewController: UIViewController, MKMapViewDelegate {
         self.setupMap()
         
     }
+
+    public override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // A collapsed split view finishes attaching the map after its own layout pass.
+        container?.updatePanelPresentation()
+    }
     
     // MARK: - UI
     
@@ -84,81 +90,98 @@ public class MapViewController: UIViewController, MKMapViewDelegate {
     
     public func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
         
-        if annotation is MKUserLocation {
-            
-            return nil
-            
-        } else if let cluster = annotation as? MKClusterAnnotation {
-            
-            var view = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.cluster) as? MKMarkerAnnotationView
-            
-            if view == nil { view = ClusterAnnotationView(annotation: nil, reuseIdentifier: AnnotationIdentifier.cluster) }
-            
-            view?.annotation = cluster
-            view?.collisionMode = .circle
-            
-            return view
-            
-        } else if let entry = annotation as? Entry {
-            
-            var view = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.entry)
-            
-            if view == nil {
-                view = EntryAnnotationView(annotation: entry, reuseIdentifier: AnnotationIdentifier.entry)
-            } else {
-                view?.annotation = entry
-            }
-            
-            return view
-            
-        } else if let camera = annotation as? Camera {
-            
-            var view = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.camera) as? MKMarkerAnnotationView
-            
-            if view == nil { view = CameraAnnotationView(annotation: nil, reuseIdentifier: AnnotationIdentifier.camera) }
-            
-            view?.annotation = camera
-            
-            return view
-            
-        } else if let petrolStation = annotation as? PetrolStationViewModel {
-            
-            var view = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.petrolStation) as? MKMarkerAnnotationView
-            
-            if view == nil { view = PetrolStationAnnotationView(annotation: nil, reuseIdentifier: AnnotationIdentifier.petrolStation) }
-            
-            view?.annotation = petrolStation
-            
-            return view
-            
-        } else {
+        let marker: MKAnnotationView
+        switch annotation {
+        case is MKClusterAnnotation:
+            marker = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.cluster)
+                ?? ClusterAnnotationView(annotation: nil, reuseIdentifier: AnnotationIdentifier.cluster)
+            marker.collisionMode = .circle
+        case is Entry:
+            marker = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.entry)
+                ?? EntryAnnotationView(annotation: nil, reuseIdentifier: AnnotationIdentifier.entry)
+        case is Camera:
+            marker = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.camera)
+                ?? CameraAnnotationView(annotation: nil, reuseIdentifier: AnnotationIdentifier.camera)
+        case is PetrolStationViewModel:
+            marker = mapView.dequeueReusableAnnotationView(withIdentifier: AnnotationIdentifier.petrolStation)
+                ?? PetrolStationAnnotationView(annotation: nil, reuseIdentifier: AnnotationIdentifier.petrolStation)
+        default:
             return nil
         }
-        
+        marker.annotation = annotation
+        if let location = annotation as? Location {
+            configure(marker, for: location, selected: location === container?.selectedLocation)
+        }
+        return marker
     }
-    
+
     public func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
         
         guard !isSelectingLocation, let annotation = view.annotation,
               mapView.selectedAnnotations.contains(where: { $0 === annotation }) else { return }
-        let coordinate = annotation.coordinate
-        
-        self.map.setCenter(coordinate, animated: true)
-        
         if let location = view.annotation as? Location {
             if container?.selectedLocation === location { return }
             container?.showLocation(location)
         } else if let cluster = view.annotation as? MKClusterAnnotation,
                   let locations = cluster.memberAnnotations as? [Location] {
-            container?.showCluster(locations)
+            container?.showCluster(locations, at: cluster.coordinate)
         }
+    }
+
+    private func configure(_ marker: MKAnnotationView, for location: Location, selected: Bool) {
+        marker.clusteringIdentifier = selected ? nil : AnnotationIdentifier.cluster
+        marker.displayPriority = selected ? .required : (location is Camera ? .defaultLow : .defaultHigh)
+        marker.zPriority = selected ? .max : .defaultUnselected
+    }
+
+    public func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+        // A result outside the viewport only gets a marker once the map has moved to it.
+        guard let location = container?.selectedLocation,
+              views.contains(where: { $0.annotation === location }),
+              !mapView.selectedAnnotations.contains(where: { $0 === location }) else { return }
+        mapView.selectAnnotation(location, animated: false)
     }
 
     func selectLocation(_ location: Location, animated: Bool) {
         isSelectingLocation = true
         defer { isSelectingLocation = false }
-        map.selectAnnotation(location, animated: animated)
-        map.setCenter(location.coordinate, animated: animated)
+        if let marker = map.view(for: location), marker.isSelected {
+            configure(marker, for: location, selected: true)
+        } else {
+            // MapKit decides which markers to cluster as it adds them. Reinsert a search or group result
+            // with clustering disabled, even when two places have exactly the same coordinates.
+            map.removeAnnotation(location)
+            map.addAnnotation(location)
+            map.selectAnnotation(location, animated: animated)
+        }
+    }
+
+    func restoreClustering(for location: Location) {
+        if let marker = map.view(for: location) { configure(marker, for: location, selected: false) }
+    }
+
+    func center(_ coordinate: CLLocationCoordinate2D, above panel: UIView, animated: Bool) {
+        var viewport = map.safeAreaLayoutGuide.layoutFrame
+        let frame = panel.convert(panel.bounds, to: map)
+        // A 400-point side sheet can extend past the midpoint of a landscape phone.
+        // The space beside it is still wide enough for the pin and its label.
+        if frame.width > viewport.width * 0.75 {
+            viewport.size.height = max(0, frame.minY - viewport.minY)
+        } else if frame.midX < viewport.midX {
+            viewport.origin.x = frame.maxX
+            viewport.size.width = map.safeAreaLayoutGuide.layoutFrame.maxX - frame.maxX
+        } else {
+            viewport.size.width = frame.minX - viewport.minX
+        }
+        guard viewport.height > 64, viewport.width > 64 else {
+            map.setCenter(coordinate, animated: animated)
+            return
+        }
+        // Move the camera by the sheet's screen-space offset, keeping zoom and heading.
+        let center = map.convert(map.centerCoordinate, toPointTo: map)
+        let point = map.convert(coordinate, toPointTo: map)
+        let target = CGPoint(x: point.x + center.x - viewport.midX, y: point.y + center.y - viewport.midY)
+        map.setCenter(map.convert(target, toCoordinateFrom: map), animated: animated)
     }
 
     // MARK: - Public Methods

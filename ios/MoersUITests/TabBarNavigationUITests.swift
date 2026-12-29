@@ -19,28 +19,28 @@ final class TabBarNavigationUITests: XCTestCase {
         otherTab.tap()
         assertTabLabels(in: app)
 
-        app.cells.containing(.staticText, identifier: "About").firstMatch.tap()
+        openOtherItem("about", title: "About", in: app)
         XCTAssertTrue(app.buttons["About.rateButton"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 
-        app.cells.containing(.staticText, identifier: "Siri Shortcuts").firstMatch.tap()
+        openOtherItem("shortcuts", title: "Siri Shortcuts", in: app)
         XCTAssertTrue(app.navigationBars["Siri Shortcuts"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 
-        app.cells.containing(.staticText, identifier: "Community radio").firstMatch.tap()
+        openOtherItem("radio", title: "Community radio", in: app)
         XCTAssertTrue(app.staticTexts["Community radio"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 
         // UIKit and SwiftUI screens must not change the parent tab's label.
-        app.cells.containing(.staticText, identifier: "Settings").firstMatch.tap()
+        openOtherItem("settings", title: "Settings", in: app)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 
-        app.cells.containing(.staticText, identifier: "Plan a Trip (Beta)").firstMatch.tap()
+        openOtherItem("trip", title: "Plan a Trip (Beta)", in: app)
         XCTAssertTrue(app.navigationBars["Trip Planner"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
@@ -76,7 +76,7 @@ final class TabBarNavigationUITests: XCTestCase {
         let otherTab = app.buttons[AccessibilityIdentifiers.Menu.other].firstMatch
         XCTAssertTrue(otherTab.waitForExistence(timeout: 10))
         otherTab.tap()
-        app.cells.containing(.staticText, identifier: "Settings").firstMatch.tap()
+        openOtherItem("settings", title: "Settings", in: app)
         let settings = app.navigationBars["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         let initialWindow = app.windows.firstMatch.frame
@@ -107,6 +107,13 @@ final class TabBarNavigationUITests: XCTestCase {
 
         otherTab.tap()
         XCTAssertTrue(settings.exists)
+    }
+
+    private func openOtherItem(_ item: String, title: String, in app: XCUIApplication) {
+        let row = app.cells["other.\(item)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(row.label, title)
+        row.tap()
     }
 
     private func waitForWindowOrientation(

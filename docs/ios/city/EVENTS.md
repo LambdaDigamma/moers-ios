@@ -25,6 +25,22 @@ flowchart TD
 
 ## Search, filters, and dates
 
+The overview starts with quick filters. Spotlight shows up to six different photos in date order. When several dates use the same poster, the first date appears in Spotlight. All dates remain in the calendar. A photo opens the same detail as its calendar row. The calendar includes events without photos. It groups events by Today, Tomorrow, Upcoming and then by month and year. An event with a hidden date stays in More Events. Its section title does not reveal the date. Search and filters hide Spotlight so each match appears once.
+
+```mermaid
+flowchart TD
+    Data[Loaded events] --> Visible[Apply date, search and filters]
+    Visible -->|No criteria| Photos[Spotlight with up to six different photos]
+    Visible --> Calendar[Calendar in date order]
+    Calendar --> Near[Today, Tomorrow and Upcoming]
+    Calendar --> Months[Later dates by month and year]
+    Calendar --> Hidden[More Events for hidden dates]
+    Photos --> Detail[Event detail]
+    Near --> Detail
+    Months --> Detail
+    Hidden --> Detail
+```
+
 Selecting a search result stores the selected event, dismisses search, and opens the detail after dismissal ends. Selection during a dismissal also waits. The query remains available when the person returns to the list. Search uses the same text normalizer for event fields and query terms.
 
 Each snapshot updates retained chips and visible section-header counts. A chip exposes its selected state to accessibility. Events without a start date, and events that do not overlap today or a future day, do not suppress the empty state. An event that ends exactly at midnight does not enter the following day. Filters and date sections accept a calendar and clock for tests.
@@ -35,7 +51,7 @@ List and detail use one locale-aware date and address formatter. It does not app
 
 ## Text size and safe areas
 
-The Events collection view stays inside the current horizontal safe area. Quick filters and spotlight cards use content-driven heights. Standard text sizes keep horizontal scrolling. Accessibility text sizes use full-width vertical rows; spotlight cards hide the image and let all text wrap. Card width follows the current layout environment. Weighted labels use the native preferred font once, including cells created after the text size changes.
+The collection view fills all four edges of its parent. UIKit adjusts the scrolling content for the safe area and the bars. Quick filters and photos scroll horizontally. The calendar uses two columns when at least 760 points are available. At accessibility text sizes, all sections use one vertical column. The date moves into the text, and Spotlight hides the photo. The title and venue can wrap. The list omits the date in the time range when a calendar badge already shows it. An identical start and end time appears only once in the list and detail.
 
 Shared event detail uses platform-appropriate background colours on tvOS. The iOS colours stay the same. Inclusive date checks compare reference-date intervals, preserving the same boundaries while avoiding missing weak operator symbols on pre-release iOS 27.2 runtimes.
 

@@ -15,7 +15,7 @@ final class MapSheetPresentationTests: XCTestCase {
         let panel = controller.panelNavigationController
         let sheet = try XCTUnwrap(panel.presentationController as? UISheetPresentationController)
         XCTAssertTrue(panel.topViewController === controller.searchViewController)
-        XCTAssertTrue((controller.viewController(for: .compact) as? UINavigationController)?.topViewController === controller.mapViewController)
+        XCTAssertTrue(controller.mapViewController.view.window === window)
         XCTAssertTrue(panel.isModalInPresentation)
         XCTAssertEqual(sheet.selectedDetentIdentifier, MapSheetPresentationController.compactDetent)
         XCTAssertEqual(sheet.detents.count, 3)
@@ -23,12 +23,15 @@ final class MapSheetPresentationTests: XCTestCase {
         let search = controller.searchViewController.searchController
         await waitForCondition { window.layoutIfNeeded(); return search.searchBar.searchTextField.bounds.width > 0 }
         XCTAssertFalse(panel.isNavigationBarHidden)
+        XCTAssertTrue(controller.searchViewController.searchDrawer.collectionView.isHidden)
         let fieldFrame = search.searchBar.searchTextField.convert(search.searchBar.searchTextField.bounds, to: window)
+        let panelFrame = panel.view.convert(panel.view.bounds, to: window)
         let tabBar = try XCTUnwrap(controller.tabBarController?.tabBar)
         let tabFrame = tabBar.convert(tabBar.bounds, to: window)
         XCTAssertGreaterThan(fieldFrame.height, 0)
-        XCTAssertGreaterThanOrEqual(fieldFrame.width, panel.view.safeAreaLayoutGuide.layoutFrame.width - 48)
-        XCTAssertLessThanOrEqual(fieldFrame.maxY, tabFrame.minY)
+        XCTAssertGreaterThanOrEqual(fieldFrame.width, panelFrame.width - 48)
+        XCTAssertTrue(panelFrame.insetBy(dx: 8, dy: 0).contains(fieldFrame), "\(fieldFrame) inside \(panelFrame)")
+        assertSearchPlacement(field: fieldFrame, sheet: panelFrame, tabs: tabFrame, in: window)
         controller.suspendPanelPresentation()
     }
 
@@ -41,7 +44,14 @@ final class MapSheetPresentationTests: XCTestCase {
         let sheet = try XCTUnwrap(controller.panelNavigationController.presentationController as? UISheetPresentationController)
         XCTAssertEqual(sheet.selectedDetentIdentifier, .large)
         XCTAssertTrue(controller.searchViewController.searchController.searchBar.searchTextField.isFirstResponder)
-        XCTAssertTrue(controller.searchViewController.searchController.isActive)
+        let search = controller.searchViewController.searchController
+        XCTAssertTrue(search.isActive)
+        await waitForCondition { !search.isBeingPresented && search.transitionCoordinator == nil }
+        window.layoutIfNeeded()
+        let panel = try XCTUnwrap(controller.panelNavigationController.view)
+        let bar = search.searchBar.convert(search.searchBar.bounds, to: panel)
+        XCTAssertGreaterThanOrEqual(bar.minX, 8)
+        XCTAssertLessThanOrEqual(bar.maxX, panel.bounds.width - 8, "Include the system Close button in the search bar bounds.")
         controller.searchViewController.view.layoutIfNeeded()
         XCTAssertFalse(controller.searchViewController.searchDrawer.collectionView.isHidden)
         controller.suspendPanelPresentation()
@@ -93,50 +103,6 @@ final class MapSheetPresentationTests: XCTestCase {
         XCTAssertFalse(controller.isViewLoaded)
     }
 
-    func testClusterSelectionKeepsBackNavigationAndCanReplaceDetails() async throws {
-        let controller = MapContainerTestController()
-        let window = makeWindow(controller)
-        defer { window.isHidden = true }
-        let first = Camera.stub(withID: 1)
-        let second = Camera.stub(withID: 2)
-        controller.mapViewController.map.addAnnotations([first, second])
-        controller.showCluster([first, second], animated: false)
-        let panel = controller.panelNavigationController
-        let selection = try XCTUnwrap(panel.topViewController as? SelectionViewController)
-        selection.loadViewIfNeeded()
-        let list = try XCTUnwrap(selection.view.subviews.compactMap { $0 as? UICollectionView }.first)
-        XCTAssertEqual(list.numberOfItems(inSection: 0), 2)
-
-        controller.showLocation(first, fromList: true, animated: false)
-        XCTAssertEqual(panel.viewControllers.count, 3)
-        XCTAssertTrue((panel.topViewController as? DetailViewController)?.selectedLocation === first)
-        panel.popViewController(animated: false)
-        XCTAssertTrue(panel.topViewController === selection)
-
-        controller.showLocation(second, animated: false)
-        XCTAssertEqual(panel.viewControllers.count, 2)
-        XCTAssertTrue((panel.topViewController as? DetailViewController)?.selectedLocation === second)
-        controller.suspendPanelPresentation()
-    }
-
-    func testClosingDetailRestoresSearchAndClearsMapSelection() async throws {
-        let controller = MapContainerTestController()
-        let window = makeWindow(controller)
-        defer { window.isHidden = true }
-        let camera = Camera.stub(withID: 1)
-        controller.mapViewController.map.addAnnotation(camera)
-        controller.showLocation(camera, animated: false)
-        await waitForCondition { controller.panelNavigationController.presentingViewController != nil }
-        controller.showSearch(animated: false)
-        try? await Task.sleep(for: .milliseconds(250))
-        XCTAssertTrue(controller.mapViewController.map.selectedAnnotations.isEmpty)
-        XCTAssertNil(controller.selectedLocation)
-        XCTAssertTrue(controller.panelNavigationController.topViewController === controller.searchViewController)
-        let sheet = try XCTUnwrap(controller.panelNavigationController.presentationController as? UISheetPresentationController)
-        XCTAssertEqual(sheet.selectedDetentIdentifier, MapSheetPresentationController.compactDetent)
-        controller.suspendPanelPresentation()
-    }
-
     func testSuspensionAndImmediateReturnKeepSearchState() async {
         let controller = MapContainerTestController()
         let window = makeWindow(controller)
@@ -160,34 +126,38 @@ final class MapSheetPresentationTests: XCTestCase {
         controller.suspendPanelPresentation()
     }
 
-    func testSidebarTransferKeepsDetailStackAndSearchState() async throws {
+    func testWidthChangeKeepsDetailSheetAndSearchState() async throws {
         let controller = MapContainerTestController()
         let window = makeWindow(controller, size: CGSize(width: 1000, height: 700))
         defer { window.isHidden = true }
         controller.searchViewController.searchController.searchBar.text = "Moers"
         let camera = Camera.stub(withID: 1)
         controller.mapViewController.map.addAnnotation(camera)
-        controller.showLocation(camera, fromList: true, animated: false)
+        controller.showLocation(camera, animated: false)
         await waitForCondition { controller.panelNavigationController.presentingViewController != nil }
         controller.traitOverrides.horizontalSizeClass = .regular
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
-        await waitForCondition { controller.sidebarController != nil }
-        let split = try XCTUnwrap(controller.sidebarController)
-        let panelNavigation = try XCTUnwrap(split.viewController(for: .primary) as? UINavigationController)
-        XCTAssertTrue(panelNavigation === controller.panelNavigationController)
-        let mapNavigation = try XCTUnwrap(split.viewController(for: .secondary) as? UINavigationController)
+        await waitForCondition { controller.showsRegularMap }
+        if #available(iOS 27, *) {
+            await waitForCondition { controller.searchSheet.sheet?.preferredPlacement == .leading }
+        } else {
+            XCTAssertTrue(controller.viewController(for: .primary) === controller.panelNavigationController)
+            XCTAssertNil(controller.panelNavigationController.presentingViewController)
+        }
+        let mapNavigation = try XCTUnwrap(controller.viewController(for: .secondary) as? UINavigationController)
         XCTAssertTrue(mapNavigation.topViewController === controller.mapViewController)
         XCTAssertTrue(mapNavigation.isNavigationBarHidden)
-        XCTAssertNil(controller.panelNavigationController.presentingViewController)
-        XCTAssertTrue((controller.panelNavigationController.topViewController as? DetailViewController)?.selectedLocation === camera)
+        await waitForCondition { controller.detailSheet.sheet != nil }
+        XCTAssertTrue((controller.detailSheet.panel?.topViewController as? DetailViewController)?.selectedLocation === camera)
         controller.traitOverrides.horizontalSizeClass = .compact
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
-        await waitForCondition { controller.panelNavigationController.presentingViewController != nil }
-        XCTAssertNil(controller.sidebarController)
-        XCTAssertTrue((controller.viewController(for: .compact) as? UINavigationController)?.topViewController === controller.mapViewController)
-        XCTAssertEqual(controller.panelNavigationController.viewControllers.count, 2)
+        await waitForCondition { !controller.showsRegularMap && controller.panelNavigationController.presentingViewController != nil }
+        XCTAssertTrue(controller.mapViewController.view.window === window)
+        await waitForCondition { controller.detailSheet.sheet != nil }
+        XCTAssertEqual(controller.panelNavigationController.viewControllers.count, 1)
+        XCTAssertTrue((controller.detailSheet.panel?.topViewController as? DetailViewController)?.selectedLocation === camera)
         XCTAssertEqual(controller.searchViewController.searchController.searchBar.text, "Moers")
         controller.suspendPanelPresentation()
     }
@@ -240,37 +210,35 @@ final class MapSheetPresentationTests: XCTestCase {
         }
         let camera = Camera.stub(withID: 1)
         controller.showLocation(camera, animated: false)
-        await waitForCondition { panel.view.safeAreaLayoutGuide.layoutFrame.height >= 210 }
-        let sheet = try XCTUnwrap(panel.presentationController as? UISheetPresentationController)
+        let detailPanel = try XCTUnwrap(controller.detailSheet.panel)
+        await waitForCondition { detailPanel.view.window === window && detailPanel.transitionCoordinator == nil }
+        let sheet = try XCTUnwrap(controller.detailSheet.sheet)
         sheet.animateChanges { sheet.selectedDetentIdentifier = MapSheetPresentationController.compactDetent }
         // Check the compact layout after UIKit's detent animation, rather than the preceding medium layout.
         try? await Task.sleep(for: .milliseconds(700))
-        let detail = try XCTUnwrap(controller.panelNavigationController.topViewController as? DetailViewController)
-        let label = try XCTUnwrap(allSubviews(detail.view).compactMap { $0 as? UILabel }.first { $0.text == camera.name })
+        let detail = try XCTUnwrap(detailPanel.topViewController as? DetailViewController)
+        let title = try XCTUnwrap(detail.navigationItem.titleView ?? detail.view)
+        let label = try XCTUnwrap(allSubviews(title).compactMap { $0 as? UILabel }.first { $0.text == camera.name })
         let tabBar = try XCTUnwrap(controller.tabBarController?.tabBar)
         await waitForCondition {
             window.layoutIfNeeded()
             let labelFrame = label.convert(label.bounds, to: window)
             let barFrame = tabBar.convert(tabBar.bounds, to: window)
-            return barFrame.midY > window.bounds.midY
-                ? labelFrame.maxY <= barFrame.minY : labelFrame.minY >= barFrame.maxY
+            return !labelFrame.intersects(barFrame) && window.bounds.contains(labelFrame)
         }
         let labelFrame = label.convert(label.bounds, to: window)
         let barFrame = tabBar.convert(tabBar.bounds, to: window)
-        if barFrame.midY > window.bounds.midY {
-            XCTAssertLessThanOrEqual(labelFrame.maxY, barFrame.minY)
-        } else {
-            XCTAssertGreaterThanOrEqual(labelFrame.minY, barFrame.maxY)
-        }
+        XCTAssertFalse(labelFrame.intersects(barFrame))
+        XCTAssertTrue(detailPanel.view.convert(detailPanel.view.bounds, to: window).contains(labelFrame))
         controller.suspendPanelPresentation()
     }
 
-    func testSidebarDetailNavigationDoesNotAddTopInsetToMap() async throws {
+    func testRegularWidthPlaceSheetDoesNotAddTopInsetToMap() async throws {
         let controller = MapContainerTestController()
         let window = makeWindow(controller, size: CGSize(width: 1000, height: 700))
         defer { window.isHidden = true }
         controller.traitOverrides.horizontalSizeClass = .regular
-        await waitForCondition { controller.sidebarController != nil }
+        await waitForCondition { controller.showsRegularMap }
         window.layoutIfNeeded()
         let map = controller.mapViewController.map
         let initialTop = map.convert(map.bounds, to: controller.view).minY
@@ -284,19 +252,37 @@ final class MapSheetPresentationTests: XCTestCase {
         controller.suspendPanelPresentation()
     }
 
-    func testInitialSidebarUsesTheSameTopSafeAreaForBothColumns() async throws {
+    func testRegularWidthSearchLeavesMapVisibleAndKeepsFieldInsidePanel() async throws {
         let controller = MapContainerTestController()
         let window = makeWindow(controller, size: CGSize(width: 1210, height: 834), horizontalSizeClass: .regular)
         defer { window.isHidden = true }
-        await waitForCondition { controller.sidebarController != nil }
+        await waitForCondition { controller.showsRegularMap }
         for _ in 0..<6 {
             window.layoutIfNeeded()
             try? await Task.sleep(for: .milliseconds(20))
         }
-        let primary = try XCTUnwrap(controller.viewController(for: .primary))
-        let secondary = try XCTUnwrap(controller.viewController(for: .secondary))
-        XCTAssertTrue(controller.sidebarController === controller)
-        XCTAssertEqual(primary.view.safeAreaInsets.top, secondary.view.safeAreaInsets.top, accuracy: 1)
+        let panel = controller.panelNavigationController
+        let map = controller.mapViewController.map
+        if #available(iOS 27, *) {
+            await waitForCondition { controller.searchSheet.sheet != nil && panel.transitionCoordinator == nil }
+            let sheet = try XCTUnwrap(controller.searchSheet.sheet)
+            XCTAssertEqual(sheet.preferredPlacement, .leading)
+            XCTAssertEqual(map.bounds.width, controller.view.bounds.width, accuracy: 1)
+        } else {
+            let secondary = try XCTUnwrap(controller.viewController(for: .secondary))
+            XCTAssertTrue(controller.viewController(for: .primary) === panel)
+            XCTAssertEqual(panel.view.safeAreaInsets.top, secondary.view.safeAreaInsets.top, accuracy: 1)
+        }
+        controller.showSearch(focusSearch: true, animated: false)
+        let search = controller.searchViewController.searchController
+        let field = search.searchBar.searchTextField
+        await waitForCondition { field.isFirstResponder && search.transitionCoordinator == nil && panel.transitionCoordinator == nil }
+        search.searchBar.text = "Aral"
+        window.layoutIfNeeded()
+        let frame = field.convert(field.bounds, to: panel.view)
+        XCTAssertTrue(panel.view.bounds.contains(frame), "Search field \(frame) outside \(panel.view.bounds)")
+        XCTAssertGreaterThan(frame.width, panel.view.bounds.width / 2)
+        controller.suspendPanelPresentation()
     }
 
     func testDetailWithLocationCanReleaseOutsideSwiftTask() async {
@@ -320,7 +306,7 @@ final class MapSheetPresentationTests: XCTestCase {
 }
 
 extension MapSheetPresentationTests {
-    func testSearchResultNavigationRetainsCriteriaAndRestoresNativeBar() async throws {
+    func testClosingSearchResultSheetRetainsCriteriaAndRestoresSearchField() async throws {
         let controller = MapContainerTestController()
         controller.overrideUserInterfaceStyle = .light
         let window = makeWindow(controller)
@@ -338,14 +324,20 @@ extension MapSheetPresentationTests {
         let list = controller.searchViewController.searchDrawer.collectionView
         controller.searchViewController.collectionView(list, didSelectItemAt: IndexPath(item: 0, section: list.numberOfSections - 1))
         let panel = controller.panelNavigationController
-        await waitForCondition { panel.topViewController is DetailViewController && panel.transitionCoordinator == nil }
+        await waitForCondition { controller.detailSheet.sheet != nil && controller.detailSheet.panel?.transitionCoordinator == nil }
         XCTAssertFalse(search.searchBar.searchTextField.isFirstResponder)
-        XCTAssertTrue((panel.topViewController as? DetailViewController)?.selectedLocation === entry)
-        panel.popViewController(animated: false)
-        await waitForCondition { panel.topViewController === controller.searchViewController }
+        XCTAssertTrue(panel.topViewController === controller.searchViewController)
+        let detail = try XCTUnwrap(controller.detailSheet.panel)
+        XCTAssertTrue((detail.topViewController as? DetailViewController)?.selectedLocation === entry)
+        XCTAssertEqual(detail.viewControllers.count, 1)
+        XCTAssertNotNil(detail.topViewController?.navigationItem.rightBarButtonItem)
+        controller.closeOverlay()
+        await waitForCondition { detail.presentingViewController == nil && !list.isHidden }
+        XCTAssertFalse(controller.searchSheet.isCovered)
         window.layoutIfNeeded()
         XCTAssertTrue(panel.topViewController === controller.searchViewController)
         XCTAssertFalse(panel.isNavigationBarHidden)
+        XCTAssertTrue(search.searchBar.searchTextField.window === window)
         XCTAssertEqual(search.searchBar.text, "Cafe")
         XCTAssertEqual(search.searchBar.searchTextField.tokens.first?.representedObject as? String, "Cafe")
         XCTAssertEqual(list.numberOfItems(inSection: list.numberOfSections - 1), 1)
@@ -389,7 +381,7 @@ extension MapSheetPresentationTests {
         controller.suspendPanelPresentation()
     }
 
-    func testActiveSearchCanMoveBetweenSheetAndSidebar() async {
+    func testActiveSearchSurvivesAChangeOfWidth() async {
         let controller = MapContainerTestController()
         let window = makeWindow(controller, size: CGSize(width: 1000, height: 700))
         defer { window.isHidden = true }
@@ -400,14 +392,14 @@ extension MapSheetPresentationTests {
         controller.traitOverrides.horizontalSizeClass = .regular
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
-        await waitForCondition { controller.sidebarController != nil }
+        await waitForCondition { controller.showsRegularMap }
         XCTAssertEqual(search.searchBar.text, "Moers")
         await waitForCondition {
             window.layoutIfNeeded()
             return search.searchBar.searchTextField.window === window
                 && search.searchBar.searchTextField.bounds.width > 0
         }
-        XCTAssertFalse(controller.panelNavigationController.isNavigationBarHidden)
+        XCTAssertFalse(controller.searchViewController.searchDrawer.collectionView.isHidden)
         controller.traitOverrides.horizontalSizeClass = .compact
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
@@ -444,6 +436,35 @@ extension MapSheetPresentationTests {
         controller.didReceiveCameras([Camera.stub(withID: 1), Camera.stub(withID: 2)])
         let list = controller.searchDrawer.collectionView
         XCTAssertEqual(list.numberOfItems(inSection: list.numberOfSections - 1), 2)
+    }
+
+    func testMapSearchRanksExactNamesBeforeSubstringsAndUsesTypoFallback() async throws {
+        let page = SearchDrawerViewController()
+        let window = makeWindow(UINavigationController(rootViewController: page))
+        defer { window.isHidden = true }
+        let center = CLLocation(latitude: 51.451, longitude: 6.626)
+        page.didReceiveCameras([
+            Camera(name: "Haagstr-Kastell-Klosterstr", location: center, panoID: 1),
+            Camera(name: "Tankstelle Duisburg", location: center, panoID: 2),
+            Camera(name: "Kastell", location: center, panoID: 3)
+        ])
+        let list = page.searchDrawer.collectionView
+        let search = page.searchController.searchBar
+        let entry = Entry(id: 5, name: "Aral", street: "A", houseNumber: "1", postcode: "47441", place: "Moers", lat: 51.45, lng: 6.63)
+        entry.tags = ["Tankstelle"]
+        page.didReceiveEntries([entry])
+        search.text = "kastell"
+        window.layoutIfNeeded()
+        XCTAssertEqual(list.numberOfItems(inSection: 0), 0)
+        XCTAssertEqual(list.numberOfItems(inSection: 1), 2)
+        let first = try XCTUnwrap(list.cellForItem(at: IndexPath(item: 0, section: 1)))
+        XCTAssertEqual((first.contentConfiguration as? UIListContentConfiguration)?.text, "Kastell")
+        search.text = "Kastelx"
+        window.layoutIfNeeded()
+        // The typo also matches the longer street name. The fuel station must stay out of both lists.
+        XCTAssertEqual(list.numberOfItems(inSection: 1), 2)
+        let suggestion = try XCTUnwrap(list.cellForItem(at: IndexPath(item: 0, section: 1)))
+        XCTAssertEqual((suggestion.contentConfiguration as? UIListContentConfiguration)?.text, "Kastell")
     }
 
     func testSearchTokensCombineWithTextAndCanBeRemoved() async {

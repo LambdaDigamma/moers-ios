@@ -25,8 +25,6 @@ class PetrolStationAnnotationView: MKMarkerAnnotationView {
         willSet {
             
             collisionMode = .circle
-            clusteringIdentifier = AnnotationIdentifier.cluster
-            displayPriority = .defaultHigh
             markerTintColor = UIColor(hexString: "#D32F2F")
             glyphTintColor = UIColor.white
             glyphImage = UIImage(systemName: "fuelpump")

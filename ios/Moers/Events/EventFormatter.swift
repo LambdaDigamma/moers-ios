@@ -17,45 +17,18 @@ nonisolated enum EventFormatter {
         event.organisationName ?? event.extras?.organizer
     }
 
-    static func subtitle(for event: Event, calendar: Calendar = .autoupdatingCurrent) -> String {
-        let location = location(for: event)
-        let date = dateRange(for: event, calendar: calendar)
-
-        return [location, date].compactMap { value in
-            guard let value, !value.isEmpty else { return nil }
-            return value
-        }.joined(separator: " · ")
-    }
-
     static func dateRange(for event: Event, calendar: Calendar = .autoupdatingCurrent) -> String? {
         EventPresentation.dateRange(for: event, calendar: calendar)
     }
 
-    static func dayBadge(for event: Event) -> (day: String, month: String)? {
-        guard event.showsDateComponent, let startDate = event.startDate else { return nil }
+    static func dayBadge(for event: Event, calendar: Calendar) -> (day: String, month: String)? {
+        guard event.showsDateComponent, let start = event.startDate else { return nil }
+        // Keep a multi-day range together in the text instead of displaying only its first day.
+        if let end = event.endDate, !calendar.isDate(start, inSameDayAs: end) { return nil }
         return (
-            DateFormatter.mmEventString(from: startDate, dateFormat: "dd"),
-            DateFormatter.mmEventString(from: startDate, dateFormat: "MMM")
+            EventPresentation.dateString(start, template: "d", calendar: calendar),
+            EventPresentation.dateString(start, template: "MMM", calendar: calendar)
         )
-    }
-
-    static func compactDate(for event: Event, calendar: Calendar = .autoupdatingCurrent, now: Date = Date()) -> String? {
-        guard event.showsDateComponent, let startDate = event.startDate else { return nil }
-
-        if !event.showsTimeComponent {
-            return DateFormatter.mmEventString(from: startDate, dateFormat: "dd.MM.")
-        }
-
-        if calendar.isDate(startDate, inSameDayAs: now) {
-            return DateFormatter.mmEventString(from: startDate, dateFormat: "HH:mm")
-        }
-
-        if calendar.date(byAdding: .day, value: 1, to: now).map { calendar.isDate(startDate, inSameDayAs: $0) } == true {
-            let time = DateFormatter.mmEventString(from: startDate, dateFormat: "HH:mm")
-            return String(localized: "Tomorrow \(time)")
-        }
-
-        return DateFormatter.mmEventString(from: startDate, dateFormat: "dd.MM. HH:mm")
     }
 
     static func overlapsToday(_ event: Event, calendar: Calendar = .autoupdatingCurrent, now: Date = Date()) -> Bool {
@@ -110,12 +83,5 @@ nonisolated enum EventFormatter {
             .compactMap { $0 }
             .joined(separator: " ")
         return EventSearchTextNormalizer().normalize(values)
-    }
-}
-
-private extension DateFormatter {
-    nonisolated static func mmEventString(from date: Date, dateFormat: String) -> String {
-        let template = dateFormat.replacingOccurrences(of: "HH", with: "j")
-        return EventPresentation.dateString(date, template: template)
     }
 }

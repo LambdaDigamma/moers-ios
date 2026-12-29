@@ -24,10 +24,8 @@ class EntryAnnotationView: MKMarkerAnnotationView {
         willSet {
             
             glyphText = "•"
-            clusteringIdentifier = AnnotationIdentifier.cluster
             markerTintColor = AppColors.yellow
             glyphTintColor = UIColor.black
-            displayPriority = .defaultHigh
             collisionMode = .circle
             
         }

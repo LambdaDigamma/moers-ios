@@ -22,7 +22,7 @@ Readable content now measures the space offered to its own SwiftUI view. A backg
 
 The initial change removed an iPad-only condition from the shared split controller. The City app no longer creates that controller. Since 2026-10-05, its stable tab root keeps navigation and filter state through width changes. The shared split types remain available to other package callers.
 
-Map forms use the keyboard layout guide and safe-area side guides. Map lists use their own automatic scroll insets. Map search stays visible in a UIKit sheet with compact, medium, and large detents. Wide windows use a UIKit split view. Both layouts keep the same search state and navigation stack. See [MAP_PRESENTATION.md](MAP_PRESENTATION.md).
+Map forms use the keyboard layout guide and safe-area side guides. Map lists use their own automatic scroll insets. Map search stays visible in a UIKit sheet with compact, medium, and large detents. On a standard iPhone, the sheet extends behind the bottom tabs. The controls clear the tabs. Duo and iPad keep their side and top tabs clear. On iOS 27 and later, wide windows show the search and place sheets on the leading side of the map. Earlier versions use a search column in wide windows. A width change retains the search and the open place. See [MAP_PRESENTATION.md](MAP_PRESENTATION.md).
 
 Event details read separate left and right insets during layout. Text and controls clear those edges. The scroll view uses automatic insets and a 16-point bottom content margin. The stack cancels the automatic top gap so the image remains under the navigation bar. The no-image layout uses the top safe area once. The automatic-inset and header-offset changes from the concurrent festival work were preserved and reviewed.
 
@@ -130,9 +130,9 @@ flowchart TD
     App --> Tabs[AppTabBarController: one stable root]
     Tabs --> Today[Today navigation stack]
     Tabs --> News[News navigation stack]
-    Tabs --> Map[Map navigation stack]
+    Tabs --> Map[Map with retained search and independent place sheets]
     Tabs --> Events[Events navigation stack and filters]
-    Tabs --> Other[Other navigation stack]
+    Tabs --> Other[Other grouped collection and destination controllers]
     Resize[Window size changes] --> UIKit[UIKit updates tab and content layout]
     UIKit --> Tabs
     Link[Activity or URL received by this scene] --> App
@@ -145,6 +145,8 @@ flowchart TD
 The removed City files are `AppSplitViewController`, `AppSidebarViewController`, `SidebarItem`, and `SidebarSection`. The shared AppScaffold sidebar API remains, although neither app currently creates it. Festival uses its own adaptive split controller. Removing that public package API is outside this navigation change. Onboarding, rubbish schedule revalidation, migration bulletins, snapshot setup, and dashboard refresh now belong to the tab root. Both Settings controllers refresh that root. The map background now uses the dynamic system background, so the area behind the native iPad tabs follows the current appearance instead of showing a fixed black strip.
 
 Events search uses UIKit's stacked search row and keeps the navigation bar visible during search. The default integrated search presentation hid the native iPad tabs and Filter, including after keyboard submission. The explicit placement keeps those controls available without adding a custom search or navigation control.
+
+The [Events overview](EVENTS.md) now extends the collection view to all four edges. Its content respects the safe area at rest. The [Map tab](MAP_PRESENTATION.md) keeps place details separate from the search controller. Other uses a UIKit inset grouped collection at readable width. Each row has an SF Symbol and a single accessible action. The service, settings, information and legal groups use the same coordinator destinations as before. The app version appears below the legal group.
 
 The current prerequisite source check confirms the launch storyboard, four iPad orientations, and no full-screen restriction across the plist, project, and three City xcconfig files. No settings changed. The scene lifecycle already creates a window and coordinator per scene.
 

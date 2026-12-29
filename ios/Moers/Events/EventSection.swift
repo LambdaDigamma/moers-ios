@@ -14,7 +14,8 @@ nonisolated enum EventSection: Hashable {
     case today
     case tomorrow
     case nextDays
-    case future
+    case month(String)
+    case undated
     case empty
 
     var title: String? {
@@ -29,8 +30,10 @@ nonisolated enum EventSection: Hashable {
             return String(localized: "Tomorrow")
         case .nextDays:
             return String(localized: "Upcoming")
-        case .future:
-            return String(localized: "Later")
+        case .month(let title):
+            return title
+        case .undated:
+            return String(localized: "More Events")
         }
     }
 }

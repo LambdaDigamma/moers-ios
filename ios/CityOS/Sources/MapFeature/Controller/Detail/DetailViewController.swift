@@ -12,6 +12,7 @@ public final class DetailViewController: UITableViewController {
     @LazyInjected(\.petrolService) private var petrolService
     public weak var coordinator: MapCoordintor?
     private let placeHeader = MapPlaceHeaderView()
+    private let barTitle = MapPlaceTitleView(multiline: false)
     private var sections: [MapPlaceSection] = []
     private var authorizationTask: Task<Void, Never>?
     private var distanceTask: Task<Void, Never>?
@@ -28,6 +29,13 @@ public final class DetailViewController: UITableViewController {
     public override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.largeTitleDisplayMode = .never
+        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .action, primaryAction: UIAction { [weak self] _ in
+            self?.sharePlace()
+        })
+        navigationItem.leftBarButtonItem?.accessibilityIdentifier = "MapPlaceShare"
+        if #available(iOS 27, *) {
+            navigationItem.navigationBarMinimization.minimizationBehavior = .never
+        }
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 60
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "PlaceInfo")
@@ -41,10 +49,50 @@ public final class DetailViewController: UITableViewController {
 
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let expanded = view.safeAreaLayoutGuide.layoutFrame.height >= 210
-        placeHeader.showsActions = expanded
-        tableView.isScrollEnabled = expanded
+        let sheet = navigationController?.presentationController as? MapSheetPresentationController
+        let large = sheet?.selectedDetentIdentifier == .large
+        let compact = sheet?.selectedDetentIdentifier == MapSheetPresentationController.compactDetent
+        let inline = !large && fitsInNavigationBar
+        let title = inline ? barTitle : nil
+        if navigationItem.titleView !== title { navigationItem.titleView = title }
+        placeHeader.usesNavigationTitle = inline
+        placeHeader.showsLargeTitle = large
+        placeHeader.showsActions = !compact && (sheet != nil || view.safeAreaLayoutGuide.layoutFrame.height >= 130)
+        tableView.isScrollEnabled = placeHeader.showsActions
+        tableView.alpha = compact && inline ? 0 : 1
         sizeHeader()
+
+        // Use the resting inset. Scrolling must not change the height of the card.
+        let height = tableView.adjustedContentInset.top + placeHeader.bounds.height + 8
+        sheet?.fitPlaceContent(to: height)
+    }
+
+    private var fitsInNavigationBar: Bool {
+        guard let bar = navigationController?.navigationBar, !bar.isHidden else { return false }
+        if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified { return false }
+        // Reserve a standard button and its margins at each end. Long names and large type wrap below the bar.
+        let size = barTitle.intrinsicContentSize
+        return size.width <= bar.bounds.width - 144 && size.height <= min(52, bar.bounds.height)
+    }
+
+    public override func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let offset = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
+        let title = !placeHeader.usesNavigationTitle && offset > placeHeader.bounds.height / 2 ? selectedLocation?.name : nil
+        if navigationItem.title != title { navigationItem.title = title }
+    }
+
+    private func sharePlace() {
+        guard let location = selectedLocation else { return }
+        let coordinate = location.coordinate
+        var components = URLComponents(string: "https://maps.apple.com/")
+        components?.queryItems = [
+            URLQueryItem(name: "ll", value: "\(coordinate.latitude),\(coordinate.longitude)"),
+            URLQueryItem(name: "q", value: location.name)
+        ]
+        guard let url = components?.url else { return }
+        let share = UIActivityViewController(activityItems: [location.name, url], applicationActivities: nil)
+        share.popoverPresentationController?.barButtonItem = navigationItem.leftBarButtonItem
+        present(share, animated: true)
     }
 
     private func sizeHeader() {
@@ -82,8 +130,12 @@ public final class DetailViewController: UITableViewController {
             sections = []
             if location is Camera { actions.append(.camera) }
         }
-        placeHeader.configure(title: location.name, subtitle: UIProperties.detailSubtitle(for: location),
-                              symbol: UIProperties.symbolName(for: location), availableActions: actions)
+        tableView.accessibilityLabel = sections.isEmpty ? String(localized: "Actions", bundle: .module) : nil
+        tableView.showsVerticalScrollIndicator = !sections.isEmpty
+        tableView.alwaysBounceVertical = !sections.isEmpty
+        let subtitle = UIProperties.detailSubtitle(for: location)
+        barTitle.configure(title: location.name, subtitle: subtitle)
+        placeHeader.configure(title: location.name, subtitle: subtitle, availableActions: actions)
         tableView.reloadData()
         sizeHeader()
         calculateETA(to: location.location.coordinate)
@@ -167,8 +219,8 @@ public final class DetailViewController: UITableViewController {
                     request.transportType = .automobile
                     let response = try await MKDirections(request: request).calculateETA()
                     guard !Task.isCancelled else { return }
-                    let minutes = Int(response.expectedTravelTime / 60)
-                    self?.placeHeader.routeButton?.configuration?.subtitle = String(localized: "\(minutes) min", bundle: .module)
+                    let minutes = max(1, Int((response.expectedTravelTime / 60).rounded()))
+                    self?.placeHeader.showTravelTime(minutes: minutes)
                     self?.sizeHeader()
                     break
                 }
@@ -265,18 +317,32 @@ private extension DetailViewController {
         return url
     }
 
+    func openDirections(to location: Location) {
+        let item: MKMapItem
+        if #available(iOS 26, *) {
+            item = MKMapItem(location: location.location, address: nil)
+        } else {
+            item = MKMapItem(placemark: MKPlacemark(coordinate: location.coordinate))
+        }
+        item.name = location.name
+        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+    }
+
     func perform(_ action: MapPlaceAction) {
         guard let location = selectedLocation else { return }
         switch action {
         case .route:
-            let item = MKMapItem(placemark: MKPlacemark(coordinate: location.location.coordinate))
-            item.name = location.name
-            item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+            openDirections(to: location)
         case .camera:
             guard let camera = location as? Camera else { return }
             let controller = CameraViewController()
             controller.panoID = camera.id
-            navigationController?.pushViewController(controller, animated: true)
+            controller.title = camera.name
+            // Keep the place card at its current height underneath the full-screen panorama.
+            let viewer = UINavigationController(rootViewController: controller)
+            viewer.modalPresentationStyle = .fullScreen
+            viewer.overrideUserInterfaceStyle = .dark
+            present(viewer, animated: true)
         case .call:
             guard let entry = location as? Entry, let url = phoneURL(for: entry) else { return }
             UIApplication.shared.open(url)
