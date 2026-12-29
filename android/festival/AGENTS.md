@@ -7,9 +7,9 @@ This is the festival Android application module. The local `README.md` still con
 - Module: `:moers-festival-android`
 - Package/application ID: `com.lambdadigamma.moersfestival`
 - Namespace: `com.lambdadigamma.moersfestival`
-- Main source package: `moers-festival-android/src/main/java/com/lambdadigamma/moersfestival`
+- Main source package: `android/festival/src/main/java/com/lambdadigamma/moersfestival`
 - Main activity: `com.lambdadigamma.moersfestival.MainActivity`
-- Uses Compose Material3, Hilt, Navigation3, Firebase Analytics/Messaging/Crashlytics, Maps, Room, the generated Retrofit client in `:modules:festival-api`, and the festival modules under `modules/`.
+- Uses Compose Material3, Hilt, Navigation3, Firebase Analytics/Messaging/Crashlytics, Maps, Room, the generated Retrofit client in `:modules:festival-api`, and the festival modules under `android/modules/`.
 - This app uses Java/Kotlin 17 settings in its Gradle file.
 
 ## Architecture Notes
@@ -22,7 +22,7 @@ This is the festival Android application module. The local `README.md` still con
 
 ## Local Configuration
 
-- `moers-festival-android/local.defaults.properties` documents `FESTIVAL_MAPS_API_KEY`.
+- `android/festival/local.defaults.properties` documents `FESTIVAL_MAPS_API_KEY`.
 - Firebase and Maps configuration may depend on `google-services.json` and local properties.
 - Release signing expects keystore material and Play configuration.
 - Do not read or edit local secrets, Google service files, Play config, or signing files unless explicitly requested.

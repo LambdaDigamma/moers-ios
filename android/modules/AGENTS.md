@@ -6,8 +6,8 @@ This subtree contains Android and Kotlin feature modules shared by the app modul
 
 - Festival-era modules usually use `data`, `domain`, and `presentation` packages.
 - Older city modules may use feature-specific packages such as `dashboard`, `detail`, `list`, `source`, or `ui`.
-- `modules/core` is an Android library that defines shared Android UI, navigation, networking, geo, storage, and base ViewModel utilities.
-- `modules/festival-api` holds the client generated from `api/openapi-festival.yml`; `modules/pages` maps its content blocks to body types and renders them, with `modules/prosemirror` for rich text.
+- `android/modules/core` is an Android library that defines shared Android UI, navigation, networking, geo, storage, and base ViewModel utilities.
+- `android/modules/festival-api` holds the client generated from `api/openapi-festival.yml`; `android/modules/pages` maps its content blocks to body types and renders them, with `android/modules/prosemirror` for rich text.
 
 ## Kotlin And Android Patterns
 

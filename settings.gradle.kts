@@ -30,21 +30,26 @@ dependencyResolutionManagement {
     }
 }
 
-include(":modules:core")
-include(":modules:news")
-include(":modules:fuel")
-include(":modules:events")
-include(":modules:parking")
-include(":modules:rubbish")
-include(":modules:radio")
-include(":modules:festival-api")
-include(":modules:festival-events")
-include(":modules:festival-map")
-include(":modules:festival-news")
-include(":modules:pages")
-include(":modules:prosemirror")
-
 include(":moers-android")
-project(":moers-android").projectDir = file("moers-android")
+project(":moers-android").projectDir = file("android/city")
+
 include(":moers-festival-android")
-project(":moers-festival-android").projectDir = file("moers-festival-android")
+project(":moers-festival-android").projectDir = file("android/festival")
+
+include(":modules")
+project(":modules").projectDir = file("android/modules")
+include(
+    ":modules:core",
+    ":modules:events",
+    ":modules:festival-api",
+    ":modules:festival-events",
+    ":modules:festival-map",
+    ":modules:festival-news",
+    ":modules:fuel",
+    ":modules:news",
+    ":modules:pages",
+    ":modules:parking",
+    ":modules:prosemirror",
+    ":modules:radio",
+    ":modules:rubbish",
+)

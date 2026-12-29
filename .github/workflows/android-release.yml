@@ -31,11 +31,11 @@ jobs:
           # Bundler 4 and the current Fastlane bundle require Ruby 3.2 or newer.
           ruby-version: '3.4'
           bundler-cache: true
-          working-directory: moers-android
+          working-directory: android/city
 
       - name: Install bundle
         run: |
-          cd moers-android
+          cd android/city
           bundle config path vendor/bundle
           bundle install --jobs 4 --retry 3
 
@@ -69,7 +69,7 @@ jobs:
       - name: Version Bump
         run: |
           echo "Executing version bump: ${{ github.event.inputs.version_bump }}"
-          cd moers-android
+          cd android/city
           bundle exec fastlane android increment_version_code
           
           if [ "${{ github.event.inputs.version_bump }}" != "build" ]; then
@@ -80,13 +80,13 @@ jobs:
 
       - name: Distribute app to internal track
         run: |
-          cd moers-android
+          cd android/city
           bundle exec fastlane android deploy_internal
 
       - name: Commit version bump and tag
         run: |
-          VERSION_NAME=$(grep VERSION_NAME moers-android/version.properties | cut -d'=' -f2 | tr -d ' ')
-          VERSION_CODE=$(grep VERSION_CODE moers-android/version.properties | cut -d'=' -f2 | tr -d ' ')
+          VERSION_NAME=$(grep VERSION_NAME android/city/version.properties | cut -d'=' -f2 | tr -d ' ')
+          VERSION_CODE=$(grep VERSION_CODE android/city/version.properties | cut -d'=' -f2 | tr -d ' ')
           TAG_NAME="android/${VERSION_NAME}/${VERSION_CODE}"
           
           echo "Version Name: $VERSION_NAME"
@@ -96,7 +96,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add moers-android/version.properties
+          git add android/city/version.properties
           git commit -m "🚀 Bump Android version to $VERSION_NAME ($VERSION_CODE)"
           git tag $TAG_NAME
           git push origin HEAD

@@ -198,7 +198,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           tag_prefix: festival-ios
-          module_paths: "ios/moers festival,modules"
+          module_paths: "ios/moers festival,android/modules"
           output_format: text
           output_file: "ios/moers festival/fastlane/metadata/en-US/release_notes.txt"
           custom_instructions: >
@@ -216,7 +216,7 @@ jobs:
 
           CHANGED=""
           for module in $MODULES; do
-            count=$(git diff --name-only ${PREV_TAG}..HEAD -- "modules/$module" 2>/dev/null | wc -l)
+            count=$(git diff --name-only ${PREV_TAG}..HEAD -- "android/modules/$module" 2>/dev/null | wc -l)
             if [ "$count" -gt 0 ]; then
               CHANGED="$CHANGED $module"
             fi

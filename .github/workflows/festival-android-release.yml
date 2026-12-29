@@ -47,18 +47,18 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-          working-directory: moers-festival-android
+          working-directory: android/festival
 
       - name: Install bundle
         run: |
-          cd moers-festival-android
+          cd android/festival
           bundle config path vendor/bundle
           bundle install --jobs 4 --retry 3
 
       - name: Configure Keystore
         run: |
           echo "$ANDROID_KEYSTORE_FILE" > keystore.jks.b64
-          base64 -d -i keystore.jks.b64 > moers-festival-android/Keystore.jks
+          base64 -d -i keystore.jks.b64 > android/festival/Keystore.jks
           echo "keyAlias=$ANDROID_KEYSTORE_KEY_ALIAS" >> keystore.properties
           echo "storePassword=$ANDROID_KEYSTORE_STORE_PASSWORD" >> keystore.properties
           echo "keyPassword=$ANDROID_KEYSTORE_KEY_PASSWORD" >> keystore.properties
@@ -71,14 +71,14 @@ jobs:
       - name: Verify signing key
         run: |
           keytool -list \
-            -keystore moers-festival-android/Keystore.jks \
+            -keystore android/festival/Keystore.jks \
             -storepass "$ANDROID_KEYSTORE_STORE_PASSWORD" \
             -alias "$ANDROID_KEYSTORE_KEY_ALIAS" >/dev/null || {
             echo "::error::Could not read Festival Android signing certificate. Check ANDROID_FESTIVAL_KEYSTORE_STORE_PASSWORD and ANDROID_FESTIVAL_KEYSTORE_KEY_ALIAS."
             exit 1
           }
           keytool -importkeystore \
-            -srckeystore moers-festival-android/Keystore.jks \
+            -srckeystore android/festival/Keystore.jks \
             -srcstorepass "$ANDROID_KEYSTORE_STORE_PASSWORD" \
             -srcalias "$ANDROID_KEYSTORE_KEY_ALIAS" \
             -srckeypass "$ANDROID_KEYSTORE_KEY_PASSWORD" \
@@ -99,8 +99,8 @@ jobs:
       - name: Setup local.properties
         run: |
           printf '%s' "$ANDROID_LOCAL_PROPERTIES" > local.properties
-          printf '%s' "$ANDROID_LOCAL_PROPERTIES" > moers-festival-android/local.properties
-          grep -Eq '^[[:space:]]*FESTIVAL_MAPS_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]+' moers-festival-android/local.properties || {
+          printf '%s' "$ANDROID_LOCAL_PROPERTIES" > android/festival/local.properties
+          grep -Eq '^[[:space:]]*FESTIVAL_MAPS_API_KEY[[:space:]]*=[[:space:]]*[^[:space:]]+' android/festival/local.properties || {
             echo "::error::ANDROID_LOCAL_PROPERTIES must contain FESTIVAL_MAPS_API_KEY for the Festival Android release"
             exit 1
           }
@@ -109,7 +109,7 @@ jobs:
 
       - name: Write Google Services config
         run: |
-          printf '%s' "$ANDROID_MOERS_FESTIVAL_GOOGLE_SERVICES" > moers-festival-android/google-services.json
+          printf '%s' "$ANDROID_MOERS_FESTIVAL_GOOGLE_SERVICES" > android/festival/google-services.json
         env:
           ANDROID_MOERS_FESTIVAL_GOOGLE_SERVICES: ${{ secrets.ANDROID_MOERS_FESTIVAL_GOOGLE_SERVICES }}
 
@@ -123,7 +123,7 @@ jobs:
       - name: Version Bump
         run: |
           echo "Executing version bump: ${{ github.event.inputs.version_bump }}"
-          cd moers-festival-android
+          cd android/festival
           bundle exec fastlane android increment_version_code
           
           if [ "${{ github.event.inputs.version_bump }}" != "build" ]; then
@@ -134,18 +134,18 @@ jobs:
 
       - name: Distribute app to internal track
         run: |
-          cd moers-festival-android
+          cd android/festival
           bundle exec fastlane android deploy_internal
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/moers-festival-android/Keystore.jks
+          KEYSTORE_PATH: ${{ github.workspace }}/android/festival/Keystore.jks
           STORE_PASSWORD: ${{ secrets.ANDROID_FESTIVAL_KEYSTORE_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_FESTIVAL_KEYSTORE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_FESTIVAL_KEYSTORE_KEY_PASSWORD }}
 
       - name: Commit version bump and tag
         run: |
-          VERSION_NAME=$(grep VERSION_NAME moers-festival-android/version.properties | cut -d'=' -f2 | tr -d ' ')
-          VERSION_CODE=$(grep VERSION_CODE moers-festival-android/version.properties | cut -d'=' -f2 | tr -d ' ')
+          VERSION_NAME=$(grep VERSION_NAME android/festival/version.properties | cut -d'=' -f2 | tr -d ' ')
+          VERSION_CODE=$(grep VERSION_CODE android/festival/version.properties | cut -d'=' -f2 | tr -d ' ')
           TAG_NAME="festival-android/${VERSION_NAME}/${VERSION_CODE}"
           
           echo "Version Name: $VERSION_NAME"
@@ -155,7 +155,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add moers-festival-android/version.properties
+          git add android/festival/version.properties
           git commit -m "chore(festival-android): bump version to $VERSION_NAME ($VERSION_CODE)"
           git tag $TAG_NAME
           git push origin HEAD

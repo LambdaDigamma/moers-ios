@@ -7,15 +7,15 @@ This is the city Android application module.
 - Module: `:moers-android`
 - Package/application ID: `com.lambdadigamma.moers`
 - Namespace: `com.lambdadigamma.moers`
-- Main source package: `moers-android/src/main/java/com/lambdadigamma/moers`
+- Main source package: `android/city/src/main/java/com/lambdadigamma/moers`
 - Main activity: `com.lambdadigamma.moers.MainActivity`
-- Uses Compose, Hilt, Room, Retrofit, protobuf/datastore, Google Play services, and shared modules under `modules/`.
+- Uses Compose, Hilt, Room, Retrofit, protobuf/datastore, Google Play services, and shared modules under `android/modules/`.
 - This app uses Java 17 and AGP built-in Kotlin; do not re-add the `org.jetbrains.kotlin.android` plugin.
 
 ## Local Configuration
 
 - `local.properties` may contain `TANKERKOENIG_API_KEY` and SDK/local API values.
-- `moers-android/local.defaults.properties` documents `MOERS_MAPS_API_KEY`.
+- `android/city/local.defaults.properties` documents `MOERS_MAPS_API_KEY`.
 - Release signing expects `keystore.properties` and `Keystore.jks`.
 - Do not read or edit local secrets or signing files unless the user explicitly asks.
 
@@ -29,7 +29,7 @@ The city Android Fastlane bundle uses Ruby 3.4 in GitHub Actions. Bundler 4 requ
 - Install debug: `./gradlew :moers-android:installDebug`
 - Unit tests: `./gradlew :moers-android:testDebugUnitTest`
 - Lint: `./gradlew :moers-android:lintDebug`
-- Fastlane test lane: `cd moers-android && bundle exec fastlane android test`
+- Fastlane test lane: `cd android/city && bundle exec fastlane android test`
 
 For UI/runtime changes:
 
