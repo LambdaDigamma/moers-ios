@@ -9,6 +9,7 @@ message RubbishSettings {
 
   bool remindersEnabled = 5;
   optional RubbishReminderTime reminderTime = 6;
+  bool street_needs_confirmation = 7;
 
   message RubbishReminderTime {
     uint32 hours = 1;

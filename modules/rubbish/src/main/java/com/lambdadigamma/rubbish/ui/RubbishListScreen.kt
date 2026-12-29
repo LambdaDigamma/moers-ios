@@ -1,8 +1,5 @@
 package com.lambdadigamma.rubbish.ui
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +53,8 @@ import com.lambdadigamma.rubbish.RubbishWasteType
 import com.lambdadigamma.rubbish.icon
 import com.lambdadigamma.rubbish.labelRes
 import com.lambdadigamma.rubbish.notifications.rememberEnableReminders
+import com.lambdadigamma.rubbish.notifications.openReminderSettings
+import com.lambdadigamma.rubbish.notifications.rememberNotificationAccess
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -69,6 +68,7 @@ fun RubbishListScreen(onBack: () -> Unit, onChangeStreet: () -> Unit) {
     val context = LocalContext.current
     val deniedMessage = stringResource(R.string.rubbish_notifications_denied)
     val settingsLabel = stringResource(R.string.rubbish_open_settings)
+    val notificationsAllowed = rememberNotificationAccess()
 
     val enableReminders = rememberEnableReminders(
         onEnable = { viewModel.setRemindersEnabled(true) },
@@ -76,9 +76,7 @@ fun RubbishListScreen(onBack: () -> Unit, onChangeStreet: () -> Unit) {
             scope.launch {
                 val result = snackbarHostState.showSnackbar(deniedMessage, actionLabel = settingsLabel)
                 if (result == SnackbarResult.ActionPerformed) {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                    )
+                    context.openReminderSettings()
                 }
             }
         },
@@ -96,14 +94,16 @@ fun RubbishListScreen(onBack: () -> Unit, onChangeStreet: () -> Unit) {
                 .fillMaxSize(),
         ) {
             when {
-                !uiState.hasStreet -> NoStreetContent(onChooseStreet = onChangeStreet)
+                !uiState.hasStreet -> NoStreetContent(
+                    onChooseStreet = onChangeStreet,
+                    needsConfirmation = uiState.needsConfirmation,
+                )
                 uiState.isLoading -> LoadingContent()
-                uiState.days.isEmpty() && uiState.refreshFailed ->
-                    ErrorContent(message = null, onRetry = viewModel::refresh)
                 else -> RubbishSchedule(
-                    uiState = uiState,
+                    uiState = uiState.copy(remindersEnabled = uiState.remindersEnabled && notificationsAllowed),
                     onChangeStreet = onChangeStreet,
                     onEnableReminders = enableReminders,
+                    onRetry = viewModel::refresh,
                 )
             }
         }
@@ -115,6 +115,7 @@ private fun RubbishSchedule(
     uiState: RubbishScheduleUiState,
     onChangeStreet: () -> Unit,
     onEnableReminders: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "street") {
@@ -131,7 +132,9 @@ private fun RubbishSchedule(
                 ReminderPrompt(onEnable = onEnableReminders)
             }
         }
-        if (uiState.days.isEmpty()) {
+        if (uiState.days.isEmpty() && uiState.refreshFailed) {
+            item(key = "error") { ErrorContent(message = null, onRetry = onRetry) }
+        } else if (uiState.days.isEmpty()) {
             item(key = "empty") {
                 Text(
                     text = stringResource(R.string.rubbish_no_pickups),
@@ -192,7 +195,7 @@ private fun ReminderPrompt(onEnable: () -> Unit) {
 }
 
 @Composable
-fun NoStreetContent(onChooseStreet: () -> Unit, modifier: Modifier = Modifier) {
+fun NoStreetContent(onChooseStreet: () -> Unit, modifier: Modifier = Modifier, needsConfirmation: Boolean = false) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -201,12 +204,12 @@ fun NoStreetContent(onChooseStreet: () -> Unit, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.rubbish_no_street_title),
+            text = stringResource(if (needsConfirmation) R.string.rubbish_confirm_street_title else R.string.rubbish_no_street_title),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = stringResource(R.string.rubbish_no_street_text),
+            text = stringResource(if (needsConfirmation) R.string.rubbish_confirm_street_text else R.string.rubbish_no_street_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -234,6 +237,7 @@ private fun RubbishSchedulePreview() {
             ),
             onChangeStreet = {},
             onEnableReminders = {},
+            onRetry = {},
         )
     }
 }

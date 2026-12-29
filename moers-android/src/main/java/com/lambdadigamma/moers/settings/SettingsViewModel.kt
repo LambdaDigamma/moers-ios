@@ -7,6 +7,7 @@ import com.lambdadigamma.core.user.UserType
 import com.lambdadigamma.fuel.data.FuelRepository
 import com.lambdadigamma.fuel.data.FuelType
 import com.lambdadigamma.rubbish.RubbishRepository
+import com.lambdadigamma.rubbish.displayName
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +42,7 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(
             userType = userType,
             fuelType = fuelType,
-            rubbishStreetName = street?.name,
+            rubbishStreetName = street?.displayName,
             remindersEnabled = remindersEnabled,
             reminderHours = reminderTime?.hours ?: 20,
             reminderMinutes = reminderTime?.minutes ?: 0,

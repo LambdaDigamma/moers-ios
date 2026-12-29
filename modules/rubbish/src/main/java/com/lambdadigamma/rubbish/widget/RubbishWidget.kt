@@ -42,19 +42,11 @@ import com.lambdadigamma.rubbish.RubbishRepository
 import com.lambdadigamma.rubbish.RubbishScheduleViewModel.Companion.toDays
 import com.lambdadigamma.rubbish.icon
 import com.lambdadigamma.rubbish.labelRes
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
+import com.lambdadigamma.rubbish.RubbishRepositoryEntryPoint
 import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface RubbishWidgetEntryPoint {
-    fun rubbishRepository(): RubbishRepository
-}
 
 /** Home screen widget with the next waste collection days of the user's street. */
 class RubbishWidget : GlanceAppWidget() {
@@ -63,14 +55,15 @@ class RubbishWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val repository = EntryPointAccessors
-            .fromApplication(context, RubbishWidgetEntryPoint::class.java)
+            .fromApplication(context, RubbishRepositoryEntryPoint::class.java)
             .rubbishRepository()
         val hasStreet = repository.currentStreet.first() != null
+        val needsConfirmation = repository.needsConfirmation.first()
         val days = repository.upcomingPickups.first().toDays()
 
         provideContent {
             GlanceTheme {
-                RubbishWidgetContent(hasStreet = hasStreet, days = days)
+                RubbishWidgetContent(hasStreet = hasStreet, needsConfirmation = needsConfirmation, days = days)
             }
         }
     }
@@ -88,7 +81,7 @@ class RubbishWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun RubbishWidgetContent(hasStreet: Boolean, days: List<RubbishPickupDay>) {
+private fun RubbishWidgetContent(hasStreet: Boolean, needsConfirmation: Boolean, days: List<RubbishPickupDay>) {
     val context = LocalContext.current
     val isLarge = LocalSize.current.width >= 250.dp
     val openApp = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -114,6 +107,7 @@ private fun RubbishWidgetContent(hasStreet: Boolean, days: List<RubbishPickupDay
         Spacer(GlanceModifier.height(8.dp))
 
         when {
+            needsConfirmation -> BodyText(context.getString(R.string.rubbish_confirm_street_title))
             !hasStreet -> BodyText(context.getString(R.string.rubbish_widget_no_street))
             days.isEmpty() -> BodyText(context.getString(R.string.rubbish_no_pickups))
             else -> days.take(if (isLarge) 3 else 2).forEach { day ->
@@ -167,7 +161,7 @@ private fun BodyText(text: String) {
 }
 
 private fun dayLabel(context: Context, date: LocalDate): String {
-    val today = LocalDate.now()
+    val today = LocalDate.now(RubbishRepository.BERLIN)
     return when (date) {
         today -> context.getString(R.string.rubbish_today)
         today.plusDays(1) -> context.getString(R.string.rubbish_tomorrow)

@@ -18,6 +18,9 @@
     <string name="rubbish_no_street_title">Wähle Deine Straße</string>
     <string name="rubbish_no_street_text">Wähle Deine Straße, um ihre Abfuhrtermine zu sehen.</string>
     <string name="rubbish_choose_street">Straße auswählen</string>
+    <string name="rubbish_confirm_street_title">Bestätige Deine Straße</string>
+    <string name="rubbish_confirm_street_text">Der Abfallkalender hat sich geändert. Prüfe Deine Hausnummer und wähle Deine Straße erneut aus, um wieder Erinnerungen zu erhalten.</string>
+    <string name="rubbish_street_save_failed">Die Abfuhrtermine konnten nicht geladen werden. Prüfe Deine Verbindung und wähle die Straße erneut aus.</string>
     <string name="rubbish_no_pickups">Für Deine Straße gibt es keine anstehenden Abfuhrtermine.</string>
     <string name="rubbish_reminders_prompt_title">Erinnern lassen</string>
     <string name="rubbish_reminders_prompt_text">Erhalte am Vorabend jeder Abfuhr eine Benachrichtigung.</string>
