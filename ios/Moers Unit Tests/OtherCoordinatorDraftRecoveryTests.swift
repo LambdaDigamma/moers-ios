@@ -27,6 +27,7 @@ final class OtherCoordinatorDraftRecoveryTests: XCTestCase {
         window = UIWindow(windowScene: scene)
         window.rootViewController = coordinator.navigationController
         window.makeKeyAndVisible()
+        await Task.yield()
     }
 
     override func tearDown() async throws {
@@ -63,8 +64,18 @@ final class OtherCoordinatorDraftRecoveryTests: XCTestCase {
         XCTAssertEqual(coordinator.entryManager.entryLng, 6.63)
     }
 
-    func testEmptyDraftStartsEntryOnboarding() async {
-        coordinator.showAddEntry()
+    func testAddEntryFromOtherStartsEntryOnboardingWhenDraftIsEmpty() async throws {
+        window.layoutIfNeeded()
+        let other = try XCTUnwrap(coordinator.otherViewController)
+        let list = try XCTUnwrap(other.collectionView)
+        list.layoutIfNeeded()
+        let addEntry = try XCTUnwrap(list.visibleCells.first { $0.accessibilityIdentifier == "other.addEntry" })
+        XCTAssertTrue(addEntry.isAccessibilityElement)
+        XCTAssertTrue(addEntry.accessibilityTraits.contains(.button))
+        XCTAssertEqual(addEntry.accessibilityLabel, String(localized: "Add entry", bundle: .main))
+        let indexPath = try XCTUnwrap(list.indexPath(for: addEntry))
+        other.collectionView(list, didSelectItemAt: indexPath)
+        await Task.yield()
         XCTAssertTrue(coordinator.navigationController.topViewController is EntryOnboardingLocationMenuViewController)
         XCTAssertNil(coordinator.navigationController.presentedViewController)
     }

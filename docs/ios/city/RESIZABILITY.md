@@ -132,7 +132,7 @@ flowchart TD
     Tabs --> News[News navigation stack]
     Tabs --> Map[Map navigation stack]
     Tabs --> Events[Events navigation stack and filters]
-    Tabs --> Other[Other navigation stack]
+    Tabs --> Other[Other grouped collection and destination controllers]
     Resize[Window size changes] --> UIKit[UIKit updates tab and content layout]
     UIKit --> Tabs
     Link[Activity or URL received by this scene] --> App
@@ -145,6 +145,8 @@ flowchart TD
 The removed City files are `AppSplitViewController`, `AppSidebarViewController`, `SidebarItem`, and `SidebarSection`. The shared AppScaffold sidebar API remains, although neither app currently creates it. Festival uses its own adaptive split controller. Removing that public package API is outside this navigation change. Onboarding, rubbish schedule revalidation, migration bulletins, snapshot setup, and dashboard refresh now belong to the tab root. Both Settings controllers refresh that root. The map background now uses the dynamic system background, so the area behind the native iPad tabs follows the current appearance instead of showing a fixed black strip.
 
 Events search uses UIKit's stacked search row and keeps the navigation bar visible during search. The default integrated search presentation hid the native iPad tabs and Filter, including after keyboard submission. The explicit placement keeps those controls available without adding a custom search or navigation control.
+
+Other uses a UIKit inset grouped collection at readable width. Each row has an SF Symbol and a single accessible action. The service, settings, information and legal groups use the same coordinator destinations as before. The app version appears below the legal group.
 
 The current prerequisite source check confirms the launch storyboard, four iPad orientations, and no full-screen restriction across the plist, project, and three City xcconfig files. No settings changed. The scene lifecycle already creates a window and coordinator per scene.
 

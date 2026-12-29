@@ -53,7 +53,7 @@ public class OtherCoordinator: Coordinator {
 
         MenuItem(
             title: AppStrings.Menu.other,
-            image: UIImage(systemName: "list.bullet"),
+            image: UIImage(systemName: "ellipsis.circle"),
             accessibilityIdentifier: AccessibilityIdentifiers.Menu.other
         )
         
