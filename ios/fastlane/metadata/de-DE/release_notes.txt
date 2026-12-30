@@ -1,1 +1,21 @@
-Kleinere Verbesserungen und bessere Performance.
+Liebe Moerserinnen und Moerser!
+Seit dem letzten Update ist einige Zeit vergangen. Umso schöner, dass es jetzt wieder einiges Neues zu entdecken gibt.
+
+*Liquid Glass und iPhone Duo*
+Mein Moers unterstützt jetzt das neue Liquid Glass Design von iOS 26.
+Auch für das iPhone Duo ist die App vorbereitet und passt sich an beide Displays an. Auf dem iPad wird der zusätzliche Platz jetzt besser genutzt.
+
+*Was ist los in Moers?*
+Der Veranstaltungskalender wurde von Grund auf überarbeitet. Direkt beim Öffnen findest du ausgewählte Veranstaltungen. Mit der neuen Suche und den Filtern kannst Du gezielt nach Veranstaltungen suchen, zum Beispiel für das nächste Wochenende, an einem bestimmten Ort oder aus einer bestimmten Kategorie.
+
+*Moers auf der Karte*
+Die Karte hat eine neue Suche bekommen. Du kannst Orte entdecken, nach Kategorien filtern und dir Details ansehen, ohne dabei Deine Suchergebnisse zu verlieren.
+Auch hier wird in der Zukunft mehr dazu kommen :-)
+
+*Wann kommt die Müllabfuhr?*
+Der Abfallkalender prüft jetzt, ob Deine gespeicherte Adresse noch gültig ist. Auch die Erinnerungen an die Abholtermine und das Widget wurden verbessert und der Abfallkalender für 2027 hinzugefügt.
+
+Außerdem wurde das Menü aufgeräumt und eine ganze Reihe kleinerer Fehler behoben.
+
+Vielen Dank, dass Du Mein Moers nutzt und mit Deinen Rückmeldungen dazu beiträgst, die App besser zu machen!
+– Lennart Fischer

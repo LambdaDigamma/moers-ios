@@ -1,1 +1,21 @@
-Minor improvements and better performance.
+Hello everyone in Moers!
+It’s been a while since the last update, so it’s especially nice to have so much new stuff to share with you.
+
+*Liquid Glass and iPhone Duo*
+Mein Moers now supports the new Liquid Glass design in iOS 26.
+The app is also ready for iPhone Duo and adapts to both displays. On iPad, it makes better use of the extra space.
+
+*What’s happening in Moers?*
+The events calendar has been redesigned from the ground up. You’ll see a selection of events as soon as you open it. With the new search and filters, you can find out what’s on next weekend, see what’s happening at a particular venue or browse events by category.
+
+*Moers on the map*
+There’s a new way to search the map. You can discover places, filter by category and take a closer look at each place without losing your search results.
+There’s more to come here, too :-)
+
+*When’s the next waste collection?*
+The waste collection calendar now checks whether your saved address is still valid. Collection reminders and the widget have also been improved, and the 2027 collection schedule is now available.
+
+The menu has also been tidied up, and quite a few minor bugs have been fixed.
+
+Thank you for using Mein Moers and helping make the app better with your feedback!
+– Lennart Fischer
