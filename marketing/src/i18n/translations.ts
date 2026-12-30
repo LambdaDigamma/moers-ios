@@ -22,3 +22,20 @@ type TranslationKey = keyof (typeof translations)["de-DE"];
 export function t(locale: Locale, key: TranslationKey): string {
   return translations[locale][key];
 }
+
+export const cityHeadlines = {
+  signal: "Moers auf\neinen Blick.",
+  focus: "Was heute zählt.",
+  home: "Hier bin ich\nzu Hause.",
+  perspective: "Mein Moers.\nMein Tag.",
+  map: "Deine Stadt.\nImmer dabei.",
+} as const;
+
+export const citySeriesCopy = {
+  home: "Mein Moers.\nImmer dabei.",
+  events: "Was ist los\nin Moers?",
+  parking: "Parkplätze\nim Blick.",
+  rubbish: "Welche Tonne\nist dran?",
+  news: "Was Moers\nbewegt.",
+  fuel: "Spritpreise\nvergleichen.",
+} as const;

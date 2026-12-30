@@ -1,8 +1,11 @@
 import "./index.css";
+import { CitySeriesAndroid, CitySeriesIPhone, citySlides } from "./components/CitySeries";
+import { cityPaletteSchema, defaultCityPalette } from "./components/city-palettes";
+import { CityAndroid, CityIPhone, cityDesigns } from "./components/CityDashboard";
 import { FestivalAndroid } from "./components/FestivalAndroid";
 import React from "react";
 import { Still } from "remotion";
-import type { ZodType } from "zod";
+import { z, type ZodType } from "zod";
 import {
   MoersFestivaliPhone17Pro,
   FestivalPromoSchema,
@@ -44,6 +47,7 @@ type ScreenshotCollection = {
   canvas: React.ComponentType<AnyProps>;
   screenshotSize: ScreenshotSize;
   numberOfScreens: number;
+  spacing?: number;
   schema: ZodType<AnyProps>;
   defaultProps: AnyProps;
 };
@@ -161,14 +165,35 @@ export const androidCollection: ScreenshotCollection = {
   defaultProps: { locale: "de-DE" },
 };
 
+export const cityCollections: ScreenshotCollection[] = [
+  { name: "mein-moers-iphone", canvas: CityIPhone, screenshotSize: iPhone17Pro.portrait },
+  { name: "mein-moers-android", canvas: CityAndroid, screenshotSize: androidCollection.screenshotSize },
+].map((item) => ({
+  ...item,
+  numberOfScreens: cityDesigns.length,
+  schema: z.object({ locale: z.literal("de-DE") }),
+  defaultProps: { locale: "de-DE" },
+}));
+
+export const citySeriesCollections: ScreenshotCollection[] = [
+  { name: "mein-moers-serie-iphone", canvas: CitySeriesIPhone, screenshotSize: iPhone17Pro.portrait },
+  { name: "mein-moers-serie-android", canvas: CitySeriesAndroid, screenshotSize: androidCollection.screenshotSize },
+].map((item) => ({
+  ...item,
+  numberOfScreens: citySlides.length,
+  spacing: 0,
+  schema: z.object({ locale: z.literal("de-DE"), palette: cityPaletteSchema }),
+  defaultProps: { locale: "de-DE", palette: defaultCityPalette },
+}));
+
 // Pre-build stable Still components outside of render so they are not recreated on every render.
-const collectionEntries = [...screenshotCollections, androidCollection].map((c) => ({
+const collectionEntries = [...screenshotCollections, androidCollection, ...cityCollections, ...citySeriesCollections].map((c) => ({
   ...c,
   StillComponent: toStillComponent(
     c.canvas,
     c.screenshotSize,
     c.numberOfScreens,
-    INTER_SCREENSHOT_SPACING,
+    c.spacing ?? INTER_SCREENSHOT_SPACING,
   ),
 }));
 
@@ -194,7 +219,7 @@ export const RemotionRoot: React.FC = () => {
           defaultProps={collection.defaultProps}
           width={
             collection.screenshotSize.width * collection.numberOfScreens +
-            INTER_SCREENSHOT_SPACING * (collection.numberOfScreens - 1)
+            (collection.spacing ?? INTER_SCREENSHOT_SPACING) * (collection.numberOfScreens - 1)
           }
           height={collection.screenshotSize.height}
         />

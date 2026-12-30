@@ -6,7 +6,8 @@ export const PixelFrame: React.FC<{
   width: number;
   top: number;
   angle: number;
-}> = ({ src, width, top, angle }) => (
+  shadow?: string;
+}> = ({ src, width, top, angle, shadow }) => (
   <div
     className="absolute left-1/2"
     style={{
@@ -14,7 +15,7 @@ export const PixelFrame: React.FC<{
       width,
       aspectRatio: "1426 / 2982",
       transform: `translateX(-50%) rotate(${angle}deg)`,
-      filter: "drop-shadow(0 30px 60px rgba(0,0,0,0.65))",
+      filter: shadow ?? "drop-shadow(0 30px 60px rgba(0,0,0,0.65))",
     }}
   >
     <Img

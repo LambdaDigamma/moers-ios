@@ -3,14 +3,24 @@
  * Render the Apple collections or the Android collection and split each canvas into PNGs.
  *
  * Usage:
- *   bun run src/scripts/export-stills.ts [--android] [--locale de-DE|en-US] [--out ./out/screenshots]
+ *   bun run src/scripts/export-stills.ts [--android | --city | --city-series] [--locale de-DE|en-US] [--out ./out/screenshots]
+ *   npm run export:city:series -- --palette neutral --out out/neutral
+ *   The series includes two panoramas, a JPG preview and a PNG archive.
  */
 
-import { execSync } from "child_process";
+import { execFileSync, execSync } from "child_process";
 import path from "path";
 import fs from "fs";
+import { writeCitySeriesFiles } from "./city-series";
+import { cityPaletteSchema, defaultCityPalette } from "../components/city-palettes";
 import { copyFestivalScreenshots } from "./festival-fastlane";
-import { androidCollection, screenshotCollections, INTER_SCREENSHOT_SPACING } from "../Root";
+import {
+  androidCollection,
+  cityCollections,
+  citySeriesCollections,
+  INTER_SCREENSHOT_SPACING,
+  screenshotCollections,
+} from "../Root";
 
 // ── CLI args ──────────────────────────────────────────────────────────────────
 
@@ -28,8 +38,29 @@ for (let i = 0; i < args.length; i++) {
 
 // ── Render all registered compositions ─────────────────────────────────────
 
-const collections = args.includes("--android") ? [androidCollection] : screenshotCollections;
+const citySeries = args.includes("--city-series");
+const paletteIndex = args.indexOf("--palette");
+const renderProps = citySeries
+  ? {
+      locale,
+      palette: cityPaletteSchema.parse(
+        paletteIndex === -1 ? defaultCityPalette : args[paletteIndex + 1],
+      ),
+    }
+  : { locale };
+const cityDrafts = args.includes("--city");
+const preview = args.includes("--out") || args.includes("-o");
+if ((cityDrafts || citySeries) && locale !== "de-DE") {
+  throw new Error("Mein Moers captures are available in de-DE only.");
+}
+const collections = citySeries
+  ? citySeriesCollections
+  : cityDrafts
+    ? cityCollections
+    : args.includes("--android") ? [androidCollection] : screenshotCollections;
 const localeOutDir = path.join(outDir, locale);
+const panoramas: string[] = [];
+const singles: string[] = [];
 
 fs.mkdirSync(localeOutDir, { recursive: true });
 
@@ -41,7 +72,7 @@ for (const collection of collections) {
   const SLOT_WIDTH = collection.screenshotSize.width;
   const SLOT_HEIGHT = collection.screenshotSize.height;
   const NUM_SLOTS = collection.numberOfScreens;
-  const SPACING = INTER_SCREENSHOT_SPACING;
+  const SPACING = collection.spacing ?? INTER_SCREENSHOT_SPACING;
 
   const compositionDir = path.join(localeOutDir, collection.name);
   fs.mkdirSync(compositionDir, { recursive: true });
@@ -50,10 +81,16 @@ for (const collection of collections) {
 
   console.log(`📐 Rendering ${collection.name} (${SLOT_WIDTH}x${SLOT_HEIGHT}, ${NUM_SLOTS} screens)...`);
 
-  execSync(
-    `npx remotion still "${collection.name}" "${widePng}" --props '{"locale":"${locale}"}'`,
+  execFileSync(
+    "npx",
+    ["remotion", "still", collection.name, widePng, "--props", JSON.stringify(renderProps)],
     { stdio: "inherit" },
   );
+
+  if (citySeries) {
+    // Both the proof and its six slices use the same opaque RGB pixels.
+    execFileSync("magick", [widePng, "-alpha", "off", "-strip", widePng]);
+  }
 
   console.log(`✂️  Slicing into ${NUM_SLOTS} screenshots...`);
 
@@ -73,13 +110,25 @@ for (const collection of collections) {
   }
 
   // An explicit output directory is for previews only.
-  if (collection === androidCollection && !args.includes("--out") && !args.includes("-o")) {
+  if (collection === androidCollection && !preview) {
     const metadata = path.resolve(__dirname, "../../../android/festival/fastlane/metadata/android");
     copyFestivalScreenshots(locale, renderedFiles, metadata);
     console.log(`Updated Festival Fastlane phone screenshots from ${locale}.`);
   }
 
-  fs.unlinkSync(widePng);
+  if (citySeries) {
+    // The full panorama belongs outside the directory of uploadable singles.
+    const panorama = path.join(localeOutDir, collection.name + "-panorama.png");
+    fs.renameSync(widePng, panorama);
+    panoramas.push(panorama);
+    singles.push(...renderedFiles);
+  } else {
+    fs.unlinkSync(widePng);
+  }
+}
+
+if (citySeries) {
+  writeCitySeriesFiles(preview ? outDir : path.dirname(outDir), localeOutDir, panoramas, singles);
 }
 
 console.log(`\n🚀 Done! Rendered ${totalRendered} screenshots to ${localeOutDir}\n`);
