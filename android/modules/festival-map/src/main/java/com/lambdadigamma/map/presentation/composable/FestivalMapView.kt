@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +44,8 @@ internal fun FestivalMapView(
     onIntent: (MapIntent) -> Unit,
     hasLocationPermission: Boolean,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues,
+    zoomControlsEnabled: Boolean,
 ) {
     val context = LocalContext.current
     val useDarkMapStyle = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -87,10 +90,12 @@ internal fun FestivalMapView(
     GoogleMap(
         modifier = modifier,
         cameraPositionState = cameraPositionState,
+        contentPadding = contentPadding,
         onMapClick = {
             onIntent(MapIntent.ClearSelection)
         },
         uiSettings = MapUiSettings(
+            zoomControlsEnabled = zoomControlsEnabled,
             compassEnabled = false,
             indoorLevelPickerEnabled = false,
             mapToolbarEnabled = false,

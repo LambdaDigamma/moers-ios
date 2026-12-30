@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,9 +32,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lambdadigamma.events.presentation.venue.composable.VenueDetailContent
@@ -81,24 +88,34 @@ internal fun MapScreen(
             is MapSelection.Place -> 260.dp
         }
 
+        val density = LocalDensity.current
+        var visibleSheetHeight by remember(sheetPeekHeight, maxHeight) { mutableStateOf(sheetPeekHeight) }
+
+        // Leave space for the system bar, the two action buttons and the zoom controls.
+        val controlsFit = maxHeight - visibleSheetHeight >= 240.dp
+
         Box(modifier = Modifier.fillMaxSize()) {
             FestivalMapView(
                 uiState = uiState,
                 onIntent = onIntent,
                 hasLocationPermission = hasLocationPermission,
                 modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = visibleSheetHeight),
+                zoomControlsEnabled = controlsFit,
             )
 
-            MapControlButtons(
-                uiState = uiState,
-                onRefresh = { onIntent(MapIntent.Refresh) },
-                hasLocationPermission = hasLocationPermission,
-                onLocateMe = onLocateMe,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 12.dp, end = 16.dp),
-            )
+            if (controlsFit) {
+                MapControlButtons(
+                    uiState = uiState,
+                    onRefresh = { onIntent(MapIntent.Refresh) },
+                    hasLocationPermission = hasLocationPermission,
+                    onLocateMe = onLocateMe,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 12.dp, end = 16.dp),
+                )
+            }
 
             BottomSheetScaffold(
                 modifier = Modifier
@@ -106,7 +123,13 @@ internal fun MapScreen(
                     .padding(top = sheetTopInset),
                 scaffoldState = scaffoldState,
                 sheetPeekHeight = sheetPeekHeight,
-                sheetDragHandle = { PassiveDragHandle() },
+                sheetDragHandle = {
+                    // The sheet offset is relative to the scaffold below the top inset.
+                    PassiveDragHandle(Modifier.onGloballyPositioned {
+                        val offset = with(density) { scaffoldState.bottomSheetState.requireOffset().toDp() }
+                        visibleSheetHeight = (drawerMinContentHeight - offset).coerceIn(0.dp, drawerMinContentHeight)
+                    })
+                },
                 containerColor = Color.Transparent,
                 sheetContent = {
                     when (val selection = uiState.selection) {
@@ -242,9 +265,9 @@ private fun MapControlButtons(
 }
 
 @Composable
-private fun PassiveDragHandle() {
+private fun PassiveDragHandle(modifier: Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .padding(vertical = 8.dp)
             .width(52.dp)
             .height(6.dp)
