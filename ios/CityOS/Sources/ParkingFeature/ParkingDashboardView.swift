@@ -23,18 +23,11 @@ public struct ParkingDashboardView: View {
                 
                 HStack(spacing: 16) {
                     
-                    Rectangle()
-                        .fill(Color.blue)
-                        .aspectRatio(1, contentMode: .fit)
-                        .frame(width: 24)
-                        .overlay(ZStack {
-                            Image(systemName: "parkingsign")
-                                .resizable()
-                                .scaledToFit()
-                                .foregroundColor(.white)
-                                .padding(6)
-                        })
-                        .cornerRadius(4)
+                    Image(systemName: "parkingsign")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
+                        .background(.blue, in: RoundedRectangle(cornerRadius: 4))
                         .accessibilityHidden(true)
                     
                     Group {
