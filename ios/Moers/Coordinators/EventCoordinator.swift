@@ -29,7 +29,11 @@ class EventCoordinator: Coordinator {
     ) {
         
         self.navigationController = navigationController
+        #if DEBUG && targetEnvironment(simulator)
+        let eventViewController = EventsViewController(now: { CityScreenshotFixture.current?.now ?? Date() })
+        #else
         let eventViewController = EventsViewController()
+        #endif
         eventViewController.coordinator = self
         
         self.navigationController.coordinator = self

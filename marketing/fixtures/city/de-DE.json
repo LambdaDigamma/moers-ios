@@ -1,0 +1,257 @@
+{
+  "city": "Moers",
+  "now": "2027-09-24T09:41:00+02:00",
+  "events": [
+    {
+      "name": "Jazz am Freitag",
+      "category": "Konzert",
+      "venue": "Bollwerk 107",
+      "photo": "jazz",
+      "start": "2027-09-24T19:30:00+02:00",
+      "end": "2027-09-24T21:30:00+02:00"
+    },
+    {
+      "name": "Nachtwächtertour durch die Altstadt",
+      "category": "Stadtführung",
+      "venue": "Altmarkt",
+      "photo": "lantern",
+      "start": "2027-09-24T20:00:00+02:00",
+      "end": "2027-09-24T21:30:00+02:00"
+    },
+    {
+      "name": "Wochenmarkt in Moers",
+      "category": "Markt",
+      "venue": "Neumarkt",
+      "photo": null,
+      "start": "2027-09-25T07:00:00+02:00",
+      "end": "2027-09-25T13:00:00+02:00"
+    },
+    {
+      "name": "Bilderbuchkino für Familien",
+      "category": "Lesung",
+      "venue": "Bibliothek Moers",
+      "photo": "library",
+      "start": "2027-09-25T11:00:00+02:00",
+      "end": "2027-09-25T12:00:00+02:00"
+    },
+    {
+      "name": "Auf den Spuren der Grafen",
+      "category": "Führung",
+      "venue": "Grafschafter Museum",
+      "photo": null,
+      "start": "2027-09-26T14:00:00+02:00",
+      "end": "2027-09-26T15:30:00+02:00"
+    },
+    {
+      "name": "Radtour zum Geleucht",
+      "category": "Radtour",
+      "venue": "Schlosspark",
+      "photo": null,
+      "start": "2027-09-26T16:00:00+02:00",
+      "end": "2027-09-26T18:00:00+02:00"
+    }
+  ],
+  "news": [
+    {
+      "title": "Was jetzt auf dem Moerser Wochenmarkt Saison hat",
+      "summary": "Auf dem Neumarkt gibt es frische Äpfel vom Niederrhein. Die Obstbauern verraten, welche Sorten sich für Apfelkuchen eignen.",
+      "photo": "market",
+      "minutesAgo": 34
+    },
+    {
+      "title": "Die Bibliothek Moers empfiehlt fünf Bücher vom Niederrhein",
+      "summary": "Fünf Geschichten aus der Region für die ersten Herbstabende.",
+      "photo": "library",
+      "minutesAgo": 125
+    },
+    {
+      "title": "So klingt der Freitagabend im Bollwerk 107",
+      "summary": "Ein Blick hinter die Kulissen der Moerser Jazzszene.",
+      "photo": "jazz",
+      "minutesAgo": 220
+    },
+    {
+      "title": "Mit dem Rad vom Schlosspark zum Geleucht",
+      "summary": "Vom Wasser am Schloss führt die Tour über Meerbeck zur Halde Rheinpreußen.",
+      "photo": "bike",
+      "minutesAgo": 265
+    },
+    {
+      "title": "Mit dem Nachtwächter durch die Moerser Altstadt",
+      "summary": "Die Abendführung beginnt am Altmarkt und führt durch die kleinen Gassen rund um die Haagstraße.",
+      "photo": "lantern",
+      "minutesAgo": 300
+    },
+    {
+      "title": "An der Töpferscheibe in der vhs Moers",
+      "summary": "Im Keramikkurs entstehen aus Ton die ersten eigenen Schalen.",
+      "photo": "pottery",
+      "minutesAgo": 340
+    },
+    {
+      "title": "Hinter den Kulissen des Schlosstheaters",
+      "summary": "Das Bühnenteam zeigt, wie Licht und Ton den Probenraum verwandeln.",
+      "photo": "stage",
+      "minutesAgo": 390
+    },
+    {
+      "title": "Sonntag ist Heimspiel in Meerbeck",
+      "summary": "Auf dem Sportplatz an der Römerstraße treffen sich die Jugendmannschaften zum Stadtderby.",
+      "photo": "sport",
+      "minutesAgo": 430
+    },
+    {
+      "title": "Alte Apfelsorten von Moerser Streuobstwiesen",
+      "summary": "Bei der Ernte in Kapellen lernen Familien die heimischen Apfelsorten kennen.",
+      "photo": "orchard",
+      "minutesAgo": 480
+    }
+  ],
+  "parking": [
+    {
+      "name": "Kautzstr.",
+      "capacity": 62,
+      "free": 18,
+      "latitude": 51.452,
+      "longitude": 6.627,
+      "secondsAgo": 65
+    },
+    {
+      "name": "Bankstr.",
+      "capacity": 139,
+      "free": 57,
+      "latitude": 51.45,
+      "longitude": 6.632,
+      "secondsAgo": 83
+    },
+    {
+      "name": "Kastell",
+      "capacity": 200,
+      "free": 126,
+      "latitude": 51.448,
+      "longitude": 6.624,
+      "secondsAgo": 147
+    },
+    {
+      "name": "Mühlenstr.",
+      "capacity": 709,
+      "free": 239,
+      "latitude": 51.453,
+      "longitude": 6.621,
+      "secondsAgo": 94
+    },
+    {
+      "name": "Altstadt",
+      "capacity": 104,
+      "free": 42,
+      "secondsAgo": 128
+    },
+    {
+      "name": "Neumarkt",
+      "capacity": 98,
+      "free": 21,
+      "secondsAgo": 73
+    },
+    {
+      "name": "Wallzentrum",
+      "capacity": 122,
+      "free": 65,
+      "secondsAgo": 125
+    },
+    {
+      "name": "Bahnhof",
+      "capacity": 90,
+      "free": 38,
+      "secondsAgo": 94
+    }
+  ],
+  "stations": [
+    {
+      "brand": "Markant",
+      "street": "Hülsdonker Straße",
+      "price": 1.589
+    },
+    {
+      "brand": "SB",
+      "street": "Klever Straße",
+      "price": 1.609
+    },
+    {
+      "brand": "JET",
+      "street": "Klever Straße",
+      "price": 1.619
+    },
+    {
+      "brand": "Aral",
+      "street": "Krefelder Straße",
+      "price": 1.629
+    },
+    {
+      "brand": "Shell",
+      "street": "Römerstraße",
+      "price": 1.649
+    },
+    {
+      "brand": "Aral",
+      "street": "Römerstraße",
+      "price": 1.659
+    },
+    {
+      "brand": "Shell",
+      "street": "Dr.-Berns-Straße",
+      "price": 1.679
+    },
+    {
+      "brand": "CLASSIC",
+      "street": "Breslauer Straße",
+      "price": 1.689
+    },
+    {
+      "brand": "Kuster Energy",
+      "street": "Moers",
+      "price": 1.699
+    }
+  ],
+  "pickups": [
+    {
+      "date": "2027-09-27T12:00:00+02:00",
+      "type": "paper"
+    },
+    {
+      "date": "2027-09-29T12:00:00+02:00",
+      "type": "organic"
+    },
+    {
+      "date": "2027-09-30T12:00:00+02:00",
+      "type": "plastic"
+    },
+    {
+      "date": "2027-10-04T12:00:00+02:00",
+      "type": "residual"
+    },
+    {
+      "date": "2027-10-06T12:00:00+02:00",
+      "type": "organic"
+    },
+    {
+      "date": "2027-10-14T12:00:00+02:00",
+      "type": "plastic"
+    },
+    {
+      "date": "2027-10-18T12:00:00+02:00",
+      "type": "residual"
+    },
+    {
+      "date": "2027-10-20T12:00:00+02:00",
+      "type": "organic"
+    },
+    {
+      "date": "2027-10-25T12:00:00+02:00",
+      "type": "paper"
+    },
+    {
+      "date": "2027-10-28T12:00:00+02:00",
+      "type": "plastic"
+    }
+  ]
+}

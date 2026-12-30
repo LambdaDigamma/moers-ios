@@ -14,6 +14,7 @@ public class StaticRubbishService: RubbishService {
     public var remindersEnabled: Bool
     public private(set) var reminderHour: Int?
     public private(set) var reminderMinute: Int?
+    public var pickupItems: [RubbishPickupItem]?
     
     public init(
         rubbishStreet: RubbishCollectionStreet? = nil,
@@ -61,6 +62,7 @@ public class StaticRubbishService: RubbishService {
     public func loadRubbishPickupItems(
         for street: RubbishCollectionStreet
     ) async throws -> [RubbishPickupItem] {
+        if let pickupItems { return pickupItems }
         return [
             RubbishPickupItem(date: .init(timeIntervalSinceNow: 3 * 24 * 60 * 60), type: .plastic),
             RubbishPickupItem(date: .init(timeIntervalSinceNow: 5 * 24 * 60 * 60), type: .paper),

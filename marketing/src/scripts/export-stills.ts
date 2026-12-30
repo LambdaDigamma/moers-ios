@@ -8,15 +8,18 @@
  *   The series includes two panoramas, a JPG preview and a PNG archive.
  */
 
-import { execFileSync, execSync } from "child_process";
+import { execFileSync } from "child_process";
 import path from "path";
 import fs from "fs";
 import { writeCitySeriesFiles } from "./city-series";
+import { copyCityScreenshots } from "./city-fastlane";
+import { checkCityCaptures } from "./city-captures";
 import { cityPaletteSchema, defaultCityPalette } from "../components/city-palettes";
 import { copyFestivalScreenshots } from "./festival-fastlane";
 import {
   androidCollection,
   cityCollections,
+  cityFastlaneCollections,
   citySeriesCollections,
   INTER_SCREENSHOT_SPACING,
   screenshotCollections,
@@ -39,7 +42,11 @@ for (let i = 0; i < args.length; i++) {
 // ── Render all registered compositions ─────────────────────────────────────
 
 const citySeries = args.includes("--city-series");
+const cityFastlane = args.includes("--city-fastlane");
 const paletteIndex = args.indexOf("--palette");
+if (cityFastlane && (!citySeries || paletteIndex !== -1)) {
+  throw new Error("Use export:city:fastlane without a palette for the neutral store set.");
+}
 const renderProps = citySeries
   ? {
       locale,
@@ -54,10 +61,14 @@ if ((cityDrafts || citySeries) && locale !== "de-DE") {
   throw new Error("Mein Moers captures are available in de-DE only.");
 }
 const collections = citySeries
-  ? citySeriesCollections
+  ? (cityFastlane ? cityFastlaneCollections : citySeriesCollections)
   : cityDrafts
     ? cityCollections
     : args.includes("--android") ? [androidCollection] : screenshotCollections;
+if (citySeries) {
+  const selected = cityFastlane ? cityFastlaneCollections : citySeriesCollections;
+  checkCityCaptures(path.resolve(__dirname, "../../public/mein-moers"), selected.map((c) => c.device));
+}
 const localeOutDir = path.join(outDir, locale);
 const panoramas: string[] = [];
 const singles: string[] = [];
@@ -99,10 +110,12 @@ for (const collection of collections) {
     const x = i * (SLOT_WIDTH + SPACING);
     const outFile = path.join(compositionDir, `${String(i + 1).padStart(2, "0")}.png`);
 
-    execSync(
-      `magick "${widePng}" -crop ${SLOT_WIDTH}x${SLOT_HEIGHT}+${x}+0 +repage "${outFile}"`,
-      { stdio: "inherit" },
-    );
+    const crop = `${SLOT_WIDTH}x${SLOT_HEIGHT}+${x}+0`;
+    // Omit PNG timestamps so the same city render produces a clean Fastlane diff.
+    const strip = citySeries ? ["-strip"] : [];
+    execFileSync("magick", [widePng, "-crop", crop, "+repage", ...strip, outFile], {
+      stdio: "inherit",
+    });
 
     console.log(`  ✅ ${path.basename(outFile)} (x=${x})`);
     renderedFiles.push(outFile);
@@ -128,7 +141,18 @@ for (const collection of collections) {
 }
 
 if (citySeries) {
-  writeCitySeriesFiles(preview ? outDir : path.dirname(outDir), localeOutDir, panoramas, singles);
+  writeCitySeriesFiles(
+    preview ? outDir : path.dirname(outDir), localeOutDir, panoramas, singles,
+    cityFastlane ? "mein-moers-fastlane" : "mein-moers-serie",
+  );
+  if (cityFastlane && !preview) {
+    copyCityScreenshots(
+      localeOutDir,
+      path.resolve(__dirname, "../../.."),
+      cityFastlaneCollections,
+    );
+    console.log("Updated Mein Moers Fastlane screenshots for de-DE.");
+  }
 }
 
 console.log(`\n🚀 Done! Rendered ${totalRendered} screenshots to ${localeOutDir}\n`);

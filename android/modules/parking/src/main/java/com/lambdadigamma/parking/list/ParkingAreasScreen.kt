@@ -45,20 +45,29 @@ import java.util.Date
 fun ParkingAreasScreen(onSelectParkingArea: (Int) -> Unit, onBack: () -> Unit) {
     val viewModel: ParkingViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    ParkingAreasContent(uiState, onSelectParkingArea, onBack, onRefresh = viewModel::refresh)
+}
 
+@Composable
+fun ParkingAreasContent(
+    uiState: ParkingUiState,
+    onSelectParkingArea: (Int) -> Unit,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+) {
     Scaffold(
         topBar = { TopBar(title = stringResource(R.string.parking_areas_title), onBack = onBack) },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing && !uiState.isLoading,
-            onRefresh = viewModel::refresh,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize(),
         ) {
             when {
                 uiState.isLoading -> LoadingContent()
-                uiState.parkingAreas.isEmpty() -> ErrorContent(message = null, onRetry = viewModel::refresh)
+                uiState.parkingAreas.isEmpty() -> ErrorContent(message = null, onRetry = onRefresh)
                 else -> ParkingAreaGrid(uiState = uiState, onSelectParkingArea = onSelectParkingArea)
             }
         }

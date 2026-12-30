@@ -46,11 +46,13 @@ export const CityPin = ({
   y,
   bright,
   colors,
+  scale = 1,
 }: {
   topic: keyof typeof citySeriesCopy;
   x: number;
   y: number;
   bright: boolean;
+  scale?: number;
   colors: CityColors;
 }) => {
   const id = "pin-" + topic;
@@ -66,7 +68,7 @@ export const CityPin = ({
         left: x - 101,
         top: y - 236,
         transformOrigin: "101px 236px",
-        transform: "scale(.84)",
+        transform: `scale(${0.84 * scale})`,
         overflow: "visible",
       }}
     >

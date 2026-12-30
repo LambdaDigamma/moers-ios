@@ -1,7 +1,8 @@
 import { loadFont } from "@remotion/fonts";
-import { AbsoluteFill, Img, staticFile } from "remotion";
+import { AbsoluteFill, staticFile } from "remotion";
 import { citySeriesCopy } from "../i18n/translations";
-import { IPhone17ProFrame } from "./PhoneFrame";
+import { CityDeviceFrame } from "./CityDeviceFrame";
+import { cityCapturePath, cityTopics, topicsForDevice, type CityDevice } from "../city-devices";
 import { PixelFrame } from "./PixelFrame";
 import { useScreenshotContext } from "./ScreenshotContext";
 import { CityPanorama, panelWidth } from "./CityPanorama";
@@ -37,7 +38,7 @@ type Slide = {
   android: Frame;
 };
 
-export const citySlides: Slide[] = [
+const citySlides: Slide[] = [
   {
     topic: "home",
     angle: 0,
@@ -100,23 +101,57 @@ export const citySlides: Slide[] = [
 ];
 const shadow =
   "drop-shadow(0 9px 9px #0a0a131f) drop-shadow(0 32px 36px #0a0a133d)";
-type SeriesProps = { palette?: CityPalette };
-const CitySeries = ({
-  android,
+
+// Keep the full calendar and parking map in the frame even on short displays.
+const seFrames: Record<Slide["topic"], Frame> = {
+  home: { width: 685, top: 468 },
+  events: { width: 675, top: 448 },
+  parking: { width: 654, top: 497 },
+  rubbish: { width: 655, top: 65 },
+  news: { width: 881, top: 455 },
+  fuel: { width: 682, top: 454 },
+};
+
+function frameFor(slide: Slide, device: CityDevice, height: number): Frame {
+  if (device === "android") return slide.android;
+  if (device === "iphone-se") return seFrames[slide.topic];
+  if (device === "duo-inner") {
+    return slide.bottom ? { width: 718, top: 24 } : { width: 708, top: 216 };
+  }
+  if (device.startsWith("ipad") || device === "duo-outer") {
+    const top = slide.bottom ? 38 : slide.label ? 422 : 346;
+    if (device.startsWith("ipad")) {
+      if (slide.topic === "home") return { width: 970, top };
+      if (slide.topic === "news") return { width: 942, top };
+      if (slide.topic === "events" || slide.topic === "parking") return { width: 916, top };
+    }
+    const available = height - top - (slide.bottom ? 348 : 65);
+    const aspect = device === "ipad-13" ? 1.305 : 1.43;
+    return { width: Math.floor(available / aspect), top };
+  }
+  return slide.iphone;
+}
+
+export const CitySeries = ({
+  device,
   palette = defaultCityPalette,
-}: SeriesProps & { android: boolean }) => {
-  const { screenshotSize, totalScreens } = useScreenshotContext();
+}: { device: CityDevice; palette?: CityPalette }) => {
+  const { screenshotSize } = useScreenshotContext();
   const scale = screenshotSize.width / panelWidth;
-  // Cover the last pixel row even when the device scale is fractional.
   const height = Math.ceil(screenshotSize.height / scale);
-  const platform = android ? "android" : "iphone";
+  const topics = topicsForDevice(device);
+  const start = cityTopics.indexOf(topics[0]);
+  const wide = device === "duo-inner";
+  const tablet = device.startsWith("ipad") || device === "duo-outer";
+  const headingScale = wide ? 0.62 : tablet ? 0.81 : 1;
   const colors = cityColors[palette];
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
       <div
         style={{
           position: "absolute",
-          width: panelWidth * totalScreens,
+          width: panelWidth * citySlides.length,
+          left: -start * screenshotSize.width,
           height,
           transformOrigin: "top left",
           transform: `scale(${scale})`,
@@ -125,11 +160,13 @@ const CitySeries = ({
       >
         <CityPanorama height={height} colors={colors} />
         {citySlides.map((slide, index) => {
-          const { topic, angle, font, pinX, center, bottom, label } = slide;
+          const { topic, angle, font, center, bottom, label } = slide;
+          if (!topics.includes(topic)) return null;
           const dark = colors.dark === (center ? "center" : "sides");
-          const pinY = bottom ? height - slide.pinY : slide.pinY;
-          const src = `mein-moers/${platform}${topic === "home" ? "" : "/" + topic}.png`;
-          const { width: phoneWidth, top } = slide[platform];
+          const pinX = wide && topic === "fuel" ? 140 : slide.pinX;
+          const pinY = bottom ? height - slide.pinY * headingScale : wide ? 178 : slide.pinY * headingScale;
+          const src = `mein-moers/${cityCapturePath(device, topic)}`;
+          const { width: phoneWidth, top } = frameFor(slide, device, height);
           return (
             <div
               key={topic}
@@ -141,7 +178,7 @@ const CitySeries = ({
                 width: panelWidth,
               }}
             >
-              {android ? (
+              {device === "android" ? (
                 <PixelFrame
                   shadow={shadow}
                   src={src}
@@ -160,9 +197,20 @@ const CitySeries = ({
                     filter: shadow,
                   }}
                 >
-                  <IPhone17ProFrame>
-                    <Img src={staticFile(src)} />
-                  </IPhone17ProFrame>
+                  <CityDeviceFrame device={device} src={src} />
+                </div>
+              )}
+              {device.startsWith("ipad") && topic === "home" && (
+                <div style={{
+                  position: "absolute",
+                  left: 80,
+                  // The 11-inch dashboard wraps the parking card to a second row.
+                  top: height - (device === "ipad-13" ? 582 : 481),
+                  width: 920,
+                  transform: "rotate(-2.5deg)",
+                  filter: shadow,
+                }}>
+                  <CityDeviceFrame device={device} src={`mein-moers/${cityCapturePath(device, "news")}`} />
                 </div>
               )}
               <div
@@ -170,9 +218,9 @@ const CitySeries = ({
                   position: "absolute",
                   left: 78,
                   right: 78,
-                  top: bottom ? height - 414 : 105,
+                  top: bottom ? height - (wide ? 191 : 414 * headingScale) : (wide ? 25 : 105 * headingScale),
                   textAlign: pinX < panelWidth / 2 ? "right" : "left",
-                  fontSize: font,
+                  fontSize: font * headingScale,
                   fontWeight: 690,
                   lineHeight: 1.08,
                   letterSpacing: "-.049em",
@@ -201,6 +249,7 @@ const CitySeries = ({
                 topic={topic}
                 x={pinX}
                 y={pinY}
+                scale={headingScale}
                 bright={dark}
                 colors={colors}
               />
@@ -212,7 +261,7 @@ const CitySeries = ({
                     top: pinY + 18,
                     transform: "translateX(-50%)",
                     fontWeight: 620,
-                    fontSize: 30,
+                    fontSize: tablet ? 26 : 30,
                     letterSpacing: "-.015em",
                     whiteSpace: "nowrap",
                     color: dark ? "white" : colors.ink,
@@ -228,9 +277,3 @@ const CitySeries = ({
     </AbsoluteFill>
   );
 };
-export const CitySeriesIPhone = (props: SeriesProps) => (
-  <CitySeries {...props} android={false} />
-);
-export const CitySeriesAndroid = (props: SeriesProps) => (
-  <CitySeries {...props} android />
-);

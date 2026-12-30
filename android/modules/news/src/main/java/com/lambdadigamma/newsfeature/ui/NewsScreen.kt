@@ -48,11 +48,16 @@ import com.lambdadigamma.core.ui.rememberOpenUrl
 import com.lambdadigamma.news.R
 import com.lambdadigamma.newsfeature.data.NewsArticle
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewsScreen() {
     val viewModel: NewsViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    NewsContent(uiState, onRefresh = viewModel::refresh)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NewsContent(uiState: NewsUiState, onRefresh: () -> Unit) {
     val openUrl = rememberOpenUrl()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -76,7 +81,7 @@ fun NewsScreen() {
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing && !uiState.isLoading,
-            onRefresh = viewModel::refresh,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize(),
@@ -85,7 +90,7 @@ fun NewsScreen() {
                 uiState.isLoading -> LoadingContent()
                 uiState.articles.isEmpty() -> ErrorContent(
                     message = stringResource(R.string.news_list_error_description),
-                    onRetry = viewModel::refresh,
+                    onRetry = onRefresh,
                 )
                 else -> NewsList(articles = uiState.articles, onOpenArticle = { openUrl(it.link) })
             }

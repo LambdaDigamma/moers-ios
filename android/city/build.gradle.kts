@@ -74,6 +74,7 @@ android {
             }
         }
     }
+    sourceSets.getByName("debug").assets.directories.add(rootProject.file("marketing/fixtures/city").path)
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")

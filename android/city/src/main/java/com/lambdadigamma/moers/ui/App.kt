@@ -30,13 +30,23 @@ fun App() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
+    AppScaffold(
+        selectedTab = AppTab.entries.firstOrNull { currentDestination.isInTab(it) },
+        onSelect = { tab -> navController.navigateToTab(tab, reselect = currentDestination.isInTab(tab)) },
+    ) {
+        NavGraph(navController = navController)
+    }
+}
+
+@Composable
+internal fun AppScaffold(selectedTab: AppTab?, onSelect: (AppTab) -> Unit, content: @Composable () -> Unit) {
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             AppTab.entries.forEach { tab ->
-                val selected = currentDestination.isInTab(tab)
+                val selected = tab == selectedTab
                 item(
                     selected = selected,
-                    onClick = { navController.navigateToTab(tab, reselect = selected) },
+                    onClick = { onSelect(tab) },
                     icon = {
                         Icon(
                             imageVector = if (selected) tab.activeIcon else tab.inactiveIcon,
@@ -47,9 +57,8 @@ fun App() {
                 )
             }
         },
-    ) {
-        NavGraph(navController = navController)
-    }
+        content = content,
+    )
 }
 
 private fun NavDestination?.isInTab(tab: AppTab): Boolean =

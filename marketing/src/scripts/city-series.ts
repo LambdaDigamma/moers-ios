@@ -5,12 +5,13 @@ import path from "node:path";
 export function writeCitySeriesFiles(
   outputDir: string,
   localeDir: string,
-  panoramas: string[],
+  panoramas: (string | string[])[],
   singles: string[],
+  basename = "mein-moers-serie",
 ) {
-  const base = path.join(outputDir, "mein-moers-serie");
+  const base = path.join(outputDir, basename);
   execFileSync("magick", [
-    ...panoramas,
+    ...panoramas.flatMap((row) => typeof row === "string" ? [row] : ["(", ...row, "+append", ")"]),
     "-resize", "2880x",
     "-background", "#f7faf6",
     "-gravity", "south",

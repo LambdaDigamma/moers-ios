@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Place
@@ -58,11 +60,27 @@ import com.lambdadigamma.rubbish.notifications.rememberNotificationAccess
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RubbishListScreen(onBack: () -> Unit, onChangeStreet: () -> Unit) {
     val viewModel: RubbishScheduleViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    RubbishListContent(
+        uiState, onBack, onChangeStreet,
+        onEnable = { viewModel.setRemindersEnabled(true) },
+        onRefresh = viewModel::refresh,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RubbishListContent(
+    uiState: RubbishScheduleUiState,
+    onBack: () -> Unit,
+    onChangeStreet: () -> Unit,
+    onEnable: () -> Unit,
+    onRefresh: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -71,7 +89,7 @@ fun RubbishListScreen(onBack: () -> Unit, onChangeStreet: () -> Unit) {
     val notificationsAllowed = rememberNotificationAccess()
 
     val enableReminders = rememberEnableReminders(
-        onEnable = { viewModel.setRemindersEnabled(true) },
+        onEnable = onEnable,
         onDenied = {
             scope.launch {
                 val result = snackbarHostState.showSnackbar(deniedMessage, actionLabel = settingsLabel)
@@ -88,7 +106,7 @@ fun RubbishListScreen(onBack: () -> Unit, onChangeStreet: () -> Unit) {
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing && !uiState.isLoading,
-            onRefresh = viewModel::refresh,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize(),
@@ -103,7 +121,8 @@ fun RubbishListScreen(onBack: () -> Unit, onChangeStreet: () -> Unit) {
                     uiState = uiState.copy(remindersEnabled = uiState.remindersEnabled && notificationsAllowed),
                     onChangeStreet = onChangeStreet,
                     onEnableReminders = enableReminders,
-                    onRetry = viewModel::refresh,
+                    onRetry = onRefresh,
+                    listState = listState,
                 )
             }
         }
@@ -116,8 +135,9 @@ private fun RubbishSchedule(
     onChangeStreet: () -> Unit,
     onEnableReminders: () -> Unit,
     onRetry: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
-    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "street") {
             ListItem(
                 headlineContent = { Text(uiState.streetName.orEmpty()) },

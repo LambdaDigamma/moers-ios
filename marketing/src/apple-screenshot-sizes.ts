@@ -45,6 +45,12 @@ export const iPhone17ProMax: DeviceScreenshot = {
   portrait: { width: 1260, height: 2736, orientation: "portrait" },
   landscape: { width: 2736, height: 1260, orientation: "landscape" },
 };
+// Keep the existing Festival slot unchanged. Native captures use the full panel.
+export const iPhone17ProMaxNative: DeviceScreenshot = {
+  name: iPhone17ProMax.name,
+  portrait: { width: 1320, height: 2868, orientation: "portrait" },
+  landscape: { width: 2868, height: 1320, orientation: "landscape" },
+};
 export const iPhone16ProMax: DeviceScreenshot = {
   name: "iPhone 16 Pro Max",
   portrait: { width: 1260, height: 2736, orientation: "portrait" },
@@ -381,8 +387,8 @@ export const iPadPro11M5: DeviceScreenshot = {
 };
 export const iPadPro11M4: DeviceScreenshot = {
   name: "iPad Pro (M4)",
-  portrait: { width: 1488, height: 2266, orientation: "portrait" },
-  landscape: { width: 2266, height: 1488, orientation: "landscape" },
+  portrait: { width: 1668, height: 2420, orientation: "portrait" },
+  landscape: { width: 2420, height: 1668, orientation: "landscape" },
 };
 export const iPadPro11Gen4: DeviceScreenshot = {
   name: "iPad Pro (4th generation)",

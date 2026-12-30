@@ -37,12 +37,30 @@ enum class DashboardAction {
     Fuel, Rubbish, ChooseStreet, Parking, About, Feedback
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(onAction: (DashboardAction) -> Unit, onOpenSettings: () -> Unit) {
 
     val viewModel: DashboardViewModel = hiltViewModel()
     val isCitizen by viewModel.isCitizen.collectAsStateWithLifecycle(initialValue = false)
+    DashboardContent(onAction, onOpenSettings) {
+        FuelDashboardCard { onAction(DashboardAction.Fuel) }
+        if (isCitizen) {
+            DashboardRubbishComponent(
+                onChooseStreet = { onAction(DashboardAction.ChooseStreet) },
+                onClick = { onAction(DashboardAction.Rubbish) },
+            )
+        }
+        DashboardParkingOverview { onAction(DashboardAction.Parking) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DashboardContent(
+    onAction: (DashboardAction) -> Unit,
+    onOpenSettings: () -> Unit,
+    cards: @Composable () -> Unit,
+) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -64,14 +82,7 @@ fun DashboardScreen(onAction: (DashboardAction) -> Unit, onOpenSettings: () -> U
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            FuelDashboardCard { onAction(DashboardAction.Fuel) }
-            if (isCitizen) {
-                DashboardRubbishComponent(
-                    onChooseStreet = { onAction(DashboardAction.ChooseStreet) },
-                    onClick = { onAction(DashboardAction.Rubbish) },
-                )
-            }
-            DashboardParkingOverview { onAction(DashboardAction.Parking) }
+            cards()
         }
     }
 }

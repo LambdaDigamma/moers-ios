@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.lambdadigamma.core.Resource
 import com.lambdadigamma.core.Status
 import com.lambdadigamma.core.ui.NavigationBackButton
 import com.lambdadigamma.core.ui.ErrorContent
@@ -25,7 +26,6 @@ import com.lambdadigamma.fuel.R
 import com.lambdadigamma.fuel.R.drawable
 import com.lambdadigamma.fuel.data.FuelType
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FuelStationListScreen(onBack: () -> Unit, onShowFuelStation: (String) -> Unit) {
 
@@ -36,7 +36,18 @@ fun FuelStationListScreen(onBack: () -> Unit, onShowFuelStation: (String) -> Uni
     LaunchedEffect(key1 = "load_fuel_stations", block = {
         viewModel.reload()
     })
+    FuelStationListContent(stations, fuelType, onBack, onShowFuelStation, onReload = viewModel::reload)
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FuelStationListContent(
+    stations: Resource<List<FuelStationUiState>>?,
+    fuelType: FuelType?,
+    onBack: () -> Unit,
+    onShowFuelStation: (String) -> Unit,
+    onReload: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -66,7 +77,7 @@ fun FuelStationListScreen(onBack: () -> Unit, onShowFuelStation: (String) -> Uni
                 }
             }
             Status.LOADING, null -> LoadingContent()
-            Status.ERROR -> ErrorContent(message = null, onRetry = viewModel::reload)
+            Status.ERROR -> ErrorContent(message = null, onRetry = onReload)
         }
     }
 }

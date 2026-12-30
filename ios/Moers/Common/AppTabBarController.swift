@@ -52,6 +52,10 @@ public class AppTabBarController: AppScaffold.TabBarController {
     init(firstLaunch: FirstLaunch) {
         
         self.firstLaunch = firstLaunch
+
+        #if DEBUG && targetEnvironment(simulator)
+        CityScreenshotFixture.current?.registerServices()
+        #endif
         
         self.dashboard = DashboardCoordinator()
         self.news = NewsCoordinator()
@@ -108,6 +112,12 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+
+        #if DEBUG && targetEnvironment(simulator)
+        if isSnapshotting, let screen = UserDefaults.standard.string(forKey: "CityCapture") {
+            showScreenshot(screen)
+        }
+        #endif
 
         self.firstLaunch = FirstLaunch(
             userDefaults: .appGroup,

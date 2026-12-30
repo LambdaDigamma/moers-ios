@@ -68,11 +68,34 @@ import com.lambdadigamma.events.models.EventSectionKind
 import com.lambdadigamma.core.theme.MeinMoersTheme
 import androidx.compose.ui.tooling.preview.Preview
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventOverviewScreen(onSelectEvent: (Int) -> Unit) {
     val viewModel: EventOverviewViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    EventOverviewContent(
+        uiState = uiState,
+        onSelectEvent = onSelectEvent,
+        queryState = viewModel.query,
+        onRefresh = viewModel::refresh,
+        onSelectDateFilter = viewModel::selectDateFilter,
+        onToggleOnline = viewModel::toggleOnlineOnly,
+        onToggleFavorites = viewModel::toggleFavoritesOnly,
+        onResetFilters = viewModel::resetFilters,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EventOverviewContent(
+    uiState: EventOverviewUiState,
+    onSelectEvent: (Int) -> Unit,
+    queryState: TextFieldState,
+    onRefresh: () -> Unit,
+    onSelectDateFilter: (EventDateFilter) -> Unit,
+    onToggleOnline: () -> Unit,
+    onToggleFavorites: () -> Unit,
+    onResetFilters: () -> Unit,
+) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
     val refreshFailedMessage = stringResource(R.string.events_refresh_failed)
@@ -95,7 +118,7 @@ fun EventOverviewScreen(onSelectEvent: (Int) -> Unit) {
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing && !uiState.isLoading,
-            onRefresh = viewModel::refresh,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize(),
@@ -103,15 +126,15 @@ fun EventOverviewScreen(onSelectEvent: (Int) -> Unit) {
             when {
                 uiState.isLoading -> LoadingContent()
                 uiState.isEmpty && uiState.refreshFailed && !uiState.filter.isActive ->
-                    ErrorContent(message = refreshFailedMessage, onRetry = viewModel::refresh)
+                    ErrorContent(message = refreshFailedMessage, onRetry = onRefresh)
                 else -> EventList(
                     uiState = uiState,
                     onSelectEvent = onSelectEvent,
-                    queryState = viewModel.query,
-                    onSelectDateFilter = viewModel::selectDateFilter,
-                    onToggleOnline = viewModel::toggleOnlineOnly,
-                    onToggleFavorites = viewModel::toggleFavoritesOnly,
-                    onResetFilters = viewModel::resetFilters,
+                    queryState = queryState,
+                    onSelectDateFilter = onSelectDateFilter,
+                    onToggleOnline = onToggleOnline,
+                    onToggleFavorites = onToggleFavorites,
+                    onResetFilters = onResetFilters,
                 )
             }
         }

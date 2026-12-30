@@ -18,28 +18,37 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lambdadigamma.core.ui.placeholder
+import com.lambdadigamma.core.Resource
 import com.lambdadigamma.core.Status
 import com.lambdadigamma.fuel.R
 import com.lambdadigamma.fuel.ui.FuelPriceText
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FuelDashboardCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
 
     val viewModel: DashboardFuelViewModel = hiltViewModel()
-
-    val placeholderData = FuelDashboardData(
-        type = "Diesel",
-        location = "Moers",
-        price = 2.109,
-        numberOfStations = 12
-    )
 
     val dashboardResource by viewModel.dashboardData.observeAsState()
 
     LaunchedEffect(key1 = "dashboard_fuel_load", block = {
         viewModel.load()
     })
+
+    FuelDashboardContent(dashboardResource, modifier, onClick)
+}
+
+@Composable
+fun FuelDashboardContent(
+    dashboardResource: Resource<FuelDashboardData>?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val placeholderData = FuelDashboardData(
+        type = "Diesel",
+        location = "Moers",
+        price = 2.109,
+        numberOfStations = 12
+    )
 
     ElevatedCard(
         onClick = onClick,

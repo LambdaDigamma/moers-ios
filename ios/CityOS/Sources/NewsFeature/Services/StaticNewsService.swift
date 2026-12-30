@@ -13,8 +13,10 @@ import FeedKit
 // swiftlint:disable line_length
 nonisolated public class StaticNewsService: NewsService {
     
-    public init() {
-        
+    private let rss: String?
+
+    public init(rss: String? = nil) {
+        self.rss = rss
     }
     
     public func loadNewsItems() async throws -> [RSSFeedItem] {
@@ -368,7 +370,7 @@ nonisolated public class StaticNewsService: NewsService {
         </rss>
         """
         
-        let feed = try RSSFeed(string: data)
+        let feed = try RSSFeed(string: rss ?? data)
         
         let items = (feed.channel?.items ?? [])
             .map { item in

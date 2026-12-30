@@ -1,5 +1,6 @@
 import "./index.css";
-import { CitySeriesAndroid, CitySeriesIPhone, citySlides } from "./components/CitySeries";
+import { CitySeries } from "./components/CitySeries";
+import { cityDeviceKeys, cityDevices, topicsForDevice } from "./city-devices";
 import { cityPaletteSchema, defaultCityPalette } from "./components/city-palettes";
 import { CityAndroid, CityIPhone, cityDesigns } from "./components/CityDashboard";
 import { FestivalAndroid } from "./components/FestivalAndroid";
@@ -175,19 +176,23 @@ export const cityCollections: ScreenshotCollection[] = [
   defaultProps: { locale: "de-DE" },
 }));
 
-export const citySeriesCollections: ScreenshotCollection[] = [
-  { name: "mein-moers-serie-iphone", canvas: CitySeriesIPhone, screenshotSize: iPhone17Pro.portrait },
-  { name: "mein-moers-serie-android", canvas: CitySeriesAndroid, screenshotSize: androidCollection.screenshotSize },
-].map((item) => ({
-  ...item,
-  numberOfScreens: citySlides.length,
+export const cityFastlaneCollections = cityDeviceKeys.map((device) => ({
+  device,
+  name: `mein-moers-serie-${device}`,
+  canvas: (props: AnyProps) => <CitySeries {...props} device={device} />,
+  screenshotSize: cityDevices[device].size,
+  numberOfScreens: topicsForDevice(device).length,
   spacing: 0,
   schema: z.object({ locale: z.literal("de-DE"), palette: cityPaletteSchema }),
   defaultProps: { locale: "de-DE", palette: defaultCityPalette },
 }));
 
+export const citySeriesCollections = cityFastlaneCollections.filter(
+  ({ device }) => device === "iphone" || device === "android",
+);
+
 // Pre-build stable Still components outside of render so they are not recreated on every render.
-const collectionEntries = [...screenshotCollections, androidCollection, ...cityCollections, ...citySeriesCollections].map((c) => ({
+const collectionEntries = [...screenshotCollections, androidCollection, ...cityCollections, ...cityFastlaneCollections].map((c) => ({
   ...c,
   StillComponent: toStillComponent(
     c.canvas,
