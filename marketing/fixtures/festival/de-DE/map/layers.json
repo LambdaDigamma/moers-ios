@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "key": "surfaces",
+      "url": "https://moers.app/fgd/surfaces.geojson"
+    },
+    {
+      "key": "dorf",
+      "url": "https://moers.app/fgd/dorf.geojson"
+    },
+    {
+      "key": "camping",
+      "url": "https://moers.app/fgd/camping.geojson"
+    },
+    {
+      "key": "stages",
+      "url": "https://moers.app/fgd/stages.geojson"
+    },
+    {
+      "key": "tickets",
+      "url": "https://moers.app/fgd/tickets.geojson"
+    },
+    {
+      "key": "toilets",
+      "url": "https://moers.app/fgd/toilets.geojson"
+    },
+    {
+      "key": "medical_service",
+      "url": "https://moers.app/fgd/medical_service.geojson"
+    },
+    {
+      "key": "transportation",
+      "url": "https://moers.app/fgd/transportation.geojson"
+    }
+  ]
+}

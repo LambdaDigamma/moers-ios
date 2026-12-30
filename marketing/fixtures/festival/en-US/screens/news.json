@@ -1,0 +1,493 @@
+{
+  "data": {
+    "id": "d50a9547-378b-4965-92a5-43b290dad64e",
+    "title": "News",
+    "blocks": [
+      {
+        "type": "section",
+        "id": "featured",
+        "layout": "hero",
+        "items": [
+          {
+            "id": 1307,
+            "kind": "instagram",
+            "title": "Ohne das Engagement unserer ehrenamtlichen Volunteers läuft beim moers festival gar nichts! 💛 Umso schöner ist diese be…",
+            "summary": "Ohne das Engagement unserer ehrenamtlichen Volunteers läuft beim moers festival gar nichts! 💛 Umso schöner ist diese besondere Anerkennung: Am vergangenen Freitag (4. September) luden Bundespräsident Frank-Walter Steinmeier und Elke Büdenbender rund 2.500 Ehrenamtliche aus ganz Deutschland in den Park der Villa Hammerschmidt nach Bonn ein, um Danke zu sagen – für den unermüdlichen Einsatz in Kultur, Gesellschaft und für den Zusammenhalt in unserem Land. Mittendrin für das moers festival: unsere Volunteers Burkhard (der seit unglaublichen 12 Jahren dabei ist) und Linea! Wir sind stolz auf euch zwei und sagen Danke an all unsere Volunteers. Ihr seid das Rückgrat unseres Festivals! 🫶✨ Fotos: Dennis Hoeren (1/2), moers festival (3,4,5)",
+            "published_at": "2026-09-08T12:16:39Z",
+            "image": {
+              "url": "https://storage.moers.app/media/fa58bdeb0069b73052df1ea2efe9156b/conversions/792324099_1612652640871633_5326342540057006280_n-phone.jpg",
+              "width": 1200,
+              "height": 1501,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DdBqmrUFd2l"
+          },
+          {
+            "id": 903,
+            "kind": "instagram",
+            "title": "🌟 3.000 „Sterntaler“ für den guten Zweck! 🌟 Bei unserer diesjährigen Spendenaktion „Sterntaler“, die wir gemeinsam mit…",
+            "summary": "🌟 3.000 „Sterntaler“ für den guten Zweck! 🌟 Bei unserer diesjährigen Spendenaktion „Sterntaler“, die wir gemeinsam mit GERKEN ins Leben gerufen haben, ist die beeindruckende Summe von 3.000 Euro zusammengekommen! Heute wurde der Spendenscheck offiziell an den Verein Klartext für Kinder e.V. übergeben. 🤝❤️ Passend zum Festivalmotto „wie im Märchen“ und der Premiere auf dem Kastellplatz war die LKW-Arbeitsbühne der GERKEN GmbH wieder während des moers festivals im Dauereinsatz: Gegen eine Spende von mindestens 5 Euro ging es für die Besucher*innen auf fast 50 Meter Höhe – Nervenkitzel und ein gigantischer Ausblick über Moers, den Niederrhein und das Ruhrgebiet inklusive! 🌤️ Die Erlöse wurden zu 100 % gespendet. Vielen Dank an alle, die gespendet haben! 👑 --- 📷 Scheckübergabe: Rainer Nobes (Gerken GmbH), Reiner Sonntag und Karin Janßen (Klartext für Kinder e.V.) und Tim Isfort (moers festival)",
+            "published_at": "2026-07-06T10:19:41Z",
+            "image": {
+              "url": "https://storage.moers.app/media/16dfbae5c8ebda2455810daf7bf6e098/740012644_1553066610163570_2008404487406640492_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DacqV95lYDm"
+          },
+          {
+            "id": 965,
+            "kind": "instagram",
+            "title": "Hach, es war märchenhaft, abenteuerlich, wundersam, wild, verrückt und aufregend, leise, still und fürchterlich laut, sc…",
+            "summary": "Hach, es war märchenhaft, abenteuerlich, wundersam, wild, verrückt und aufregend, leise, still und fürchterlich laut, schrill, sanft und noch so viel mehr! Was war euer schönster Moment beim 55. moers festival 2026? 🤩",
+            "published_at": "2026-07-14T16:31:23Z",
+            "image": {
+              "url": "https://storage.moers.app/media/166be6be24d2be1a0b527ec93d5776d2/745177493_18370225534233868_5689817863751295447_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Dax7LrqjhB6"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "id": "recaps",
+        "layout": "hero",
+        "title": "Daily recaps",
+        "items": [
+          {
+            "id": 596,
+            "kind": "instagram",
+            "title": "HUI, es war einmal ein märchenhafter erster Festivaltag!",
+            "summary": "HUI, es war einmal ein märchenhafter erster Festivaltag!",
+            "published_at": "2026-05-22T12:11:17Z",
+            "image": {
+              "url": "https://storage.moers.app/media/6f30ce948523864ba6f2905d0e3788e2/705284498_1967352713892557_8247439286728509195_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DYo_G33tzUB"
+          },
+          {
+            "id": 606,
+            "kind": "instagram",
+            "title": "Unser märchenhafter zweiter Festivaltag, toll toll toll.",
+            "summary": "Unser märchenhafter zweiter Festivaltag, toll toll toll.",
+            "published_at": "2026-05-23T12:25:02Z",
+            "image": {
+              "url": "https://storage.moers.app/media/3f94ab015e0042a6eee84a224f6fd49c/706457223_1301020468819469_674312677460140601_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DYrlheSNuWB"
+          },
+          {
+            "id": 618,
+            "kind": "instagram",
+            "title": "Ein märchenhafter Samstag ... in Bildern! Foto 1: Märchenhafte Klangschaften / Evi Filippou Foto 2: Valle Döring / Gellé…",
+            "summary": "Ein märchenhafter Samstag ... in Bildern! Foto 1: Märchenhafte Klangschaften / Evi Filippou Foto 2: Valle Döring / Gellért Szabós Ideal Orchestra Foto 3: Ches Smith Foto 4: Bonbon Flamme Foto 5: Yarn/Wire Foto 6: Improvisiert! Foto 7: Ohnmacht & Schutz (discussion!) Foto 8: Moment's Notice feat. Kornél Fekete-Kovács Foto 9: Barbara Togander Foto 10: Skylar Tang Quartet Foto 11: Witch 'n' Monk Foto 12: Shahbaz Hussain & Helen Anahita Wilson Foto 13: inEvitable extended Foto 14: Seperewa Agofoma Foto 15: Angelika Niescier & Tomeka Reid Foto 16: Futur2 Foto 17: moers sessions! Foto 18: So Says The Drum Foto 19: moers sessions! Foto 20: Gellért Szabós Ideal Orchestra Fotos: Dennis Hoeren @d_n__s (1,5,6,9,11,14,18,19), Nils Brinkmeier @nilsbrinkmeier (2,4,12,13), Inga Klamert @ingaklamert (3,7,8,10,16,17,20), Robin Lambrecht (15) MOERS FESTIVAL HUI",
+            "published_at": "2026-05-25T16:09:35Z",
+            "image": {
+              "url": "https://storage.moers.app/media/26f35ebc53d7d35ad55f0b4bb0b635b3/707981393_18362784394233868_5186398048500967357_n.webp",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DYxJADmjWxL"
+          },
+          {
+            "id": 647,
+            "kind": "instagram",
+            "title": "Es war einmal ... ein Sonntag im Unimoersum! Foto 1: Freysinn! Foto 2: Der Wolf zeigt uns den Weg Foto 3: Senyawa Foto 4…",
+            "summary": "Es war einmal ... ein Sonntag im Unimoersum! Foto 1: Freysinn! Foto 2: Der Wolf zeigt uns den Weg Foto 3: Senyawa Foto 4: ... noch mehr Wölfe! (Märchenhafte Klangschaften) Foto 5: Psssst ... Geheimkonzert mit Folk Music Foto 6: Nana Benz du Togo auf dem Pianomobil Foto 7: Moritz Simon Geist Foto 8: discussion! in der Barbara Buchhandlung mit Jan Paersch, Gordon Grdina und Ghalia Benali Foto 9: Nicole Mitchell's Black Earth Sway / JoVia Armstrong Foto 10: The Dwarfs of East Agouza / Sam Shalabi Foto 11: Die klare Sonne bringt es an den Tag! Foto 12: moers sessions! / Jan Klare Foto 13: Hoch in die Luft mit Gerken Foto 14: Wo die wilden Frösche klatschen ... und viele Menschen tanzen Foto 15: Ein Wolf auf der Bühne! Foto 16: Lakecia Benjamin (im Bollwerk 107) Foto 17: Flauschiger Festivalfreund Foto 18: Gute Nacht! Fotos: Dennis Hoeren @d_n__s (1,2,4,5,6,7,8, 9,11,13,15,16) / Nils Brinkmeier (3,10,12,14,17,18) @nilsbrinkmeier MOERS FESTIVAL RÜCKBLICK RECAP FESTIVALSONNTAG",
+            "published_at": "2026-05-28T12:53:03Z",
+            "image": {
+              "url": "https://storage.moers.app/media/7692967e1d0dc9b6787e49f3e17df82a/708229476_18363192841233868_8523534850193730066_n.webp",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DY4g5NBDcu_"
+          },
+          {
+            "id": 754,
+            "kind": "instagram",
+            "title": "RECAP: UNSER FESTIVALMONTAG 2026! Ihr habt fünf Tage lang eine Âventiure im Soundwald erlebt, Klängen gelauscht, musikal…",
+            "summary": "RECAP: UNSER FESTIVALMONTAG 2026! Ihr habt fünf Tage lang eine Âventiure im Soundwald erlebt, Klängen gelauscht, musikalischen Wagemut entfacht und gemeinsam mit den wilden Fröschen geklatscht - vielen Dank dafür, es war märchenhaft! 1. Lakecia Benjamin 2. Elias Stemeseder, Gordon Grdina, Christian Lillinger 3. Sam Shalabi 4. Huiiiiiiiii! 5. The Big Kiss 6. Freysinn Session #9 im Park 7. Bruna Cabral / Bex Burch “As Yet Untitled” 8. Twigs That Sound - Twigs That Speak by Wukir Suryadi (Klanginstallation) 9. Freysinn Session auf der Fahrradbühne 10. Gordon Grdina's RU'YA feat. Ghalia Benali 11. Live Painting mit Lisa Wölfel 12. Nana Benz du Togo 13. moers session! 14. KNOBIL 15. Alan Bishop 16. Burned Roads Of Myanmar 17. Kommt ins moersland! 18. ... wie im Märchen! Fotos: Dennis Hoeren @d_n__s (1,2,3,5,6,12,14,15,16,17) / Nils Brinkmeier @nilsbrinkmeier (8) / Inga Klamert @ingaklamert (4,7,9,10,11,13,18)",
+            "published_at": "2026-06-12T12:24:57Z",
+            "image": {
+              "url": "https://storage.moers.app/media/b52c71fee8ddeeaf20d8d5e00c4ee6a7/722910475_18365346748233868_1386210164802923782_n.webp",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DZfFmd4DVS3"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "id": "latest",
+        "layout": "list",
+        "title": "More news",
+        "items": [
+          {
+            "id": 1204,
+            "kind": "instagram",
+            "title": "#NRWhoNRWhereNRWhat @ivp_nrw 🤝 55th @moersfestival 2026 From 21 to 25 May, three international music journalists from J…",
+            "summary": "#NRWhoNRWhereNRWhat @ivp_nrw 🤝 55th @moersfestival 2026 From 21 to 25 May, three international music journalists from Japan, the UK and the USA travelled to this year’s 55th @moersfestival with the support of our individual trip funding. The five-day visit offered the guests the opportunity to discover the festival’s diverse programme, meet artists and musicians, and gain insights into the current direction and international perspectives of the moers festival. The festival team reports: 💬 “Alongside exchanges with international artists there was a particular emphasis on innovative projects this year, such as having an Improviser in Residence, Evi Filippou, and, for example, the multi-day composition project entitled ‘Modern Man and the Holy Mountain’ by Gellért Szabó’s Ideal Orchestra, which premiered over three days at different venues. A series of face-to-face, professional discussions took place with the artistic director of the moers festival, Tim Isfort, where the festival’s current direction and future international collaborations were addressed. The guests conducted interviews and held informal discussions with local musicians – including both international stars as well as innovative protagonists and emerging artists from North Rhine-Westphalia’s vibrant jazz and improvisation scene.” ✍🏼 Following the visit, the international coverage of this year’s festival is already taking shape: AJ Dehany reported on the festival for UK Jazz News @ukjazznews and also covered the partnership between @moersfestival and Huddersfield Contemporary Music Festival @hcmfuk (hcmf//). Kazue Yokoi shared her impressions of the festival in JazzTokyo @diskunion_jazztokyo . 🔗 Find all the links to the articles in our story! — — — — — — — — — Photo: moers festival 2026 | WDR Big Band feat. Nduduzo Makhathini © Dennis Hoeren #ivpnrw #internationalvisitorsprogramme #moersfestival #internationalexchange",
+            "published_at": "2026-08-21T15:19:31Z",
+            "image": {
+              "url": "https://storage.moers.app/media/3bccad9a108f83504667749a378ff4b3/781484359_18133709563625376_2964302599767819115_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DcTpOWNjb27"
+          },
+          {
+            "id": 1126,
+            "kind": "instagram",
+            "title": "Zweiter Rückblick der Sommerpause: unsere Lieblingsmomente beim @moersfestival 2026. Es war unser erstes Mal dort und wi…",
+            "summary": "Zweiter Rückblick der Sommerpause: unsere Lieblingsmomente beim @moersfestival 2026. Es war unser erstes Mal dort und wir werden es nicht vergessen! Wir durften gleich bei zwei Programmen mitwirken. Zum einen haben wir mit „Märchenhafte Klangschaften“ einen Aufruf für junge Komponist*innen gestartet und denen Kompositionen in Auftrag gegeben. @evi.feelippou und ihre Band ergänzten das Programm in Impro Momenten mit Schüler*innen aus der Gegend. Zum anderen hatten wir das Glück, „Rothko Chapel“ von Morton Feldman aufführen zu dürfen. Beide Projekte haben wir in Kooperation mit dem @chromakollektiv @margot.le.moine unter der Leitung von Leh-Qiao Liao realisiert. Danke an das Moers Festival für die Einladung (und für den Mut, politisch zu sein) und danke an alle Mitwirkende ❤️ @julia_hagenmueller @maria.portela.larisch @bader_merlemarie @theresa.szorek @madelinecainsoprano Rebecca Chammas @eva_marti_mezzosoprano @filippa.leonie @milena.haunhorst @linda.kruse.mezzo @hanna_schaefer_mezzosopran @dorotheewohlgemuth @ilja.aksionov @mahnsmardy @clemens_liese @tenorfelix Maximilian Bischofberger @frederikschauhoff Ansgar Eimann @michaelbader93 @jeanbaptiste.mouret.87 #rheinstimmenensemble #vokalensemble #neuemusik #interdisziplinär #mortonfeldman",
+            "published_at": "2026-07-30T22:16:44Z",
+            "image": {
+              "url": "https://storage.moers.app/media/7ba29b6f34f68608ed711af300e4450e/759655610_18132474487720529_1224070250447110756_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Dbbve4bDVb6"
+          },
+          {
+            "id": 901,
+            "kind": "instagram",
+            "title": "My new solo show “Coward’s Heart”- premiered few weeks ago at experimental music @moersfestival. This piece tells the st…",
+            "summary": "My new solo show “Coward’s Heart”- premiered few weeks ago at experimental music @moersfestival. This piece tells the story of my heart fighting for its courage to survive in a world of fear, fires and floods. You can buy the soundtrack of the show @alinealuxembourg or via: catherine.elsen@gmail.com 🔥🌊❤️‍🔥❤️‍🔥❤️‍🔥❤️‍🩹🌊🔥 📸 Jakob Studnar Concept, Text, Performance: @catherine_elsen Music: @catherine_elsen and Arker Director: @reneldepierlot Costume, Visuals: Michèle Tonteling Technical support: Gilles Seyler Tailoring, Props, Sound and Light technicians: @schlosstheater_moers Co-production: @schlosstheater_moers @moersfestival Sponsoring: @bil_lux @luxemburginberlin @kulturlx",
+            "published_at": "2026-07-03T16:00:23Z",
+            "image": {
+              "url": "https://storage.moers.app/media/eebfb88e86214fdbdcd75a0b59abcd46/733831259_18328959460252975_6160161122505128942_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DaVi8sEgicS"
+          },
+          {
+            "id": 856,
+            "kind": "instagram",
+            "title": "Ton an, Ohren auf und nochmals den Klängen des vergangenen moers festivals lauschen, denn hier kommt unser Rückblick Tei…",
+            "summary": "Ton an, Ohren auf und nochmals den Klängen des vergangenen moers festivals lauschen, denn hier kommt unser Rückblick Teil 2! Musikalische Highlights gab es beim 55. moers festival 2026 viele, einige seht ihr im Video: Auf den fantastischen Festivalstart am Donnerstag mit der WDR Big Band feat. Nduduzo Makhathini und SORBD folgten unzählige märchenhafte Musiker*innen, Formationen und Neukonstellationen, darunter auch Nana Benz du Togo, inEvitable extended, Gellért Szabó's Ideal Orchestra, Alan Bishop, Nicole Mitchell's Black Earth Sway, Gordon Grdina's RU'YA feat. Ghalia Benali, Witch 'n' Monk oder Wukir Suryadi. In mehr als 100 Konzerten habt ihr monumentale, ergreifende, leise oder ungeheuer laute, neue, bisher ungehörte, bewegende, aufregende und märchenhafte Töne erlebt. Wir ziehen unseren Hut und bedanken uns für wunderbare fünf Festivaltage! ✨ Bis 2027! 🌕",
+            "published_at": "2026-06-29T12:13:09Z",
+            "image": {
+              "url": "https://storage.moers.app/media/4a6ac2a7b13ee9e247155a2578b53c3d/731292788_18367922047233868_3298085814842664383_n.jpg",
+              "width": null,
+              "height": null,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DaK1t_6lCbe"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "id": "instagram",
+        "layout": "grid",
+        "title": "Instagram",
+        "items": [
+          {
+            "id": 2026,
+            "kind": "instagram",
+            "title": "The Carice Singers (UK) x moers festival 2027 Ein Chorklang, der unter die Haut geht, und Programme, die mutig neue Wege…",
+            "summary": "The Carice Singers (UK) x moers festival 2027 Ein Chorklang, der unter die Haut geht, und Programme, die mutig neue Wege gehen: The Carice Singers zählen zu den profiliertesten Vokalensembles Großbritanniens. Das 2011 von George Parris gegründete Ensemble schlägt den Bogen von britischer Musik rund um Edward Elgar über nordisch-baltisches Repertoire bis hin zu prägenden zeitgenössischen Stimmen wie Arvo Pärt, Kaija Saariaho, Matthew Whittall und Soosan Lolavar. In Moers erwartet euch Chormusik jenseits ausgetretener Pfade – präzise, leidenschaftlich und voller Entdeckungsgeist. 🔥 Moers, Pfingsten, The Carice Singers - alle kommen! 🙌 --- 56. moers festival 13. bis 17. Mai 2026 🎫 tickets.moers-festival.de 📷 The Carice Singers / © Lidia Crisafulli",
+            "published_at": "2026-12-25T11:30:04Z",
+            "image": {
+              "url": "https://storage.moers.app/media/fe8e95321215226cf338b6be9a87b2d5/conversions/937259410_1727563749380521_5763995005183097005_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DhXrH5Lse-Z"
+          },
+          {
+            "id": 2015,
+            "kind": "instagram",
+            "title": "Großes Übergabekonzert: Improviser in Residence 2027 📣 Evi Filippou, Gellért Szabó & Guests Seid am 8. Januar 2027 dabe…",
+            "summary": "Großes Übergabekonzert: Improviser in Residence 2027 📣 Evi Filippou, Gellért Szabó & Guests Seid am 8. Januar 2027 dabei, wenn unsere aktuelle Stadtmusikerin, Evi Filippou, das musikalische Zepter an den kommenden 20. Improviser in Residence, Gellért Szabó, überreicht! Evi und Gellért laden euch in die Ev. Stadtkirche ein, um das neue Improviser-Jahr mit weiteren wunderbaren musikalischen Gästen einzuläuten – kommt vorbei, der Eintritt ist frei! Übergabekonzert: Improviser in Residence 2027 🗓️ Freitag, 08.01.2027, 19:30 Uhr 📍 Ev. Stadtkirche (Klosterstraße 5, 47441 Moers) 🎫 Eintritt frei Der Improviser in Residence ist ein Projekt des moers festivals und wird gefördert von der Kunststiftung NRW und der Stadt Moers.",
+            "published_at": "2026-12-22T11:00:40Z",
+            "image": {
+              "url": "https://storage.moers.app/media/c8dbb8af5a84389f7358970f6c45dc54/conversions/938566829_1731835525620010_1205744585317733747_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DhP5X2DqxU8"
+          },
+          {
+            "id": 2000,
+            "kind": "instagram",
+            "title": "Dodó Kis (NL/HU) x moers festival 2027 Ein EWI, das Atem in Elektrizität verwandelt, und Musik ohne Schubladen: Mit ihre…",
+            "summary": "Dodó Kis (NL/HU) x moers festival 2027 Ein EWI, das Atem in Elektrizität verwandelt, und Musik ohne Schubladen: Mit ihrem neuen Ensemble-Projekt „Egészségedre!“ („Auf dein Wohl!“) – einer Auftragskomposition für das moers festival 2027 – bringt die ungarische Musikerin und Komponistin Dodó Kis sechs prägende Stimmen der ungarischen und europäischen Experimentalszene zusammen. Dabei treffen Kontrabass, Schlagzeug, Gesang und Live-Elektronik auf traditionelle Klänge, Balkan-Einflüsse und freie Improvisation. Im Zentrum steht die Rückeroberung der ungarischen Volksmusik: Weg von politischer Vereinnahmung und Isolation, zurück zu den Menschen, in die Gegenwart und zu ihrem ursprünglichen Geist – als lebendiger Ausdruck menschlicher Erfahrung in einem offenen Europa. Zudem ist Dodó Kis 2027 auch als Kuratorin für unseren Länderschwerpunkt Ungarn aktiv und bringt die spannendsten Köpfe der ungarischen Jazz- und Improvisationsszene mit nach Moers! 🔥 Moers, Pfingsten, Dodó Kis & Egészségedre - alle kommen! 🙌 --- 56. moers festival 13. bis 17. Mai 2026 🎫 tickets.moers-festival.de 📷: © Claudia Hansen",
+            "published_at": "2026-12-20T09:00:13Z",
+            "image": {
+              "url": "https://storage.moers.app/media/1aedd401608735cef922144c609a3631/conversions/936231004_1719893950147501_66300551470163245_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DhKh_xbNyTR"
+          },
+          {
+            "id": 1988,
+            "kind": "instagram",
+            "title": "In der Weihnachtsbäckerei, Feliz Navidad, O Tannenbaum – nach der Vorstellung des Improviser in Residence 2027 haben wir…",
+            "summary": "In der Weihnachtsbäckerei, Feliz Navidad, O Tannenbaum – nach der Vorstellung des Improviser in Residence 2027 haben wir auch dieses Jahr wieder Weihnachtslieder auf dem Moerser Weihnachtsmarkt gesungen. Mit der amtierenden Improviserin und dem zukünftigen Improviser in Residence im Gepäck haben wir improvisiert und alle eingeladen, mitzusingen, mitzuspielen oder einfach zuzuhören. 🎄 Wie schräg und schön das klang, seht ihr im Reel! ✨ ... und für alle, die vom Free Jazz nicht genug bekommen: Early-Bird-Tickets für das 56. moers festival 2027 machen sich auch gut unter dem Weihnachtsbaum. Ihr bekommt sie unter 👉 tickets.moers-festival.de 👈 #moersfestival #moers #moerserweihnachtsmarkt #freejazz #weihnachtssingen",
+            "published_at": "2026-12-18T11:49:14Z",
+            "image": {
+              "url": "https://storage.moers.app/media/3df02ff56408d19000a0fc407fee59be/conversions/966320676_18394804180233868_7689307822821138782_n-phone.jpg",
+              "width": 720,
+              "height": 1280,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DhFrK8dNXX3"
+          },
+          {
+            "id": 1985,
+            "kind": "instagram",
+            "title": "Wir haben einen Akzent gesetzt und für unseren neuen Improviser in Residence 2027, Gellért Szabó, eine Straße in Moers u…",
+            "summary": "Wir haben einen Akzent gesetzt und für unseren neuen Improviser in Residence 2027, Gellért Szabó, eine Straße in Moers umbenannt – so wurde kurzerhand aus der Gellertstraße die Gellértstraße. Zack, so schnell geht das! ... und dann durfte Gellért auch noch in die neue Garage ... äh Residenz! ... einziehen. Bei der diesjährigen Pressekonferenz zur Begrüßung unseres neuen Stadtmusikers war also einiges los! Wir danken allen Akteur*innen für die Teilnahme an dieser augenzwinkernden Aktion: Julia Zupancic (Bürgermeisterin Stadt Moers @j.zupancic ), Wolfgang Thoenes (Kulturdezernent Stadt Moers), Claudia van Dyck (stellvertretende Bürgermeisterin und Aufsichtsratsvorsitzende Moers Kultur GmbH), Mark Rosendahl (Aufsichtsratsvorsitzender Moers Kultur GmbH), Csaba Kézér (Kunststiftung NRW, Leiter Bereich Musik) sowie allen moersfriends und natürlich Gellért Szabó! Und jetzt heißt es: Willkommen in Moers, Gellért! 👋 📣 Kommt alle am 08.01.27 um 19:30 Uhr zum großen Übergabekonzert in die ev. Stadtkirche, der Eintritt ist frei! 🤩 --- Der Improviser in Residence ist ein Projekt des moers festivals und wird gefördert von der Kunststiftung NRW und der Stadt Moers.",
+            "published_at": "2026-12-17T18:01:29Z",
+            "image": {
+              "url": "https://storage.moers.app/media/8aabecd1e7258faab1c089006dbc1ef9/conversions/966321643_18394704955233868_2672027459849646604_n-phone.jpg",
+              "width": 1080,
+              "height": 1352,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DhDxj2IjQKn"
+          },
+          {
+            "id": 1980,
+            "kind": "instagram",
+            "title": "\"MOERS! Die Kunst ist tot! Es lebt nun die REFORM! Jetzt muss Moers ein Jahr lang zum Gesamtkunstwerk werden! Hin zu den…",
+            "summary": "\"MOERS! Die Kunst ist tot! Es lebt nun die REFORM! Jetzt muss Moers ein Jahr lang zum Gesamtkunstwerk werden! Hin zu den Menschen! Hin zu allen Menschen! Mit großer Ehre nehme ich das Amt des Improviser in Residence an. Für die Kunst. Für die Menschen. Für Moers!\" - Gellért Szabó, Improviser in Residence 2027. --- Der Improviser in Residence ist ein Projekt des moers festivals und wird gefördert von der Kunststiftung NRW und der Stadt Moers.",
+            "published_at": "2026-12-17T12:30:23Z",
+            "image": {
+              "url": "https://storage.moers.app/media/2c6d2d0d792e8a7f0b3143f7b9e31dbe/conversions/958154069_18394666717233868_6881034756675973781_n-phone.jpg",
+              "width": 720,
+              "height": 1280,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DhDLplkB8Ny"
+          },
+          {
+            "id": 1978,
+            "kind": "instagram",
+            "title": "Gellért Szabó wird neuer Improviser in Residence 2027! „MOERS! Die Kunst ist tot! Es lebt nun die REFORM! Jetzt muss Moe…",
+            "summary": "Gellért Szabó wird neuer Improviser in Residence 2027! „MOERS! Die Kunst ist tot! Es lebt nun die REFORM! Jetzt muss Moers ein Jahr lang zum Gesamtkunstwerk werden! Hin zu den Menschen! Hin zu allen Menschen! Mit großer Ehre nehme ich das Amt des Improvisers in Residence an. Für die Kunst. Für die Menschen. Für Moers!“ – Gellért Szabó, Improviser in Residence 2027 Der Komponist, Gitarrist, Dirigent und Improvisationskünstler löst Grenzen zwischen Musik, Performance, Theater und dem öffentlichen Raum auf und wird Moers ein ganzes Jahr lang mit künstlerischen Impulsen bereichern. Live erlebt ihr den neuen Improviser in Residence beim traditionellen Übergabekonzert am 8. Januar – begleitet von musikalischen Gästen übergibt die aktuelle Stadtmusikerin 2026, Evi Filippou, das musikalische Zepter an Gellért. Der Eintritt ist frei, kommt vorbei! 🙌 Übergabekonzert: Improviser in Residence 2027 📅 Freitag, 08.01.2027 | Einlass: 19:30 Uhr 📍 Ev. Stadtkirche, Klosterstraße 5, 47441 Moers 🎟️ Eintritt frei --- Der Improviser in Residence ist ein Projekt des moers festivals und wird gefördert von der Kunststiftung NRW und der Stadt Moers. 📷: Robin Lambrecht",
+            "published_at": "2026-12-17T10:30:07Z",
+            "image": {
+              "url": "https://storage.moers.app/media/3557fdaea8b86c650e5311da3e87901a/conversions/939708821_1718656600271236_8460933421379113063_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DhC959Az5xw"
+          },
+          {
+            "id": 1942,
+            "kind": "instagram",
+            "title": "Thomas Morgan (US) x moers festival 2027 Als einer der prägendsten Bassisten der internationalen Jazzszene hat Thomas Mo…",
+            "summary": "Thomas Morgan (US) x moers festival 2027 Als einer der prägendsten Bassisten der internationalen Jazzszene hat Thomas Morgan bereits mit Größen wie Bill Frisell und Ayumi Tanaka zusammengearbeitet – nun tritt er mit seinem Soloprojekt „Around You Is A Forest“ und seinem selbst entwickelten virtuellen Instrument „WOODS“ erstmals als Solokünstler ins Rampenlicht. Zwischen feinster Klangkunst, Improvisation und intimem Spiel erschafft er eine ganz eigene Klangwelt. In Moers erlebt ihr sein Programm live auf der Bühne – als europäische Live-Premiere!🔥 Moers, Pfingsten, Thomas Morgan - alle kommen! 🙌 --- 56. moers festival 13. bis 17. Mai 2027 🎫 tickets.moers-festival.de 📷Hal Stucker",
+            "published_at": "2026-12-13T09:30:05Z",
+            "image": {
+              "url": "https://storage.moers.app/media/7f0a4ebb3b5d0b55ff941612fddba464/conversions/934142544_1717394577064105_7786516818199624855_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Dg4j2m7h_of"
+          },
+          {
+            "id": 1891,
+            "kind": "instagram",
+            "title": "Asmaa Hamzaoui & Bnat Timbouktou (MA) x moers festival 2027 Jahrhundertelang war in einem rituellen marokkanischen Kosmo…",
+            "summary": "Asmaa Hamzaoui & Bnat Timbouktou (MA) x moers festival 2027 Jahrhundertelang war in einem rituellen marokkanischen Kosmos das Spiel der dreisaitigen Guembri traditionell den männlichen Maalems vorbehalten. Dieses ungeschriebene Gesetz wurde von der in Casablanca geborenen „Maâlma“ Asmaa Hamzaoui gebrochen: 2012 gründete sie die Gruppe „Bnat Timbouktou“ – die Töchter eines kulturellen Erbes, das ihnen lange verschlossen blieb. Im Rahmen unseres Länderschwerpunkts Marokko erlebt ihr sie und ihr Ensemble live in Moers – mit hypnotischen Gnawa-Grooves und einer weiblichen Stimme, die sich ihren Platz auf der Bühne zurückerobert! 🔥 Moers, Pfingsten, Asmaa Hamzaoui & Bnat Timbouktou - alle kommen! 🙌 --- 56. moers festival 13. bis 17. Mai 2027 🎫 tickets.moers-festival.de 📷: Tim van Veen",
+            "published_at": "2026-12-06T13:00:09Z",
+            "image": {
+              "url": "https://storage.moers.app/media/ce187295cc234332e990e5b918725b7e/conversions/939744170_1707426041394292_2919303135898187045_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Dgm6U_fpTxu"
+          },
+          {
+            "id": 1838,
+            "kind": "instagram",
+            "title": "Carolin Schnabel „LūX“ (DE) - Wild & Naked x moers festival 2027 „Wild & Naked“ ist der entwaffnende Titel der neuesten …",
+            "summary": "Carolin Schnabel „LūX“ (DE) - Wild & Naked x moers festival 2027 „Wild & Naked“ ist der entwaffnende Titel der neuesten Auskopplung der feministischen Sängerin, Improvisatorin und Klangkünstlerin Carolin Schnabel. Mit ihrem Bandprojekt „LūX“ erforscht sie improvisatorisch den eigenen Kern – jenseits von Erwartungen und gelernten Mustern – und erobert sich den Raum zurück. In Moers erlebt ihr das Konzeptalbum in einer festivalexklusiven Besetzung und in audiovisueller Kollaboration mit einem Visual Artist live auf der Bühne! 🔥 Moers, Pfingsten, Carolin Schnabel - alle kommen! 🙌 🎟️ Tickets ab sofort unter 👉 tickets.moers-festival.de --- 56. moers festival 13. bis 17. Mai 2027 🎫 tickets.moers-festival.de 📷: ©Yannick Walter",
+            "published_at": "2026-11-29T09:00:13Z",
+            "image": {
+              "url": "https://storage.moers.app/media/33dba7c38f7c7d737100821074aa4bc0/conversions/916245529_1702733171863579_6398486752179353745_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DgUdTmsNGsU"
+          },
+          {
+            "id": 1826,
+            "kind": "instagram",
+            "title": "Der Vorhang hebt sich für das 56. moers festival 2027! Den Auftakt machen vier Acts, die Grenzen sprengen, Traditionen n…",
+            "summary": "Der Vorhang hebt sich für das 56. moers festival 2027! Den Auftakt machen vier Acts, die Grenzen sprengen, Traditionen neu denken und exklusive Premieren nach Moers bringen: ✨Thomas Morgan (US) — „Around You Is A Forest“ Lange als Side-Man von Jazzgrößen wie Bill Frisell oder Craig Taborn gefeiert, tritt der Bassist nun solo ins Rampenlicht. In Moers präsentiert er erstmals live in Europa seine Symbiose aus analogem Bass und seinem selbst entwickelten virtuellen Instrument „WOODS“. ✨Asmaa Hamzaoui & Bnat Timbouktou (MA) In der marokkanischen Gnawa-Tradition war die dreisaitige Guembri jahrhundertelang Männern vorbehalten – bis Asmaa Hamzaoui diese Regel brach. Im Rahmen unseres Fokus Marokko holt sie mit „Bnat Timbouktou“ die weibliche Stimme zurück ins Zentrum des Rituals. @asmaa_hamzaoui ✨Carolin Schnabel „LūX“ (DE) — „Wild & Naked“ Die feministische Sängerin und Klangkünstlerin erforscht mit ihrem Bandprojekt den eigenen Kern jenseits gelernter Muster. Das neue Konzeptalbum kommt in Moers als audiovisuelle Live-Show in festivalexklusiver Besetzung mit einem Visual Artist auf die Bühne. @lux_experimentalmusic ✨Dodó Kis (NL/HU) — Musikerin & Co-Kuratorin Fokus Ungarn Zwischen Blockflöte, EWI und elektroakustischer Klangkunst: Dodó Kis bereichert das Festival 2027 gleich doppelt – mit einer neuen Auftragskomposition und erstmals als Co-Kuratorin für unseren Länderschwerpunkt Ungarn. @dodokis 👉Sichert euch jetzt die limitierten Early-Bird-Tickets! --- 56. moers festival 13. bis 17. Mai 2027 🎫 tickets.moers-festival.de",
+            "published_at": "2026-11-26T23:00:57Z",
+            "image": {
+              "url": "https://storage.moers.app/media/160191e89e39d15a8d87600da03e245c/conversions/928424217_18391863523233868_2873673429118572694_n-phone.jpg",
+              "width": 720,
+              "height": 1280,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DgOPGzMB6U7"
+          },
+          {
+            "id": 1819,
+            "kind": "instagram",
+            "title": "Morgen geht’s los: Der Ticketverkauf für das 56. moers festival 2027 startet am 27.11. ✨ ... und dann geben wir auch die…",
+            "summary": "Morgen geht’s los: Der Ticketverkauf für das 56. moers festival 2027 startet am 27.11. ✨ ... und dann geben wir auch die ersten Acts bekannt! 🤩 Stay tuned! --- 56. moers festival 13. bis 17. Mai 2027 🎟️ tickets.moers-festival.de",
+            "published_at": "2026-11-26T12:16:29Z",
+            "image": {
+              "url": "https://storage.moers.app/media/a31f97885153a837a6eea697823e64f2/conversions/927575703_2230845637777526_5750013537812320233_n-phone.jpg",
+              "width": 640,
+              "height": 1136,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DgNE-8ttuft"
+          },
+          {
+            "id": 1813,
+            "kind": "instagram",
+            "title": "🎶 Rückblick auf moers festival x hcmf// Huddersfield! Unser kuratierter moers-Tag im Rahmen der Festival-Kooperation mi…",
+            "summary": "🎶 Rückblick auf moers festival x hcmf// Huddersfield! Unser kuratierter moers-Tag im Rahmen der Festival-Kooperation mit dem @hcmfuk, XN – Experimental Encounters, war ein voller Erfolg: Wir danken Shabnam Parvaresh (Solo), Zimmermann / Lienhard (Duo), dem Creative Workshop von Simon Rummel mit Sonia Allori, Lore Amenabar Larrañaga, Emil Karlsen + Milana Sarukhanyan sowie den wunderbaren RaumZeitPiraten! 🛸✨ Vielen Dank an GVL, PPL & das Goethe-Institut London! 🙌",
+            "published_at": "2026-11-25T12:59:22Z",
+            "image": {
+              "url": "https://storage.moers.app/media/47e140fe3a9b640cc50ebcfc66e6cab4/conversions/931215107_18391685209233868_4588309936519166523_n-phone.jpg",
+              "width": 1080,
+              "height": 1080,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DgKlfysjYjA"
+          },
+          {
+            "id": 1799,
+            "kind": "instagram",
+            "title": "Diesen Freitag (27.11.) startet der Vorverkauf für das 56. moers festival 2027! ✨ Sichert euch das limitierte „Early Bir…",
+            "summary": "Diesen Freitag (27.11.) startet der Vorverkauf für das 56. moers festival 2027! ✨ Sichert euch das limitierte „Early Bird“-Ticket (129 € / erm. 79 €) oder das Supporter-Ticket „Stille Held*in“ (300 €). Alle Infos & Details zu den Tickets 2027 findet ihr in den Slides! Ab Frühjahr 2027 sind die regulären Festivaltickets im solidarischen Ticketmodell \"Pay What You Can\" erhältlich: Wählt die Preisstufe, die zu euch und eurem Geldbeutel am besten passt und entscheidet euch gerne für die höhere Preisstufe, wenn ihr es euch leisten könnt, da die günstigeren Kontingente limitiert sind. Tickets gibt es am dem 27.11. unter 👉 tickets.moers-festival.de --- 56. moers festival 13. bis 17. Mai 2027 🎫 ab 27.11.2026 👉 tickets.moers-festival.de",
+            "published_at": "2026-11-23T19:00:10Z",
+            "image": {
+              "url": "https://storage.moers.app/media/c8ee8cc5f59957b04cfcc6c347cf0a16/conversions/927794970_1697572709046292_301003932520355957_n-phone.jpg",
+              "width": 1080,
+              "height": 1350,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/DgGFMmWIqiO"
+          },
+          {
+            "id": 1776,
+            "kind": "instagram",
+            "title": "Die @moersfriends feiern einen besonderen Meilenstein: Mit Julia Zupancic ist die Bürgermeisterin der Stadt Moers offizi…",
+            "summary": "Die @moersfriends feiern einen besonderen Meilenstein: Mit Julia Zupancic ist die Bürgermeisterin der Stadt Moers offiziell als 100. Mitglied in den Förder- und Freundesverein des moers festivals eingetreten und setzt damit ein starkes Zeichen für den Rückhalt des Festivals in der Stadt. Wir freuen uns sehr! 🤩 Ihr wollt auch moersfriend werden? Dann bitte hier entlang und den Mitgliedsantrag ausfüllen 👉 moersfriends.de Auf dem Foto (v.l.n.r.): Tim Isfort (Festivalleitung), Gudrun Kanacher (moersfriends), Julia Zupancic (Bürgermeisterin Stadt Moers), Michael Schroer (moersfriends)",
+            "published_at": "2026-11-20T13:35:39Z",
+            "image": {
+              "url": "https://storage.moers.app/media/ea775b5cd50de08ec27ac1198a2e0931/conversions/910465008_1694247459378817_5846782017570070322_n-phone.jpg",
+              "width": 1080,
+              "height": 1080,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Df9xq2oIXDw"
+          },
+          {
+            "id": 1764,
+            "kind": "instagram",
+            "title": "Zum ersten Mal in Europa auf der Bühne und danach mit dem Pianomobil unterwegs - das Skylar Tang Quartet war ein Highlig…",
+            "summary": "Zum ersten Mal in Europa auf der Bühne und danach mit dem Pianomobil unterwegs - das Skylar Tang Quartet war ein Highlight des diesjährigen Festivalprogramms 😌 Wen habt ihr auf dem Pianomobil durch die Stadt fahren sehen? Oder wen würdet ihr beim nächsten moers festival gerne auf dem Pianomobil entdecken? 🛻🎶 Macht euch bereit für das 56. moers festival 2027, der Kartenvorverkauf startet am 27. November! --- 56. moers festival 13.-17.05.2027 🎫 Early Bird Tickets ab dem 27.11. erhältlich unter 👉 tickets.moers-festival.de",
+            "published_at": "2026-11-19T08:33:15Z",
+            "image": {
+              "url": "https://storage.moers.app/media/6ba69d23d9783261b5b8665780a0ab7b/conversions/916728893_2106457440003667_1598579153599377055_n-phone.jpg",
+              "width": 640,
+              "height": 1136,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Df6qHJMtlKG"
+          },
+          {
+            "id": 1761,
+            "kind": "instagram",
+            "title": "Zum ersten Mal in Europa auf der Bühne und danach mit dem Pianomobil unterwegs – das Skylar Tang Quartet war ein Highlig…",
+            "summary": "Zum ersten Mal in Europa auf der Bühne und danach mit dem Pianomobil unterwegs – das Skylar Tang Quartet war ein Highlight des diesjährigen Festivalprogramms 😌 Wen habt ihr auf dem Pianomobil durch die Stadt fahren sehen? Oder wen würdet ihr beim nächsten moers festival gerne auf dem Pianomobil entdecken? 🚛🎶 Macht euch bereit für das 56. moers festival 2027, der Kartenvorverkauf startet am 27. November! 🤩 --- 56. moers festival 13.-17.05.2027 🎫 Early Bird Tickets ab dem 27.11. erhältlich unter 👉 tickets.moers-festival.de",
+            "published_at": "2026-11-18T18:00:41Z",
+            "image": {
+              "url": "https://storage.moers.app/media/87000d992386a9493f607a8fcd53cc92/conversions/902586865_18390786619233868_5484154190865988606_n-phone.jpg",
+              "width": 720,
+              "height": 1280,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Df5GZhIlCNp"
+          },
+          {
+            "id": 1745,
+            "kind": "instagram",
+            "title": "Mäh, das nächste moers festival ist noch soooooo weit weg! Aber zum Glück startet in 9 Tagen der Kartenvorverkauf für di…",
+            "summary": "Mäh, das nächste moers festival ist noch soooooo weit weg! Aber zum Glück startet in 9 Tagen der Kartenvorverkauf für die 56. Festivalausgabe: Wir freuen uns, euch bald die ersten Acts für 2027 zu verraten!🙌 --- 56. moers festival 13.-17.05.2027 🎫 Early Bird Tickets ab dem 27.11.2026 erhältlich! 📷: moers festival 2026 / © Dennis Hoeren @d_n__s",
+            "published_at": "2026-11-17T09:00:11Z",
+            "image": {
+              "url": "https://storage.moers.app/media/6552b86aa5bdec1e619356e31ea51b0b/conversions/911289742_1690299663106930_4003671689175336868_n-phone.jpg",
+              "width": 1080,
+              "height": 1080,
+              "alt": null,
+              "credits": null
+            },
+            "url": "https://www.instagram.com/p/Df1jwo6Knk0"
+          }
+        ],
+        "link": {
+          "title": "@moersfestival",
+          "url": "https://www.instagram.com/moersfestival/"
+        }
+      }
+    ]
+  }
+}

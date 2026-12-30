@@ -1,0 +1,303 @@
+{
+  "data": [
+    {
+      "id": 6,
+      "name": "Ev. Stadtkirche Moers",
+      "street_name": "Klosterstraße 5",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.45131235,
+        "longitude": 6.6255339453548
+      }
+    },
+    {
+      "id": 10,
+      "name": "Die Röhre",
+      "street_name": "Weygoldstraße 10",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.4513561,
+        "longitude": 6.6310902
+      }
+    },
+    {
+      "id": 11,
+      "name": "Barbara Buchhandlung",
+      "street_name": "Burgstraße 3",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.450761,
+        "longitude": 6.627013
+      }
+    },
+    {
+      "id": 12,
+      "name": "St. Josef",
+      "street_name": "Kastell 13",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.44961,
+        "longitude": 6.62563
+      }
+    },
+    {
+      "id": 13,
+      "name": "Bollwerk 107",
+      "street_name": "Zum Bollwerk 107",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47443",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.4523425,
+        "longitude": 6.6406036
+      }
+    },
+    {
+      "id": 14,
+      "name": "Strandbar 1924",
+      "street_name": "Krefelder Str. 182",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47447",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.438005483029,
+        "longitude": 6.6105515836586
+      }
+    },
+    {
+      "id": 18,
+      "name": "Bühne Kastellplatz",
+      "street_name": "Kastellplatz",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.450477,
+        "longitude": 6.625807
+      }
+    },
+    {
+      "id": 19,
+      "name": "Wo die wilden Frösche klatschen",
+      "street_name": "Kastell 7D",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.449581,
+        "longitude": 6.623471
+      }
+    },
+    {
+      "id": 20,
+      "name": "STM - Schloss",
+      "street_name": "Kastell 6",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.449313,
+        "longitude": 6.624456
+      }
+    },
+    {
+      "id": 21,
+      "name": "Im Schlosshof",
+      "street_name": "Kastell 9",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.449273,
+        "longitude": 6.624557
+      }
+    },
+    {
+      "id": 22,
+      "name": "Skaterbahn",
+      "street_name": "Schlosspark Moers",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.446746,
+        "longitude": 6.618358799999999
+      }
+    },
+    {
+      "id": 23,
+      "name": "Peschkenhaus",
+      "street_name": "Meerstr. 1",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.451616,
+        "longitude": 6.624782
+      }
+    },
+    {
+      "id": 24,
+      "name": "STM - Studio",
+      "street_name": "Kastell 6",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.4498,
+        "longitude": 6.62502
+      }
+    },
+    {
+      "id": 25,
+      "name": "STM - Pulverhaus",
+      "street_name": "Kastell 6",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.44943,
+        "longitude": 6.62393
+      }
+    },
+    {
+      "id": 26,
+      "name": "Flugflügel",
+      "street_name": "Kastellplatz",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.450358,
+        "longitude": 6.625958
+      }
+    },
+    {
+      "id": 27,
+      "name": "Fahrradbühne im Schlosspark",
+      "street_name": "Mobil im Schlosspark Moers",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.44829,
+        "longitude": 6.62424
+      }
+    },
+    {
+      "id": 28,
+      "name": "Altes Landratsamt",
+      "street_name": "Kastell 5",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.45027,
+        "longitude": 6.624815
+      }
+    },
+    {
+      "id": 29,
+      "name": "Wohnungsbau Stadt Moers GmbH",
+      "street_name": "Vinzenzstraße 37",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.44975,
+        "longitude": 6.641079
+      }
+    },
+    {
+      "id": 30,
+      "name": "Schlosspark",
+      "street_name": "Mobil im Schlosspark Moers",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 0,
+        "longitude": 0
+      }
+    },
+    {
+      "id": 31,
+      "name": "Büro der Bürgermeisterin",
+      "street_name": "Rathausplatz 1",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.453422,
+        "longitude": 6.626768
+      }
+    },
+    {
+      "id": 32,
+      "name": "Haarschneiderei Golombek",
+      "street_name": "Kirchstraße 11",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.45229,
+        "longitude": 6.626574
+      }
+    },
+    {
+      "id": 33,
+      "name": "Rudolf-Schloer-Stift",
+      "street_name": "Kranichstr. 1",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.446447,
+        "longitude": 6.615087
+      }
+    },
+    {
+      "id": 34,
+      "name": "Büro Jan Dieren, MdB",
+      "street_name": "Ostring 3",
+      "street_number": null,
+      "address_addition": null,
+      "postal_code": "47441",
+      "postal_town": "Moers",
+      "coordinate": {
+        "latitude": 51.451552,
+        "longitude": 6.630488
+      }
+    }
+  ]
+}
