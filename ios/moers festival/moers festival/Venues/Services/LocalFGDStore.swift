@@ -14,6 +14,11 @@ public class LocalFGDStore {
     
     public static func directory() -> URL? {
         
+        #if DEBUG && targetEnvironment(simulator)
+        if let path = ProcessInfo.processInfo.environment["FESTIVAL_SCREENSHOT_DIRECTORY"] {
+            return URL(fileURLWithPath: path).appending(path: "map")
+        }
+        #endif
         guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
             return nil
         }

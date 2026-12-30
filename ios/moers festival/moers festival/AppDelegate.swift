@@ -21,6 +21,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate, MessagingDelegate {
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         
+        #if DEBUG && targetEnvironment(simulator)
+        FestivalScreenshotTransport.installIfRequested()
+        #endif
+
         let bootstrappingProcedure: BootstrappingProcedure = [
             LaunchArgumentsHandler(),
             NetworkingConfiguration(),

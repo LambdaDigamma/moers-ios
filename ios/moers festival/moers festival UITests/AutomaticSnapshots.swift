@@ -11,6 +11,8 @@ import XCTest
 @MainActor
 class AutomaticSnapshots: XCTestCase {
 
+    private var selectedEventID = 0
+
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
@@ -75,11 +77,24 @@ class AutomaticSnapshots: XCTestCase {
         app.launchEnvironment = ["animations": "0"]
         // Adds the snapshot flag and the language fastlane captures in, so it must run before the launch.
         setupSnapshot(app, waitForAnimations: true)
+        let language = Snapshot.deviceLanguage.isEmpty ? Locale.preferredLanguages.first ?? "en" : Snapshot.deviceLanguage
+        let locale = language.hasPrefix("de") ? "de-DE" : "en-US"
+        let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../../marketing/fixtures/festival/\(locale)").standardizedFileURL
+        guard let data = try? Data(contentsOf: directory.appending(path: "selection.json")),
+              let selection = try? JSONDecoder().decode([String: Int].self, from: data),
+              let eventID = selection["event_id"], let dayIndex = selection["day_index"] else {
+            XCTFail("Missing festival screenshot selection in \(directory.path)")
+            return app
+        }
+        selectedEventID = eventID
+        app.launchEnvironment["FESTIVAL_SCREENSHOT_DIRECTORY"] = directory.path
+        app.launchEnvironment["FESTIVAL_SCREENSHOT_EVENT"] = String(eventID)
         app.launch()
 
         waitForEventsToLoad(app)
 
-        navigateToSecondDayIfNeeded(app)
+        navigateToDay(dayIndex, in: app)
 
         return app
     }
@@ -94,7 +109,7 @@ class AutomaticSnapshots: XCTestCase {
     private func captureIPhoneScreenshots(_ app: XCUIApplication, prefix: String = "") {
         snapshot("\(prefix)0-events", timeWaitingForIdle: 2)
 
-        tapFirstEvent(app)
+        tapSelectedEvent(app)
 
         waitForEventDetailToLoad(app)
 
@@ -115,7 +130,7 @@ class AutomaticSnapshots: XCTestCase {
 
     @MainActor
     private func captureIPadScreenshots(_ app: XCUIApplication, prefix: String = "") {
-        tapFirstEvent(app)
+        tapSelectedEvent(app)
 
         waitForEventDetailToLoad(app)
 
@@ -150,25 +165,23 @@ class AutomaticSnapshots: XCTestCase {
         XCTAssert(hasEvents, "At least one event should be present")
     }
 
-    private func navigateToSecondDayIfNeeded(_ app: XCUIApplication) {
+    private func navigateToDay(_ index: Int, in app: XCUIApplication) {
         let dayButtons = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'DayItem-'"))
         let identifiers = Array(Set(dayButtons.allElementsBoundByAccessibilityElement.map(\.identifier))).sorted()
-        guard identifiers.count > 1 else { return }
+        guard identifiers.indices.contains(index) else { return XCTFail("Missing festival day \(index)") }
 
-        let secondDayIdentifier = identifiers[1]
-        let secondDayButton = app.buttons[secondDayIdentifier]
-        if secondDayButton.waitForExistence(timeout: 3) {
-            secondDayButton.tap()
+        let dayIdentifier = identifiers[index]
+        let dayButton = app.buttons[dayIdentifier]
+        if dayButton.waitForExistence(timeout: 3) {
+            dayButton.tap()
             sleep(1)
         }
     }
 
-    private func tapFirstEvent(_ app: XCUIApplication) {
-        let eventCells = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH 'Event-Row-'"))
-        let firstEvent = eventCells.firstMatch
-
-        XCTAssert(firstEvent.waitForExistence(timeout: 5), "First event button should exist")
-        firstEvent.tap()
+    private func tapSelectedEvent(_ app: XCUIApplication) {
+        let event = app.cells["Event-Row-\(selectedEventID)"]
+        XCTAssert(event.waitForExistence(timeout: 5), "Selected event should exist")
+        event.tap()
     }
 
     private func waitForEventDetailToLoad(_ app: XCUIApplication) {
