@@ -1,4 +1,5 @@
 import "./index.css";
+import { FestivalAndroid } from "./components/FestivalAndroid";
 import React from "react";
 import { Still } from "remotion";
 import type { ZodType } from "zod";
@@ -151,8 +152,17 @@ export const instagramCarouselCollections: InstagramCarouselCollection[] = [
   },
 ];
 
+export const androidCollection: ScreenshotCollection = {
+  name: "moers-festival-android",
+  canvas: FestivalAndroid as React.ComponentType<AnyProps>,
+  numberOfScreens: 4,
+  screenshotSize: { width: 1080, height: 1920, orientation: "portrait" },
+  schema: FestivalPromoSchema as ZodType<AnyProps>,
+  defaultProps: { locale: "de-DE" },
+};
+
 // Pre-build stable Still components outside of render so they are not recreated on every render.
-const collectionEntries = screenshotCollections.map((c) => ({
+const collectionEntries = [...screenshotCollections, androidCollection].map((c) => ({
   ...c,
   StillComponent: toStillComponent(
     c.canvas,

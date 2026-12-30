@@ -1,16 +1,15 @@
 #!/usr/bin/env bun
 /**
- * Renders all registered compositions and slices them into individual
- * App Store screenshots ready for upload.
+ * Render the Apple collections or the Android collection and split each canvas into PNGs.
  *
  * Usage:
- *   bun run src/scripts/export-stills.ts [--locale de-DE|en-US] [--out ./out/screenshots]
+ *   bun run src/scripts/export-stills.ts [--android] [--locale de-DE|en-US] [--out ./out/screenshots]
  */
 
 import { execSync } from "child_process";
 import path from "path";
 import fs from "fs";
-import { screenshotCollections, INTER_SCREENSHOT_SPACING } from "../Root";
+import { androidCollection, screenshotCollections, INTER_SCREENSHOT_SPACING } from "../Root";
 
 // ── CLI args ──────────────────────────────────────────────────────────────────
 
@@ -28,15 +27,16 @@ for (let i = 0; i < args.length; i++) {
 
 // ── Render all registered compositions ─────────────────────────────────────
 
+const collections = args.includes("--android") ? [androidCollection] : screenshotCollections;
 const localeOutDir = path.join(outDir, locale);
 
 fs.mkdirSync(localeOutDir, { recursive: true });
 
-console.log(`\n🎨 Rendering ${screenshotCollections.length} compositions for [${locale}]...\n`);
+console.log(`\n🎨 Rendering ${collections.length} compositions for [${locale}]...\n`);
 
 let totalRendered = 0;
 
-for (const collection of screenshotCollections) {
+for (const collection of collections) {
   const SLOT_WIDTH = collection.screenshotSize.width;
   const SLOT_HEIGHT = collection.screenshotSize.height;
   const NUM_SLOTS = collection.numberOfScreens;
