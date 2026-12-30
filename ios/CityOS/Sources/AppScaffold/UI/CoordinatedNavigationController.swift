@@ -39,11 +39,6 @@ open class CoordinatedNavigationController: UINavigationController, UINavigation
         configureNavigationDelegate()
     }
 
-    public override init(navigationBarClass: AnyClass?, toolbarClass: AnyClass?) {
-        super.init(navigationBarClass: navigationBarClass, toolbarClass: toolbarClass)
-        configureNavigationDelegate()
-    }
-
     public override init(rootViewController: UIViewController) {
         super.init(rootViewController: rootViewController)
         configureNavigationDelegate()

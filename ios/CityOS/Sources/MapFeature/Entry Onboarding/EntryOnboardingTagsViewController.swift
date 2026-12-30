@@ -102,10 +102,10 @@ class EntryOnboardingTagsViewController: UIViewController {
     private func setupConstraints() {
         
         let constraints = [
-            scrollView.topAnchor.constraint(equalTo: self.safeTopAnchor, constant: 0),
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor, constant: 0),
             scrollView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: 0),
-            scrollView.bottomAnchor.constraint(equalTo: self.safeBottomAnchor, constant: 0),
+            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             contentView.leadingAnchor.constraint(equalTo: self.scrollView.leadingAnchor),
             contentView.trailingAnchor.constraint(equalTo: self.scrollView.trailingAnchor),
             contentView.topAnchor.constraint(equalTo: self.scrollView.topAnchor),

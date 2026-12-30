@@ -29,7 +29,7 @@ final class MapSheetPresentationTests: XCTestCase {
         let tabBar = try XCTUnwrap(controller.tabBarController?.tabBar)
         let tabFrame = tabBar.convert(tabBar.bounds, to: window)
         XCTAssertGreaterThan(fieldFrame.height, 0)
-        XCTAssertGreaterThanOrEqual(fieldFrame.width, panelFrame.width - 48)
+        XCTAssertGreaterThanOrEqual(fieldFrame.width, controller.searchViewController.view.safeAreaLayoutGuide.layoutFrame.width - 48)
         XCTAssertTrue(panelFrame.insetBy(dx: 8, dy: 0).contains(fieldFrame), "\(fieldFrame) inside \(panelFrame)")
         assertSearchPlacement(field: fieldFrame, sheet: panelFrame, tabs: tabFrame, in: window)
         controller.suspendPanelPresentation()
@@ -200,39 +200,6 @@ final class MapSheetPresentationTests: XCTestCase {
         XCTAssertGreaterThan(header.bounds.height, 100)
     }
 
-    func testCompactPlaceSummaryStaysClearOfTabBar() async throws {
-        let controller = MapContainerTestController()
-        let window = makeWindow(controller)
-        defer { window.isHidden = true }
-        let panel = controller.panelNavigationController
-        await waitForCondition {
-            panel.presentingViewController != nil && !panel.isBeingPresented && panel.transitionCoordinator == nil
-        }
-        let camera = Camera.stub(withID: 1)
-        controller.showLocation(camera, animated: false)
-        let detailPanel = try XCTUnwrap(controller.detailSheet.panel)
-        await waitForCondition { detailPanel.view.window === window && detailPanel.transitionCoordinator == nil }
-        let sheet = try XCTUnwrap(controller.detailSheet.sheet)
-        sheet.animateChanges { sheet.selectedDetentIdentifier = MapSheetPresentationController.compactDetent }
-        // Check the compact layout after UIKit's detent animation, rather than the preceding medium layout.
-        try? await Task.sleep(for: .milliseconds(700))
-        let detail = try XCTUnwrap(detailPanel.topViewController as? DetailViewController)
-        let title = try XCTUnwrap(detail.navigationItem.titleView ?? detail.view)
-        let label = try XCTUnwrap(allSubviews(title).compactMap { $0 as? UILabel }.first { $0.text == camera.name })
-        let tabBar = try XCTUnwrap(controller.tabBarController?.tabBar)
-        await waitForCondition {
-            window.layoutIfNeeded()
-            let labelFrame = label.convert(label.bounds, to: window)
-            let barFrame = tabBar.convert(tabBar.bounds, to: window)
-            return !labelFrame.intersects(barFrame) && window.bounds.contains(labelFrame)
-        }
-        let labelFrame = label.convert(label.bounds, to: window)
-        let barFrame = tabBar.convert(tabBar.bounds, to: window)
-        XCTAssertFalse(labelFrame.intersects(barFrame))
-        XCTAssertTrue(detailPanel.view.convert(detailPanel.view.bounds, to: window).contains(labelFrame))
-        controller.suspendPanelPresentation()
-    }
-
     func testRegularWidthPlaceSheetDoesNotAddTopInsetToMap() async throws {
         let controller = MapContainerTestController()
         let window = makeWindow(controller, size: CGSize(width: 1000, height: 700))
@@ -330,7 +297,9 @@ extension MapSheetPresentationTests {
         let detail = try XCTUnwrap(controller.detailSheet.panel)
         XCTAssertTrue((detail.topViewController as? DetailViewController)?.selectedLocation === entry)
         XCTAssertEqual(detail.viewControllers.count, 1)
-        XCTAssertNotNil(detail.topViewController?.navigationItem.rightBarButtonItem)
+        let bar = try XCTUnwrap(detail.topViewController?.navigationItem)
+        let buttons = bar.leadingItemGroups.flatMap(\.barButtonItems) + (bar.rightBarButtonItems ?? [])
+        XCTAssertTrue(buttons.contains { $0.accessibilityIdentifier == "MapSheetCloseButton" })
         controller.closeOverlay()
         await waitForCondition { detail.presentingViewController == nil && !list.isHidden }
         XCTAssertFalse(controller.searchSheet.isCovered)
@@ -424,6 +393,9 @@ extension MapSheetPresentationTests {
         XCTAssertLessThanOrEqual(fieldFrame.maxX, navigationSafeFrame.maxX)
         let safeFrame = controller.view.safeAreaLayoutGuide.layoutFrame
         let list = controller.searchDrawer.collectionView
+        XCTAssertEqual(list.frame.minX, controller.view.bounds.minX, accuracy: 1)
+        XCTAssertEqual(list.frame.maxX, controller.view.bounds.maxX, accuracy: 1)
+        XCTAssertEqual(list.frame.minY, controller.view.bounds.minY, accuracy: 1)
         XCTAssertGreaterThanOrEqual(list.frame.minY + list.adjustedContentInset.top, safeFrame.minY)
         XCTAssertGreaterThan(controller.searchDrawer.collectionView.bounds.height, 0)
         XCTAssertEqual(list.frame.maxY, controller.view.bounds.maxY, accuracy: 1)

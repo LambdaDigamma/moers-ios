@@ -61,6 +61,10 @@ public struct UIProperties {
     }
     
     public static func detailSubtitle(for location: Location) -> String {
+        detailSubtitle(for: location, showsOpeningStatus: true)
+    }
+
+    static func detailSubtitle(for location: Location, showsOpeningStatus: Bool) -> String {
         
         if let location = location as? Entry {
 
@@ -78,7 +82,7 @@ public struct UIProperties {
             let status = location.isOpen ? String(localized: "open", bundle: .module) : String(localized: "closed", bundle: .module)
             let street = [location.street, location.houseNumber].compactMap { $0 }.joined(separator: " ")
             let distance = location.distance.converted(to: .meters).value
-            return [distance > 0 ? prettifyDistance(distance: distance) : nil, status, street]
+            return [distance > 0 ? prettifyDistance(distance: distance) : nil, showsOpeningStatus ? status : nil, street]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
 
         } else {

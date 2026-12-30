@@ -45,6 +45,11 @@ final class SelectionViewController: UIViewController {
         updateSnapshot()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        container?.updateSheetLayout()
+    }
+
     private func configureDataSource() {
         let registration = UICollectionView.CellRegistration<UICollectionViewListCell, Core.AnyLocation> {
             [weak self] cell, _, identifier in

@@ -6,29 +6,11 @@ extension EventSection {
         switch self {
         case .loading, .empty:
             Self.cardSectionLayout(height: 220)
-        case .quickFilters:
-            Self.quickFilterSectionLayout(environment: environment)
         case .spotlights:
             Self.spotlightSectionLayout(environment: environment)
         case .today, .tomorrow, .nextDays, .month, .undated:
             Self.listSectionLayout(environment: environment)
         }
-    }
-
-    private static func quickFilterSectionLayout(environment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
-        let usesVerticalRows = environment.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        let itemSize = NSCollectionLayoutSize(
-            widthDimension: usesVerticalRows ? .fractionalWidth(1) : .estimated(104),
-            heightDimension: .estimated(44)
-        )
-        let item = NSCollectionLayoutItem(layoutSize: itemSize)
-        let group = NSCollectionLayoutGroup.horizontal(layoutSize: itemSize, subitems: [item])
-        let section = NSCollectionLayoutSection(group: group)
-        section.orthogonalScrollingBehavior = usesVerticalRows ? .none : .continuous
-        section.interGroupSpacing = 8
-        section.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 20, bottom: 22, trailing: 20)
-
-        return section
     }
 
     private static func spotlightSectionLayout(environment: NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {

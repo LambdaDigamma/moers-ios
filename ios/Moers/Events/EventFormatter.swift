@@ -21,16 +21,6 @@ nonisolated enum EventFormatter {
         EventPresentation.dateRange(for: event, calendar: calendar)
     }
 
-    static func dayBadge(for event: Event, calendar: Calendar) -> (day: String, month: String)? {
-        guard event.showsDateComponent, let start = event.startDate else { return nil }
-        // Keep a multi-day range together in the text instead of displaying only its first day.
-        if let end = event.endDate, !calendar.isDate(start, inSameDayAs: end) { return nil }
-        return (
-            EventPresentation.dateString(start, template: "d", calendar: calendar),
-            EventPresentation.dateString(start, template: "MMM", calendar: calendar)
-        )
-    }
-
     static func overlapsToday(_ event: Event, calendar: Calendar = .autoupdatingCurrent, now: Date = Date()) -> Bool {
         overlapsDay(event, dayOffset: 0, calendar: calendar, now: now)
     }

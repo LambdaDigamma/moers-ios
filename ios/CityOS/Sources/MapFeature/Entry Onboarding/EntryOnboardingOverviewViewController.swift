@@ -207,9 +207,10 @@ class EntryOnboardingOverviewViewController: UIViewController {
     }
     
     private func setupConstraints() {
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
         
         let constraints: [NSLayoutConstraint] = [
-            scrollView.topAnchor.constraint(equalTo: self.safeTopAnchor, constant: 0),
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor, constant: 0),
             scrollView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: 0),
             scrollView.bottomAnchor.constraint(equalTo: self.view.keyboardLayoutGuide.topAnchor, constant: 0),

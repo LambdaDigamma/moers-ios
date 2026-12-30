@@ -28,13 +28,13 @@ final class CameraViewController: UIViewController, WKNavigationDelegate {
         webView.isOpaque = false
         webView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(webView)
-        // The tour has its own controls in the corners. Keep them clear of the system bars.
-        let safeArea = view.safeAreaLayoutGuide
+        // The tour uses the entire viewport. Let WebKit inset its controls around the bars.
+        webView.scrollView.contentInsetAdjustmentBehavior = .always
         NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: safeArea.topAnchor),
-            webView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor)
+            webView.topAnchor.constraint(equalTo: view.topAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
         loadPanorama()
@@ -72,6 +72,10 @@ final class CameraViewController: UIViewController, WKNavigationDelegate {
             self?.loadPanorama()
         })
     }
+
+    // A full-screen panorama needs the width normally used for the side bar.
+    @available(iOS 27.1, *)
+    override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .disabled }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         return .allButUpsideDown

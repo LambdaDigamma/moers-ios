@@ -109,10 +109,10 @@ class EntryValidationViewController: UIViewController {
     private func setupConstraints() {
         
         let constraints = [
-            collectionView.topAnchor.constraint(equalTo: self.safeTopAnchor),
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
-            collectionView.bottomAnchor.constraint(equalTo: self.safeBottomAnchor)
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ]
         
         NSLayoutConstraint.activate(constraints)

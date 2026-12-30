@@ -38,6 +38,7 @@ extension MapSheetPresentationTests {
         let card = try XCTUnwrap(map.detailSheet.panel)
         await waitForCondition { card.view.window === window && card.transitionCoordinator == nil }
         let detail = try XCTUnwrap(card.topViewController as? DetailViewController)
+        let originalTitle = detail.navigationItem.titleView
         let action = try XCTUnwrap(allSubviews(detail.view).compactMap { $0 as? UIButton }.first {
             $0.accessibilityIdentifier == "MapPlaceAction-camera"
         })
@@ -57,12 +58,15 @@ extension MapSheetPresentationTests {
         XCTAssertEqual(frame.minY, window.bounds.minY, accuracy: 1)
         XCTAssertEqual(frame.maxY, window.bounds.maxY, accuracy: 1)
         XCTAssertEqual(frame.width, window.bounds.width, accuracy: 1)
+        XCTAssertEqual(panorama.webView.frame, panorama.view.bounds)
         XCTAssertGreaterThan(panorama.webView.bounds.height, window.bounds.height * 0.7)
         XCTAssertEqual(panorama.panoID, camera.id)
         XCTAssertNotNil(panorama.navigationItem.rightBarButtonItem)
         panorama.dismiss(animated: false)
         await waitForCondition { panorama.view.window == nil && card.view.window === window }
         XCTAssertTrue(card.topViewController === detail)
+        XCTAssertTrue(detail.navigationItem.titleView === originalTitle)
+        if let originalTitle { XCTAssertTrue(originalTitle.window === window) }
         XCTAssertTrue(map.selectedLocation === camera)
         XCTAssertTrue(action.isEnabled)
         map.suspendPanelPresentation()
@@ -85,11 +89,7 @@ extension MapSheetPresentationTests {
             XCTAssertFalse(header.usesNavigationTitle)
         } else {
             let title = try XCTUnwrap(detail.navigationItem.titleView)
-            let frame = title.convert(title.bounds, to: panel.view)
-            XCTAssertEqual(frame.midX, panel.view.bounds.midX, accuracy: 2)
-            XCTAssertGreaterThanOrEqual(frame.minX, 52)
-            XCTAssertLessThanOrEqual(frame.maxX, panel.view.bounds.width - 52)
-            XCTAssertGreaterThanOrEqual(frame.height, 34)
+            assertInlineTitle(title, in: panel)
             let labels = allSubviews(title).compactMap { ($0 as? UILabel)?.text }
             XCTAssertEqual(labels, [camera.name, UIProperties.detailSubtitle(for: camera)])
             XCTAssertTrue(header.usesNavigationTitle)
@@ -127,7 +127,7 @@ extension MapSheetPresentationTests {
         XCTAssertNil(marker.clusteringIdentifier)
         XCTAssertEqual(marker.displayPriority, .required)
         controller.closeOverlay()
-        await waitForCondition { controller.detailSheet.presentedViewController == nil }
+        await waitForCondition { controller.detailSheet.presentedPanel == nil }
         XCTAssertFalse(map.selectedAnnotations.contains { $0 === second })
         XCTAssertNotNil(marker.clusteringIdentifier)
         controller.suspendPanelPresentation()
@@ -146,21 +146,30 @@ extension MapSheetPresentationTests {
         let selection = try XCTUnwrap(cluster.topViewController as? SelectionViewController)
         let list = try XCTUnwrap(selection.view.subviews.compactMap { $0 as? UICollectionView }.first)
         XCTAssertEqual(list.numberOfItems(inSection: 0), 2)
+        if #available(iOS 27.1, *), cluster.traitCollection.verticalBarEdge != .unspecified {
+            XCTAssertTrue(controller.tabBarController?.isTabBarHidden == true)
+            XCTAssertTrue(cluster.presentingViewController === controller.tabBarController)
+            await waitForCondition { window.layoutIfNeeded(); return !list.visibleCells.isEmpty }
+            let row = try XCTUnwrap(list.visibleCells.first)
+            assertVerticalBar(in: cluster.view, beside: row.convert(row.bounds, to: window), count: 1, window: window)
+        }
         selection.collectionView(list, didSelectItemAt: IndexPath(item: 0, section: 0))
         await waitForCondition { controller.detailSheet.sheet != nil && controller.detailSheet.panel?.transitionCoordinator == nil }
         let detail = try XCTUnwrap(controller.detailSheet.panel)
         XCTAssertTrue((detail.topViewController as? DetailViewController)?.selectedLocation === first)
         XCTAssertFalse(detail.isModalInPresentation)
-        XCTAssertTrue(detail.presentingViewController === controller.detailSheet)
+        XCTAssertTrue(controller.detailSheet.presentedPanel === detail)
+        XCTAssertTrue(detail.presentingViewController !== cluster)
         XCTAssertEqual(detail.viewControllers.count, 1)
         XCTAssertEqual(cluster.viewControllers.count, 1)
         XCTAssertTrue(controller.searchSheet.isCovered)
         XCTAssertTrue(controller.clusterSheet.isCovered)
         XCTAssertFalse(controller.detailSheet.isCovered)
         XCTAssertTrue(controller.panelNavigationController.topViewController === controller.searchViewController)
-        XCTAssertTrue(cluster.presentingViewController === controller.clusterSheet)
         controller.closeOverlay()
-        await waitForCondition { detail.presentingViewController == nil }
+        await waitForCondition {
+            detail.presentingViewController == nil && cluster.view.window === window && cluster.transitionCoordinator == nil
+        }
         XCTAssertTrue(controller.clusterSheet.panel === cluster)
         XCTAssertTrue(cluster.topViewController === selection)
         XCTAssertFalse(controller.clusterSheet.isCovered)
@@ -189,8 +198,16 @@ extension MapSheetPresentationTests {
             return point.y < sheetTop - 32 && point.y > window.safeAreaInsets.top + 32
         }
         let detail = try XCTUnwrap(panel.topViewController as? DetailViewController)
-        XCTAssertEqual(detail.navigationItem.leftBarButtonItem?.accessibilityIdentifier, "MapPlaceShare")
-        XCTAssertEqual(detail.navigationItem.rightBarButtonItem?.accessibilityIdentifier, "MapSheetCloseButton")
+        if #available(iOS 27.1, *), panel.traitCollection.verticalBarEdge != .unspecified {
+            XCTAssertTrue(controller.tabBarController?.isTabBarHidden == true)
+            XCTAssertEqual(detail.navigationItem.leadingItemGroups.first?.barButtonItems.first?.accessibilityIdentifier, "MapSheetCloseButton")
+            XCTAssertEqual(detail.navigationItem.pinnedTrailingGroup?.barButtonItems.first?.accessibilityIdentifier, "MapPlaceShare")
+        } else {
+            XCTAssertEqual(detail.navigationItem.leftBarButtonItem?.accessibilityIdentifier, "MapPlaceShare")
+            XCTAssertEqual(detail.navigationItem.rightBarButtonItem?.accessibilityIdentifier, "MapSheetCloseButton")
+        }
+        let sheetFrame = panel.view.convert(panel.view.bounds, to: map)
+        XCTAssertLessThanOrEqual(map.layoutMarginsGuide.layoutFrame.maxY, sheetFrame.minY + 1)
         let viewCamera = try XCTUnwrap(allSubviews(detail.view).first { $0.accessibilityIdentifier == "MapPlaceAction-camera" })
         let actionFrame = viewCamera.convert(viewCamera.bounds, to: panel.view)
         XCTAssertTrue(panel.view.bounds.contains(actionFrame))
@@ -236,6 +253,8 @@ extension MapSheetPresentationTests {
         XCTAssertTrue(panel.view.bounds.contains(routeFrame))
         let hit = panel.view.hitTest(CGPoint(x: routeFrame.midX, y: routeFrame.midY), with: nil)
         XCTAssertTrue(hit === route || hit?.isDescendant(of: route) == true)
+        let sheetFrame = panel.view.convert(panel.view.bounds, to: map)
+        XCTAssertGreaterThanOrEqual(map.layoutMarginsGuide.layoutFrame.minX, sheetFrame.maxX - 1)
         XCTAssertEqual(controller.detailSheet.sheet?.preferredPlacement, .leading, "Map size \(map.bounds), sheet \(panel.view.bounds)")
         controller.suspendPanelPresentation()
     }

@@ -94,10 +94,10 @@ class EntryHistoryViewController: UIViewController {
     private func setupConstraints() {
         
         let constraints = [
-            collectionView.topAnchor.constraint(equalTo: self.safeTopAnchor),
-            collectionView.leadingAnchor.constraint(equalTo: self.safeLeftAnchor),
-            collectionView.trailingAnchor.constraint(equalTo: self.safeRightAnchor),
-            collectionView.bottomAnchor.constraint(equalTo: self.safeBottomAnchor)
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ]
         
         NSLayoutConstraint.activate(constraints)

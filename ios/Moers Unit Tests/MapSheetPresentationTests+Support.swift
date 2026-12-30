@@ -15,6 +15,48 @@ extension MapSheetPresentationTests {
         XCTFail("The UIKit presentation did not reach the expected state.", file: file, line: line)
     }
 
+    func hasVerticalBar(_ panel: UIViewController) -> Bool {
+        guard #available(iOS 27.1, *) else { return false }
+        return panel.traitCollection.verticalBarEdge != .unspecified
+    }
+
+    func changeHeight(of sheet: UISheetPresentationController, to height: UISheetPresentationController.Detent.Identifier) async {
+        await withCheckedContinuation { continuation in
+            CATransaction.begin()
+            CATransaction.setCompletionBlock { continuation.resume() }
+            sheet.animateChanges { sheet.selectedDetentIdentifier = height }
+            CATransaction.commit()
+        }
+    }
+
+    func assertInlineTitle(
+        _ title: UIView, in panel: UINavigationController, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let bar = panel.navigationBar
+        let frame = title.convert(title.bounds, to: bar)
+        XCTAssertTrue(title.isDescendant(of: bar), file: file, line: line)
+        XCTAssertEqual(frame.midX, bar.bounds.midX, accuracy: 2, file: file, line: line)
+        XCTAssertTrue(bar.bounds.contains(CGPoint(x: frame.midX, y: frame.midY)), file: file, line: line)
+        XCTAssertGreaterThanOrEqual(frame.minX, 52, file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxX, bar.bounds.width - 52, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(frame.height, 34, file: file, line: line)
+    }
+
+    func assertVerticalBar(
+        in panel: UIView, beside content: CGRect, count: Int, window: UIWindow,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // UIKit exposes identifiers on the bar items, but only their buttons have screen positions.
+        let card = panel.convert(panel.bounds, to: window)
+        let buttons = allSubviews(window).compactMap { $0 as? UIButton }.map {
+            $0.convert($0.bounds, to: window)
+        }.filter { !$0.isEmpty && ($0.minX > content.maxX || $0.maxX < content.minX) }
+        XCTAssertEqual(buttons.count, count, "Side controls \(buttons)", file: file, line: line)
+        for button in buttons {
+            XCTAssertTrue(card.contains(button), "Control \(button) outside sheet \(card)", file: file, line: line)
+        }
+    }
+
     func assertSearchPlacement(
         field: CGRect, sheet: CGRect, tabs: CGRect, in window: UIWindow,
         file: StaticString = #filePath, line: UInt = #line
@@ -26,6 +68,11 @@ extension MapSheetPresentationTests {
             XCTAssertLessThanOrEqual(tabs.minY - field.maxY, 22, file: file, line: line)
             XCTAssertEqual(field.midY, (sheet.minY + tabs.minY) / 2, accuracy: 8,
                            "Field \(field), sheet \(sheet), tabs \(tabs)", file: file, line: line)
+        } else if #available(iOS 27.1, *), window.traitCollection.verticalBarEdge != .unspecified {
+            // A floating search card has a wider system margin than a medium or large sheet.
+            XCTAssertEqual(sheet.midX, window.bounds.midX, accuracy: 1, file: file, line: line)
+            XCTAssertGreaterThanOrEqual(sheet.width, window.bounds.width - 64, file: file, line: line)
+            XCTAssertGreaterThanOrEqual(sheet.maxY, window.safeAreaLayoutGuide.layoutFrame.maxY, file: file, line: line)
         } else {
             XCTAssertFalse(sheet.intersects(tabs), file: file, line: line)
         }

@@ -91,6 +91,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
         self.registerForTraitChanges()
 
         if !isSnapshotting && !Self.isRunningTests {
+            updateBannerVisibility()
             appUpdatePresenter.start()
             for name in [UIApplication.didBecomeActiveNotification, UIApplication.significantTimeChangeNotification] {
                 NotificationCenter.default.addObserver(self, selector: #selector(loadRubbishData), name: name, object: nil)
@@ -121,6 +122,18 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
     }
     
+    public override var selectedIndex: Int {
+        didSet { updateBannerVisibility() }
+    }
+
+    public override var selectedViewController: UIViewController? {
+        didSet { updateBannerVisibility() }
+    }
+
+    private func updateBannerVisibility() {
+        appUpdatePresenter.isBannerHidden = selectedViewController === map.rootViewController
+    }
+
     // MARK: - App Update -
 
     /// Unit tests build the tab bar without a network, so they request update prompts themselves.
@@ -187,6 +200,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
     }
 
     public func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        updateBannerVisibility()
         if viewController === map.rootViewController {
             map.mainViewController.resumePanelPresentation()
         }

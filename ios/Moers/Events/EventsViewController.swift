@@ -10,7 +10,6 @@ import Core
 import Events
 import OSLog
 import UIKit
-import SwiftUI
 
 @MainActor
 final class EventsViewController: UIViewController, TabBarItemProvider, CoordinatorAssignable {
@@ -50,6 +49,8 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
     private var searchUpdateTask: Task<Void, Never>?
 
     private var overview = EventOverview([])
+    private let filterBar = EventFilterBar()
+    private var paletteHeight: CGFloat = 0
     private var filter = EventFilter()
     private var searchText = ""
     private var isLoading = true
@@ -61,6 +62,14 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         super.viewDidLoad()
 
         configureView()
+        filterBar.onToggle = { [weak self] item in
+            guard let self else { return }
+            item.option.toggle(in: &filter)
+            applySnapshot(animated: true)
+        }
+        filterBar.update(filter: filter, supportsFree: false)
+        paletteHeight = filterBar.preferredHeight
+        navigationItem.timetableBottomPalette = NavigationBarPalette.make(contentView: filterBar, preferredHeight: paletteHeight)
         configureCollectionView()
         configureDataSource()
         NotificationCenter.default.addObserver(self, selector: #selector(calendarDayChanged), name: .NSCalendarDayChanged, object: nil)
@@ -69,9 +78,17 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         loadData()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let palette = navigationItem.timetableBottomPalette else { return }
+        let height = filterBar.preferredHeight
+        guard abs(height - paletteHeight) > 0.5 else { return }
+        paletteHeight = height
+        NavigationBarPalette.setPreferredHeight(height, of: palette)
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-
         UserActivity.current = UserActivities.configureEvents()
     }
 
@@ -111,14 +128,20 @@ private extension EventsViewController {
     private func configureSearch() {
         searchController.searchResultsUpdater = self
         searchController.delegate = self
+        searchController.searchBar.delegate = self
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.hidesNavigationBarDuringPresentation = false
         searchController.searchBar.placeholder = String(localized: "Search Events")
         searchController.searchBar.searchTextField.clearButtonMode = .whileEditing
 
         navigationItem.searchController = searchController
-        navigationItem.preferredSearchBarPlacement = .stacked
-        navigationItem.hidesSearchBarWhenScrolling = false
+        if #available(iOS 26, *) {
+            navigationItem.preferredSearchBarPlacement = .integratedButton
+            navigationItem.searchBarPlacementAllowsToolbarIntegration = false
+        } else {
+            navigationItem.preferredSearchBarPlacement = .stacked
+            navigationItem.hidesSearchBarWhenScrolling = false
+        }
         definesPresentationContext = true
     }
 
@@ -129,7 +152,6 @@ private extension EventsViewController {
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = .systemBackground
         collectionView.delegate = self
-        if #available(iOS 26, *) { collectionView.topEdgeEffect.style = .hard }
         collectionView.accessibilityIdentifier = "events.list"
         let refreshControl = UIRefreshControl()
         refreshControl.addTarget(self, action: #selector(refreshEvents), for: .valueChanged)
@@ -151,10 +173,6 @@ private extension EventsViewController {
         let loading = UICollectionView.CellRegistration<EventLoadingCell, EventItem> { cell, _, _ in
             cell.startAnimating()
         }
-        let quickFilter = UICollectionView.CellRegistration<EventQuickFilterCell, EventQuickFilter> { [weak self] cell, _, quickFilter in
-            guard let self else { return }
-            cell.configure(with: quickFilter, isSelected: quickFilter.option.isSelected(in: filter))
-        }
         let spotlight = UICollectionView.CellRegistration<EventSpotlightCell, Event> { [calendar] cell, _, event in
             cell.configure(with: event, calendar: calendar)
         }
@@ -172,7 +190,6 @@ private extension EventsViewController {
         dataSource = DataSource(collectionView: collectionView) { collection, indexPath, item in
             switch item {
             case .loading: collection.dequeueConfiguredReusableCell(using: loading, for: indexPath, item: item)
-            case .quickFilter(let filter): collection.dequeueConfiguredReusableCell(using: quickFilter, for: indexPath, item: filter)
             case .spotlight(let event): collection.dequeueConfiguredReusableCell(using: spotlight, for: indexPath, item: event)
             case .event(let event): collection.dequeueConfiguredReusableCell(using: row, for: indexPath, item: event)
             case .empty: collection.dequeueConfiguredReusableCell(using: empty, for: indexPath, item: item)
@@ -251,6 +268,7 @@ private extension EventsViewController {
         referenceDate = now()
         sectionCounts = [:]
 
+        filterBar.update(filter: filter, supportsFree: EventFilterOptions(events: overview.events).supportsFreeFilter)
         var snapshot = Snapshot()
 
         if isLoading && overview.events.isEmpty {
@@ -259,11 +277,6 @@ private extension EventsViewController {
             apply(snapshot, animated: animated)
             return
         }
-
-        snapshot.appendSections([.quickFilters])
-        let options = EventFilterOptions(events: overview.events)
-        let quickFilters = EventQuickFilter.all.filter { $0 != .free || options.supportsFreeFilter }
-        snapshot.appendItems(quickFilters.map { .quickFilter($0) }, toSection: .quickFilters)
 
         let sections = overview.sections(filter: filter, searchText: searchText, calendar: calendar, now: referenceDate)
         if sections.isEmpty {
@@ -353,11 +366,6 @@ private extension EventsViewController {
             : String(localized: "Filter, \(filter.activeFilterCount) active", comment: "Accessibility label. The number is the count of active event filters.")
     }
 
-    private func toggleQuickFilter(_ quickFilter: EventQuickFilter) {
-        quickFilter.option.toggle(in: &filter)
-        applySnapshot(animated: true)
-    }
-
     @objc private func showFilters() {
         let filterViewController = EventFilterViewController(
             filter: filter,
@@ -410,7 +418,6 @@ private extension EventsViewController {
 }
 
 extension EventsViewController: UISearchResultsUpdating {
-
     func updateSearchResults(for searchController: UISearchController) {
         guard pendingSelectedEvent == nil else { return }
         searchText = searchController.searchBar.text ?? ""
@@ -418,7 +425,15 @@ extension EventsViewController: UISearchResultsUpdating {
     }
 }
 
-extension EventsViewController: UISearchControllerDelegate {
+extension EventsViewController: UISearchControllerDelegate, UISearchBarDelegate {
+    // UIKit hides the bottom palette while the search controller is active.
+    func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        let query = searchBar.text
+        searchController.isActive = false
+        searchBar.text = query
+        updateSearchResults(for: searchController)
+    }
+
     func willDismissSearchController(_ searchController: UISearchController) {
         isDismissingSearch = true
     }
@@ -443,9 +458,6 @@ extension EventsViewController: UICollectionViewDelegate {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
 
         switch item {
-        case .quickFilter(let quickFilter):
-            collectionView.deselectItem(at: indexPath, animated: false)
-            toggleQuickFilter(quickFilter)
         case .spotlight(let event), .event(let event):
             showEventDetailViewController(for: event)
         case .loading, .empty:
@@ -485,15 +497,4 @@ private extension EventsViewController {
 
         return sections[index]
     }
-}
-
-#Preview("City events") {
-    let events = [
-        Event(id: 1, name: "Museum tour: art and local history", startDate: Date(), category: "Exhibition"),
-        Event(id: 2, name: "Open stage", startDate: Date().addingTimeInterval(86_400), category: "Music")
-    ]
-    let service = StaticEventService(events: .success(events))
-    let navigation = UINavigationController(rootViewController: EventsViewController(eventService: service))
-    navigation.navigationBar.prefersLargeTitles = true
-    return navigation
 }

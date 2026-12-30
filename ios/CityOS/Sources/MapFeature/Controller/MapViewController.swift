@@ -160,28 +160,25 @@ public class MapViewController: UIViewController, MKMapViewDelegate {
         if let marker = map.view(for: location) { configure(marker, for: location, selected: false) }
     }
 
-    func center(_ coordinate: CLLocationCoordinate2D, above panel: UIView, animated: Bool) {
-        var viewport = map.safeAreaLayoutGuide.layoutFrame
-        let frame = panel.convert(panel.bounds, to: map)
-        // A 400-point side sheet can extend past the midpoint of a landscape phone.
-        // The space beside it is still wide enough for the pin and its label.
-        if frame.width > viewport.width * 0.75 {
-            viewport.size.height = max(0, frame.minY - viewport.minY)
-        } else if frame.midX < viewport.midX {
-            viewport.origin.x = frame.maxX
-            viewport.size.width = map.safeAreaLayoutGuide.layoutFrame.maxX - frame.maxX
-        } else {
-            viewport.size.width = frame.minX - viewport.minX
+    // MapKit uses the margins for its camera center, labels and attribution. A sheet only
+    // needs to add the part of its frame that overlaps the map's own safe area.
+    func updateMargins(around panel: UIView?) {
+        var margins = UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
+        if let panel {
+            let safe = map.safeAreaLayoutGuide.layoutFrame
+            let frame = panel.convert(panel.bounds, to: map)
+            // A 400-point side sheet can extend past the midpoint of a landscape phone.
+            if frame.width > safe.width * 0.75 {
+                // A full-height card covers the map. Retain its last visible region.
+                guard frame.minY > safe.minY + 64 else { return }
+                margins.bottom += max(0, safe.maxY - frame.minY)
+            } else if frame.midX < safe.midX {
+                margins.left += max(0, frame.maxX - safe.minX)
+            } else {
+                margins.right += max(0, safe.maxX - frame.minX)
+            }
         }
-        guard viewport.height > 64, viewport.width > 64 else {
-            map.setCenter(coordinate, animated: animated)
-            return
-        }
-        // Move the camera by the sheet's screen-space offset, keeping zoom and heading.
-        let center = map.convert(map.centerCoordinate, toPointTo: map)
-        let point = map.convert(coordinate, toPointTo: map)
-        let target = CGPoint(x: point.x + center.x - viewport.midX, y: point.y + center.y - viewport.midY)
-        map.setCenter(map.convert(target, toCoordinateFrom: map), animated: animated)
+        map.layoutMargins = margins
     }
 
     // MARK: - Public Methods

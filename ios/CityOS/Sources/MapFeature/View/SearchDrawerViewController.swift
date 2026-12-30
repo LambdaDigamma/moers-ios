@@ -54,7 +54,7 @@ public final class SearchDrawerViewController: UIViewController {
         let sheet = navigationController?.presentingViewController == nil
             ? nil : navigationController?.presentationController as? UISheetPresentationController
         searchDrawer.collectionView.isHidden = sheet?.selectedDetentIdentifier == MapSheetPresentationController.compactDetent
-        container?.updateCompactSheetHeight()
+        container?.updateSheetLayout()
     }
 
     private func configureSearch() {
@@ -226,6 +226,19 @@ extension SearchDrawerViewController: UISearchBarDelegate {
 }
 
 extension SearchDrawerViewController: UICollectionViewDelegate {
+    public func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) {
+        guard #available(iOS 27.1, *) else { return }
+        // Keep the side bar inset for rows only. The scroll indicator belongs at the sheet edge.
+        let automatic = traitCollection.verticalBarEdge == .unspecified
+        if scrollView.automaticallyAdjustsScrollIndicatorInsets != automatic {
+            scrollView.automaticallyAdjustsScrollIndicatorInsets = automatic
+        }
+        let safe = scrollView.adjustedContentInset
+        let insets = automatic ? UIEdgeInsets.zero : UIEdgeInsets(top: safe.top, left: 0, bottom: safe.bottom, right: 0)
+        if scrollView.verticalScrollIndicatorInsets != insets {
+            scrollView.verticalScrollIndicatorInsets = insets
+        }
+    }
     
     public func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         

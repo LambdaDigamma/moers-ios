@@ -45,6 +45,7 @@ public class MapContainerViewController: UISplitViewController {
     private let mapNavigationController: UINavigationController
     private var wantsPanelVisible = false
     private var isTransitioning = false
+    private var hidesSideTabs = false
     private var pendingSearchFocus = false
     private var suspensionCompletions: [() -> Void] = []
 
@@ -55,9 +56,7 @@ public class MapContainerViewController: UISplitViewController {
     ) {
         self.mapViewController = mapViewController
         self.searchViewController = searchViewController
-        self.panelNavigationController = panelNavigationController ?? UINavigationController(
-            navigationBarClass: MapSearchNavigationBar.self, toolbarClass: nil
-        )
+        self.panelNavigationController = panelNavigationController ?? UINavigationController()
         mapNavigationController = UINavigationController(rootViewController: mapViewController)
         super.init(style: .doubleColumn)
         if #available(iOS 27, *) {
@@ -80,7 +79,6 @@ public class MapContainerViewController: UISplitViewController {
         searchSheet.panel = self.panelNavigationController
         for host in sheets { host.transition.sheetDelegate = self }
         clusterSheet.transition.compactHeight = 120
-        detailSheet.transition.compactHeight = 104
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -116,32 +114,13 @@ public class MapContainerViewController: UISplitViewController {
 
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let underTabs = hasBottomPhoneTabs
-        for host in sheets { host.updateBottomEdge(underTabs: underTabs) }
         updatePanelPresentation()
-    }
-
-    private func updateSheetInsets() {
-        // The presentation area already excludes the side tabs. UIKit also insets each page.
-        var insets = UIEdgeInsets.zero
-        if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified {
-            insets.left = -view.safeAreaInsets.left
-            insets.right = -view.safeAreaInsets.right
-        }
-        for page in sheets.compactMap({ $0.panel?.viewControllers.first }) where page.additionalSafeAreaInsets != insets {
-            page.additionalSafeAreaInsets = insets
-        }
-    }
-
-    private var hasBottomPhoneTabs: Bool {
-        guard traitCollection.userInterfaceIdiom == .phone, let window = view.window else { return false }
-        if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified { return false }
-        return view.safeAreaInsets.bottom > window.safeAreaInsets.bottom
     }
 
     public override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            self?.updateSheetLayout()
             self?.centerSelection(animated: false)
         }
     }
@@ -154,7 +133,6 @@ public class MapContainerViewController: UISplitViewController {
         clusterSheet.panel = nil
         clusterCoordinate = nil
         let detent = focusSearch ? UISheetPresentationController.Detent.Identifier.large : MapSheetPresentationController.compactDetent
-        searchSheet.transition.selectedDetentIdentifier = detent
         searchSheet.setDetent(detent, animated: animated)
         wantsPanelVisible = true
         updatePanelPresentation(animated: animated)
@@ -168,6 +146,7 @@ public class MapContainerViewController: UISplitViewController {
         }
         let detail = DetailViewController()
         detail.coordinator = coordinator
+        detail.container = self
         detail.selectedLocation = location
         if let selectedLocation { mapViewController.restoreClustering(for: selectedLocation) }
         selectedLocation = location
@@ -188,10 +167,6 @@ public class MapContainerViewController: UISplitViewController {
     private func showOverlay(_ content: UIViewController, in host: MapSheetHostController, animated: Bool) {
         pendingSearchFocus = false
         panelNavigationController.viewIfLoaded?.endEditing(true)
-        content.navigationItem.rightBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .close, target: self, action: #selector(closeOverlay)
-        )
-        content.navigationItem.rightBarButtonItem?.accessibilityIdentifier = "MapSheetCloseButton"
         // Keep the search and cluster controllers in place, including their scroll positions.
         // Each overlay has its own bar for Close and for actions such as editing an entry.
         host.panel = UINavigationController(rootViewController: content)
@@ -240,15 +215,17 @@ public class MapContainerViewController: UISplitViewController {
         let leaving = !visible || regular != showsRegularMap
         searchSheet.isCovered = detailSheet.panel != nil || clusterSheet.panel != nil
         clusterSheet.isCovered = detailSheet.panel != nil
-        updateSheetInsets()
-        updateCompactSheetHeight()
+        updateSideTabs(visible: visible, animated: animated)
+        updateSheetLayout()
 
         // UIKit must finish removing the top sheet before a tab or width change can move its presenter.
-        if let host = sheets.reversed().first(where: {
-            $0.presentedViewController != nil && (leaving || $0.presentedViewController !== $0.panel)
-        }) {
+        if let host = sheets.reversed().first(where: { host in
+            guard let presented = host.presentedPanel else { return false }
+            let changeBar = (presented.modalPresentationStyle == .formSheet) != usesSystemSheet(host)
+            return leaving || changeBar || !shouldPresent(host) || presented !== host.panel
+        }), let presenter = host.presentedPanel?.presentingViewController {
             isTransitioning = true
-            host.dismiss(animated: animated && !leaving && host.panel == nil) { [weak self] in
+            presenter.dismiss(animated: animated && !leaving && host.panel == nil) { [weak self] in
                 self?.isTransitioning = false
                 self?.updatePanelPresentation(animated: animated)
             }
@@ -261,7 +238,7 @@ public class MapContainerViewController: UISplitViewController {
         }
         if regular != showsRegularMap { updateSearchPlacement(regular: regular) }
         if let host = sheets.first(where: {
-            $0.panel != nil && $0.presentedViewController == nil && ($0 !== searchSheet || !usesSidebar)
+            $0.panel != nil && $0.presentedPanel == nil && shouldPresent($0)
         }) {
             presentSheet(in: host, animated: animated)
         } else {
@@ -272,7 +249,20 @@ public class MapContainerViewController: UISplitViewController {
     private func presentSheet(in host: MapSheetHostController, animated: Bool) {
         guard let panel = host.panel, host.viewIfLoaded?.window != nil else { return }
         isTransitioning = true
-        host.presentPanel(panel, animated: animated && host !== searchSheet) { [weak self] in
+        let systemSheet = usesSystemSheet(host)
+        if host !== searchSheet {
+            let close = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(closeOverlay))
+            close.accessibilityIdentifier = "MapSheetCloseButton"
+            if let detail = panel.viewControllers.first as? DetailViewController {
+                host.transition.compactHeight = systemSheet ? 76 : 104
+                detail.configureBar(close: close, vertical: systemSheet)
+            } else {
+                let item = panel.viewControllers.first?.navigationItem
+                item?.leftBarButtonItem = systemSheet ? close : nil
+                item?.rightBarButtonItem = systemSheet ? nil : close
+            }
+        }
+        host.presentPanel(panel, systemSheet: systemSheet, animated: animated && host !== searchSheet) { [weak self] in
             guard let self else { return }
             isTransitioning = false
             if host !== searchSheet { centerSelection(animated: animated) }
@@ -284,10 +274,12 @@ public class MapContainerViewController: UISplitViewController {
         let host = selectedLocation == nil ? clusterSheet : detailSheet
         guard let coordinate = selectedLocation?.coordinate ?? clusterCoordinate,
               let panel = host.panel?.viewIfLoaded, panel.window != nil else { return }
-        mapViewController.center(coordinate, above: panel, animated: animated)
+        // MapKit centers within its margins. Applying another offset would move the pin twice.
+        mapViewController.updateMargins(around: panel)
+        mapViewController.map.setCenter(coordinate, animated: animated)
     }
 
-    func updateCompactSheetHeight() {
+    func updateSheetLayout() {
         // Below 104 pt UIKit floats the sheet behind the tabs. Keep the sheet attached and
         // take the excess out of the bottom inset while the top sheet shows just its title row.
         var minimum: CGFloat = 0
@@ -299,6 +291,11 @@ public class MapContainerViewController: UISplitViewController {
         let row = active === searchSheet ? measured : active?.compactTitleHeight ?? minimum
         let inset = detent == MapSheetPresentationController.compactDetent ? min(0, row - minimum) : 0
         if abs(additionalSafeAreaInsets.bottom - inset) > 0.5 { additionalSafeAreaInsets.bottom = inset }
+        if let panel = active?.presentedPanel?.viewIfLoaded, panel.window != nil {
+            mapViewController.updateMargins(around: panel)
+        } else if usesSidebar {
+            mapViewController.updateMargins(around: nil)
+        }
         guard abs(searchSheet.transition.compactHeight - height) > 0.5 else { return }
         searchSheet.transition.compactHeight = height
         searchSheet.sheet?.invalidateDetents()
@@ -337,31 +334,9 @@ public class MapContainerViewController: UISplitViewController {
         }
     }
 
-    // MARK: - Private Methods
-
     public func loadData() {
-        
-        self.locations.removeAll()
-        
-        Task {
-            
-            await self.loadEntries()
-            self.loadPetrolStations()
-            await self.loadCameras()
-            
-        }
-        
-    }
-    
-    // MARK: - Public Methods
-    
-    public func addLocation(_ location: Location) {
-        
-        self.locations.append(location)
-        
-        self.mapViewController.addLocation(location)
-        self.searchViewController.addLocation(location)
-        
+        locations.removeAll()
+        Task { await loadLocations() }
     }
 
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
@@ -369,100 +344,37 @@ public class MapContainerViewController: UISplitViewController {
 }
 
 private extension MapContainerViewController {
-    func loadEntries() async {
-        
-        do {
-            
-            let entries = try await entryManager.get()
-            
-            self.searchViewController.didReceiveEntries(entries)
-            self.mapViewController.didReceiveEntries(entries)
-            
-            self.locations = self.locations.filter { !($0 is Entry) }
-            self.locations.append(contentsOf: entries)
-            
-        } catch {
-            print(error.localizedDescription)
-        }
-        
+    var hasSideBar: Bool {
+        guard #available(iOS 27.1, *), traitCollection.userInterfaceIdiom == .phone else { return false }
+        return traitCollection.verticalBarEdge != .unspecified
     }
-    
-    func loadCameras() async {
 
-        do {
-            let cameras = try await cameraManager.getCameras(shouldReload: false)
+    var usesVerticalBar: Bool { hasSideBar && !usesWideLayout }
 
-            self.searchViewController.didReceiveCameras(cameras)
-            self.mapViewController.didReceiveCameras(cameras)
-
-            self.locations = self.locations.filter { !($0 is Camera) }
-            self.locations.append(contentsOf: cameras)
-        } catch {
-            print(error.localizedDescription)
-        }
-
+    func updateSideTabs(visible: Bool, animated: Bool) {
+        guard #available(iOS 27.1, *), let tabBarController else { return }
+        let hidden = visible && usesVerticalBar && (detailSheet.panel != nil || clusterSheet.panel != nil)
+        guard hidden != hidesSideTabs else { return }
+        hidesSideTabs = hidden
+        tabBarController.setTabBarHidden(hidden, animated: animated)
     }
-    
-    func loadPetrolStations() {
-        
-        Task {
-            do {
-                let preferredPetrolType = petrolManager.petrolType
-                
-                let petrolStations = try await petrolManager.getPetrolStations(
-                    coordinate: CLLocationCoordinate2D(latitude: 51.4516, longitude: 6.6255),
-                    radius: 10,
-                    sorting: .distance,
-                    type: preferredPetrolType,
-                    shouldReload: false
-                )
-                
-                await MainActor.run {
-                    
-                    let stations = petrolStations.map { (petrolStation: FuelFeature.PetrolStation) in
-                        
-                        return MapFeature.PetrolStationViewModel(
-                            id: petrolStation.id,
-                            name: petrolStation.name,
-                            brand: petrolStation.name,
-                            street: petrolStation.street,
-                            place: petrolStation.place,
-                            houseNumber: petrolStation.houseNumber,
-                            postCode: petrolStation.postCode,
-                            lat: petrolStation.lat, lng: petrolStation.lng,
-                            // The fuel service measures from the city center. LocationManager supplies the user's distance.
-                            dist: nil,
-                            diesel: petrolStation.diesel,
-                            e5: petrolStation.e5,
-                            e10: petrolStation.e10,
-                            price: petrolStation.price,
-                            isOpen: petrolStation.isOpen,
-                            wholeDay: petrolStation.wholeDay,
-                            openingTimes: (petrolStation.openingTimes ?? []).map { openingTime in
-                                MapFeature.PetrolStationViewModel.TimeEntry(
-                                    text: openingTime.text, start: openingTime.start, end: openingTime.end
-                                )
-                            },
-                            overrides: petrolStation.overrides,
-                            state: petrolStation.state
-                        )
-                        
-                    }
-                    
-                    self.searchViewController.didReceivePetrolStations(stations)
-                    self.mapViewController.didReceivePetrolStations(stations)
-                    
-                    self.locations = self.locations.filter { !($0 is MapFeature.PetrolStationViewModel) }
-                    self.locations.append(contentsOf: stations)
-                    
-                }
-            } catch {
-                print("Error loading petrol stations: \(error.localizedDescription)")
-            }
-        }
-        
+
+    func usesSystemSheet(_ host: MapSheetHostController) -> Bool {
+        host !== searchSheet && usesVerticalBar
     }
-    
+
+    func shouldPresent(_ host: MapSheetHostController) -> Bool {
+        if host === searchSheet { return !usesSidebar }
+        // The tab controller presents one vertical bar at a time. Keep a covered group's
+        // controller and scroll position for when the place above it closes.
+        return !usesVerticalBar || !host.isCovered
+    }
+
+    var hasBottomPhoneTabs: Bool {
+        guard traitCollection.userInterfaceIdiom == .phone, let window = view.window else { return false }
+        if hasSideBar { return false }
+        return view.safeAreaInsets.bottom > window.safeAreaInsets.bottom
+    }
 }
 
 extension MapContainerViewController: UISplitViewControllerDelegate {
@@ -485,7 +397,7 @@ extension MapContainerViewController: UISheetPresentationControllerDelegate {
     public func sheetPresentationControllerDidChangeSelectedDetentIdentifier(_ sheet: UISheetPresentationController) {
         guard let host = sheets.first(where: { $0.panel === sheet.presentedViewController }) else { return }
         host.transition.selectedDetentIdentifier = sheet.selectedDetentIdentifier ?? .medium
-        updateCompactSheetHeight()
+        updateSheetLayout()
         if host === searchSheet, sheet.selectedDetentIdentifier == MapSheetPresentationController.compactDetent {
             searchViewController.searchController.searchBar.resignFirstResponder()
         }

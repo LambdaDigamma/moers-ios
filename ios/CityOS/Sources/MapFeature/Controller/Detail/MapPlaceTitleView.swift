@@ -4,6 +4,7 @@ import UIKit
 final class MapPlaceTitleView: UIStackView {
     private let nameLabel = UILabel()
     private let categoryLabel = UILabel()
+    private var actionsExpanded: Bool?
 
     init(multiline: Bool) {
         super.init(frame: .zero)
@@ -36,6 +37,21 @@ final class MapPlaceTitleView: UIStackView {
         categoryLabel.text = subtitle
         categoryLabel.isHidden = subtitle.isEmpty
         invalidateIntrinsicContentSize()
+    }
+
+    // Both camera detents can be small enough for UIKit to describe them as collapsed.
+    func setCameraActionsExpanded(_ expanded: Bool?, toggle: @escaping () -> Bool) {
+        guard actionsExpanded != expanded else { return }
+        actionsExpanded = expanded
+        if #available(iOS 18, *) {
+            nameLabel.accessibilityExpandedStatus = expanded.map { $0 ? .expanded : .collapsed } ?? .unsupported
+        }
+        guard let expanded else {
+            nameLabel.accessibilityCustomActions = nil
+            return
+        }
+        let name = expanded ? String(localized: "Hide actions", bundle: .module) : String(localized: "Show actions", bundle: .module)
+        nameLabel.accessibilityCustomActions = [UIAccessibilityCustomAction(name: name) { _ in toggle() }]
     }
 
     override var intrinsicContentSize: CGSize {

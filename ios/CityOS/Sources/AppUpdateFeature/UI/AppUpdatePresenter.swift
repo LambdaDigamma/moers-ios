@@ -82,10 +82,18 @@ public final class AppUpdatePresenter: NSObject, UIAdaptivePresentationControlle
 
     // MARK: - Banner
 
+    /// Temporarily hides the banner without dismissing the update.
+    public var isBannerHidden = false {
+        didSet {
+            guard oldValue != isBannerHidden else { return }
+            updateBanner(controller.banner)
+        }
+    }
+
     private func updateBanner(_ presentation: AppUpdatePresentation?) {
         guard let tabBarController else { return }
 
-        guard let presentation else {
+        guard !isBannerHidden, let presentation else {
             removeBanner(from: tabBarController)
             return
         }

@@ -11,9 +11,16 @@ public final class DetailViewController: UITableViewController {
     @LazyInjected(\.entryManager) private var entryManager
     @LazyInjected(\.petrolService) private var petrolService
     public weak var coordinator: MapCoordintor?
+    weak var container: MapContainerViewController?
     private let placeHeader = MapPlaceHeaderView()
     private let barTitle = MapPlaceTitleView(multiline: false)
     private var sections: [MapPlaceSection] = []
+    private(set) var actionsHeight: CGFloat = 210
+    private(set) var summaryHeight: CGFloat = 0
+    private lazy var shareButton = UIBarButtonItem(systemItem: .action, primaryAction: UIAction { [weak self] _ in
+        self?.sharePlace()
+    })
+    private var verticalShareGroup: UIBarButtonItemGroup?
     private var authorizationTask: Task<Void, Never>?
     private var distanceTask: Task<Void, Never>?
     public var selectedLocation: Location? {
@@ -26,13 +33,27 @@ public final class DetailViewController: UITableViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    func configureBar(close: UIBarButtonItem, vertical: Bool) {
+        shareButton.accessibilityIdentifier = "MapPlaceShare"
+        // Set the title before UIKit starts the presentation. Recheck the fit after layout.
+        navigationItem.titleView = vertical ? nil : barTitle
+        placeHeader.usesNavigationTitle = !vertical
+        if vertical {
+            navigationItem.rightBarButtonItem = nil
+            navigationItem.leadingItemGroups = [UIBarButtonItemGroup(barButtonItems: [close], representativeItem: nil)]
+            verticalShareGroup = UIBarButtonItemGroup(barButtonItems: [shareButton], representativeItem: nil)
+            navigationItem.pinnedTrailingGroup = verticalShareGroup
+        } else {
+            verticalShareGroup = nil
+            navigationItem.pinnedTrailingGroup = nil
+            navigationItem.leftBarButtonItem = shareButton
+            navigationItem.rightBarButtonItem = close
+        }
+    }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .action, primaryAction: UIAction { [weak self] _ in
-            self?.sharePlace()
-        })
-        navigationItem.leftBarButtonItem?.accessibilityIdentifier = "MapPlaceShare"
         if #available(iOS 27, *) {
             navigationItem.navigationBarMinimization.minimizationBehavior = .never
         }
@@ -49,28 +70,55 @@ public final class DetailViewController: UITableViewController {
 
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let sheet = navigationController?.presentationController as? MapSheetPresentationController
+        let sheet = navigationController?.presentingViewController == nil
+            ? nil : navigationController?.presentationController as? UISheetPresentationController
         let large = sheet?.selectedDetentIdentifier == .large
         let compact = sheet?.selectedDetentIdentifier == MapSheetPresentationController.compactDetent
         let inline = !large && fitsInNavigationBar
         let title = inline ? barTitle : nil
         if navigationItem.titleView !== title { navigationItem.titleView = title }
-        placeHeader.usesNavigationTitle = inline
-        placeHeader.showsLargeTitle = large
-        placeHeader.showsActions = !compact && (sheet != nil || view.safeAreaLayoutGuide.layoutFrame.height >= 130)
+        // A single row on Duo has space for Close. Adding Share would put both in the overflow menu.
+        let shareGroup = compact ? nil : verticalShareGroup
+        if navigationItem.pinnedTrailingGroup !== shareGroup { navigationItem.pinnedTrailingGroup = shareGroup }
+        // UIStackView otherwise defers hiding the title until the sheet animation finishes.
+        // Measure the header in its final state so the buttons cannot absorb the old title height.
+        UIView.performWithoutAnimation {
+            placeHeader.usesNavigationTitle = inline
+            placeHeader.showsLargeTitle = large
+            placeHeader.showsActions = !compact && (sheet != nil || view.safeAreaLayoutGuide.layoutFrame.height >= 130)
+        }
         tableView.isScrollEnabled = placeHeader.showsActions
         tableView.alpha = compact && inline ? 0 : 1
         sizeHeader()
 
         // Use the resting inset. Scrolling must not change the height of the card.
-        let height = tableView.adjustedContentInset.top + placeHeader.bounds.height + 8
-        sheet?.fitPlaceContent(to: height)
+        guard let sheet else { return }
+        let heading = inline ? barTitle : placeHeader.summary
+        heading.setCameraActionsExpanded(selectedLocation is Camera ? !compact : nil) { [weak self] in
+            guard let host = self?.container?.detailSheet, host.sheet != nil else { return false }
+            host.setDetent(compact ? MapSheetPresentationController.actionsDetent : MapSheetPresentationController.compactDetent,
+                           animated: true)
+            return true
+        }
+        container?.updateSheetLayout()
+        let height = ceil(tableView.adjustedContentInset.top + placeHeader.bounds.height + 8)
+        if sheet.selectedDetentIdentifier == MapSheetPresentationController.actionsDetent {
+            guard actionsHeight != height else { return }
+            actionsHeight = height
+        } else if compact {
+            guard summaryHeight != height else { return }
+            summaryHeight = height
+        } else {
+            return
+        }
+        sheet.invalidateDetents()
     }
 
     private var fitsInNavigationBar: Bool {
         guard let bar = navigationController?.navigationBar, !bar.isHidden else { return false }
         if #available(iOS 27.1, *), traitCollection.verticalBarEdge != .unspecified { return false }
         // Reserve a standard button and its margins at each end. Long names and large type wrap below the bar.
+        guard !bar.bounds.isEmpty else { return navigationItem.titleView === barTitle }
         let size = barTitle.intrinsicContentSize
         return size.width <= bar.bounds.width - 144 && size.height <= min(52, bar.bounds.height)
     }
@@ -91,7 +139,7 @@ public final class DetailViewController: UITableViewController {
         ]
         guard let url = components?.url else { return }
         let share = UIActivityViewController(activityItems: [location.name, url], applicationActivities: nil)
-        share.popoverPresentationController?.barButtonItem = navigationItem.leftBarButtonItem
+        share.popoverPresentationController?.barButtonItem = shareButton
         present(share, animated: true)
     }
 
@@ -120,11 +168,13 @@ public final class DetailViewController: UITableViewController {
         distanceTask?.cancel()
         guard let location = selectedLocation else { return }
         var actions: [MapPlaceAction] = [.route]
+        var facts: MapStationFactsView?
         if let entry = location as? Entry {
             if phoneURL(for: entry) != nil { actions.append(.call) }
             if websiteURL(for: entry) != nil { actions.append(.website) }
             sections = entrySections(entry)
         } else if let station = location as? PetrolStationViewModel {
+            facts = MapStationFactsView(fuel: petrolService.petrolType.name, price: station.price, isOpen: station.isOpen)
             sections = stationSections(station)
         } else {
             sections = []
@@ -133,9 +183,9 @@ public final class DetailViewController: UITableViewController {
         tableView.accessibilityLabel = sections.isEmpty ? String(localized: "Actions", bundle: .module) : nil
         tableView.showsVerticalScrollIndicator = !sections.isEmpty
         tableView.alwaysBounceVertical = !sections.isEmpty
-        let subtitle = UIProperties.detailSubtitle(for: location)
+        let subtitle = UIProperties.detailSubtitle(for: location, showsOpeningStatus: facts == nil)
         barTitle.configure(title: location.name, subtitle: subtitle)
-        placeHeader.configure(title: location.name, subtitle: subtitle, availableActions: actions)
+        placeHeader.configure(title: location.name, subtitle: subtitle, availableActions: actions, facts: facts)
         tableView.reloadData()
         sizeHeader()
         calculateETA(to: location.location.coordinate)
@@ -286,11 +336,8 @@ private extension DetailViewController {
     }
 
     func stationSections(_ station: PetrolStationViewModel) -> [MapPlaceSection] {
-        let price = station.price?.formatted(.currency(code: "EUR")) ?? String(localized: "n/a", bundle: .module)
-        return [
-            MapPlaceSection(title: String(localized: "Price", bundle: .module),
-                            rows: [MapPlaceRow(title: petrolService.petrolType.name, detail: price, symbol: "fuelpump")]),
-            MapPlaceSection(title: String(localized: "Address", bundle: .module), rows: [
+        [
+            MapPlaceSection(title: nil, rows: [
                 MapPlaceRow(title: address(street: station.street, number: station.houseNumber,
                                           postcode: station.postCode.map(String.init) ?? "", place: station.place),
                             detail: String(localized: "Germany", bundle: .module), symbol: "mappin")

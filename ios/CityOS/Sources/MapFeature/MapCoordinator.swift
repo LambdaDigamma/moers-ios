@@ -26,14 +26,9 @@ public class MapCoordintor: Coordinator {
     public let mainViewController: MapContainerViewController
     
     @MainActor
-    public convenience init() {
-        self.init(navigationController: CoordinatedNavigationController(
-            navigationBarClass: MapSearchNavigationBar.self, toolbarClass: nil
-        ))
-    }
-
-    @MainActor
-    public init(navigationController: CoordinatedNavigationController) {
+    public init(
+        navigationController: CoordinatedNavigationController = CoordinatedNavigationController()
+    ) {
     
         self.navigationController = navigationController
         

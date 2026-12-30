@@ -1,5 +1,17 @@
 # Papercuts
 
+## City event details trigger a SwiftUI frame warning
+
+On 29 December 2026, Xcode reported `Invalid frame dimension (negative or non-finite)` when the event detail view changed its safe area insets. The warning occurs on `master` at `58faad9e` and on PR #117. The layout assertions passed. The iPhone screenshots showed no visible defect.
+
+Run `EventsTests/EventDetailLayoutTests/testTextAndScrollClearanceFollowInsetOnlyChanges` with the Moers scheme and `FullTestPlan` on an iPhone 17 Pro simulator with iOS 27.3. The English and German runs both report the warning at `EventDetailLayoutTests.swift:46` during `layoutIfNeeded()`. Trace the invalid size to the view that sets it.
+
+## A park name overlaps the map credits on iPad
+
+On 30 December 2026, the map credits were visible beside the camera card. At one zoom level, the label for Schlosspark Moers overlapped the last letters of the legal link.
+
+On the iOS 27.3 iPad simulator, use the German interface in landscape at 1210 × 834 points. Open Map, search for Kastell and select the 360° camera. Check the end of “Rechtl. Informationen” at the lower left of the visible map. Compare the same scale in a standalone MapKit view before changing the sheet margins.
+
 ## City map sometimes receives unreadable fuel data
 
 On 29 December 2026, the iPad simulator showed cameras but no fuel stations. The app log reported a decoding failure when loading the stations. The same simulator displayed the stations earlier. The failure makes a search for a known station look like a search with no matches.

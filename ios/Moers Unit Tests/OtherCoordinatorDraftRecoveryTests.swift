@@ -27,11 +27,15 @@ final class OtherCoordinatorDraftRecoveryTests: XCTestCase {
         window = UIWindow(windowScene: scene)
         window.rootViewController = coordinator.navigationController
         window.makeKeyAndVisible()
-        await Task.yield()
+        try await waitForAppearance(of: XCTUnwrap(coordinator.otherViewController))
     }
 
     override func tearDown() async throws {
-        coordinator?.navigationController.dismiss(animated: false)
+        if let navigation = coordinator?.navigationController, navigation.presentedViewController != nil {
+            await withCheckedContinuation { continuation in
+                navigation.dismiss(animated: false) { continuation.resume() }
+            }
+        }
         window?.isHidden = true
         window?.rootViewController = nil
         window = nil
@@ -75,8 +79,8 @@ final class OtherCoordinatorDraftRecoveryTests: XCTestCase {
         XCTAssertEqual(addEntry.accessibilityLabel, String(localized: "Add entry", bundle: .main))
         let indexPath = try XCTUnwrap(list.indexPath(for: addEntry))
         other.collectionView(list, didSelectItemAt: indexPath)
-        await Task.yield()
-        XCTAssertTrue(coordinator.navigationController.topViewController is EntryOnboardingLocationMenuViewController)
+        let onboarding = try XCTUnwrap(coordinator.navigationController.topViewController as? EntryOnboardingLocationMenuViewController)
+        try await waitForAppearance(of: onboarding)
         XCTAssertNil(coordinator.navigationController.presentedViewController)
     }
 
@@ -84,11 +88,21 @@ final class OtherCoordinatorDraftRecoveryTests: XCTestCase {
         let navigation = coordinator.navigationController
         XCTAssertNil(navigation.presentedViewController)
         coordinator.showAddEntry()
-        await Task.yield()
         let alert = try XCTUnwrap(navigation.presentedViewController as? UIAlertController)
+        try await waitForAppearance(of: alert)
         XCTAssertEqual(alert.actions.count, 2)
         XCTAssertTrue(alert.actions.contains { $0.style == .cancel })
         XCTAssertTrue(alert.actions.contains { $0.style == .default })
         XCTAssertEqual(navigation.viewControllers.count, 1)
+    }
+
+    // UIKit can finish an appearance transition on the next run loop even with animations off.
+    private func waitForAppearance(of controller: UIViewController, file: StaticString = #filePath, line: UInt = #line) async throws {
+        for _ in 0..<60 {
+            if controller.viewIfLoaded?.window === window, !controller.isBeingPresented,
+               !controller.isMovingToParent, controller.transitionCoordinator == nil { return }
+            try await Task.sleep(for: .milliseconds(16))
+        }
+        XCTFail("The view controller did not finish appearing in the test window.", file: file, line: line)
     }
 }

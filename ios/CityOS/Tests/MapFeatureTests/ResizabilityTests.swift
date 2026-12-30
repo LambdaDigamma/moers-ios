@@ -16,12 +16,13 @@ final class ResizabilityTests: XCTestCase {
         for direction: UISemanticContentAttribute in [.forceLeftToRight, .forceRightToLeft] {
             controller.view.semanticContentAttribute = direction
             for insets in [
-                UIEdgeInsets(top: 0, left: 96, bottom: 0, right: 0),
-                UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 96)
+                UIEdgeInsets(top: 44, left: 96, bottom: 34, right: 0),
+                UIEdgeInsets(top: 20, left: 0, bottom: 44, right: 96)
             ] {
                 controller.additionalSafeAreaInsets = insets
                 controller.view.setNeedsLayout()
                 controller.view.layoutIfNeeded()
+                XCTAssertEqual(controller.scrollView.frame, controller.view.bounds)
                 let safeFrame = controller.view.safeAreaLayoutGuide.layoutFrame
                 for field in [controller.nameTextField, controller.websiteTextField, controller.phoneTextField] {
                     let frame = field.convert(field.bounds, to: controller.view)

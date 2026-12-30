@@ -9,7 +9,6 @@ import Foundation
 
 nonisolated enum EventSection: Hashable {
     case loading
-    case quickFilters
     case spotlights
     case today
     case tomorrow
@@ -20,7 +19,7 @@ nonisolated enum EventSection: Hashable {
 
     var title: String? {
         switch self {
-        case .loading, .quickFilters, .empty:
+        case .loading, .empty:
             return nil
         case .spotlights:
             return String(localized: "Spotlight")

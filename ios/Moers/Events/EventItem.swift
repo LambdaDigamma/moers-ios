@@ -10,7 +10,6 @@ import Events
 
 nonisolated enum EventItem: Hashable {
     case loading
-    case quickFilter(EventQuickFilter)
     case spotlight(Event)
     case event(Event)
     case empty(title: String, message: String)
@@ -19,8 +18,6 @@ nonisolated enum EventItem: Hashable {
         switch (lhs, rhs) {
         case (.loading, .loading):
             return true
-        case (.quickFilter(let lhsFilter), .quickFilter(let rhsFilter)):
-            return lhsFilter == rhsFilter
         case (.spotlight(let lhsEvent), .spotlight(let rhsEvent)):
             return lhsEvent.id == rhsEvent.id
         case (.event(let lhsEvent), .event(let rhsEvent)):
@@ -36,9 +33,6 @@ nonisolated enum EventItem: Hashable {
         switch self {
         case .loading:
             hasher.combine(0)
-        case .quickFilter(let quickFilter):
-            hasher.combine(1)
-            hasher.combine(quickFilter)
         case .spotlight(let event):
             hasher.combine(2)
             hasher.combine(event.id)

@@ -35,6 +35,12 @@ final class EventSpotlightCell: UICollectionViewCell {
         updateImageVisibility()
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        imageView.layer.borderWidth = 1 / max(1, traitCollection.displayScale)
+        imageView.layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
+    }
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }

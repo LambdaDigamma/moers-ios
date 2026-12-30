@@ -1,22 +1,24 @@
 import UIKit
 
 final class MapPlaceHeaderView: UIView {
-    private let summary = MapPlaceTitleView(multiline: true)
+    let summary = MapPlaceTitleView(multiline: true)
     private lazy var topSpacing = stack.topAnchor.constraint(equalTo: topAnchor)
     var usesNavigationTitle = false {
         didSet {
             guard oldValue != usesNavigationTitle else { return }
             summary.isHidden = usesNavigationTitle
-            topSpacing.constant = usesNavigationTitle ? 10 : 0
+            updateTopSpacing()
         }
     }
     private let actions = UIStackView()
+    private var stationFacts: MapStationFactsView?
     private let stack = UIStackView()
     var performAction: ((MapPlaceAction) -> Void)?
     var showsActions = true {
         didSet {
             guard oldValue != showsActions else { return }
             actions.isHidden = !showsActions
+            stationFacts?.isHidden = !showsActions
         }
     }
     private var routeButton: UIButton?
@@ -36,10 +38,15 @@ final class MapPlaceHeaderView: UIView {
         stack.addArrangedSubview(summary)
         stack.addArrangedSubview(actions)
         addSubview(stack)
+        // The inset-grouped rows already reserve the side bar. Use that space once.
+        let leading = stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16)
+        let trailing = stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16)
+        leading.priority = .defaultHigh
+        trailing.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            topSpacing,
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            topSpacing, leading, trailing,
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: safeAreaLayoutGuide.trailingAnchor),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
         ])
     }
@@ -53,8 +60,18 @@ final class MapPlaceHeaderView: UIView {
         traits.userInterfaceStyle == .dark && traits.accessibilityContrast == .normal ? .systemCyan : .systemBlue
     }
 
+    private func updateTopSpacing() {
+        // With the bar at the side, the large heading needs its own space below the grabber.
+        if #available(iOS 27.1, *), showsLargeTitle, traitCollection.verticalBarEdge != .unspecified {
+            topSpacing.constant = UIFont.preferredFont(forTextStyle: .title1, compatibleWith: traitCollection).lineHeight
+        } else {
+            topSpacing.constant = usesNavigationTitle ? 10 : 0
+        }
+    }
+
     private func updatePresentation() {
         summary.setLarge(showsLargeTitle)
+        updateTopSpacing()
         let tint = showsLargeTitle ? UIColor.systemBlue : Self.mapTint
         for case let button as UIButton in actions.arrangedSubviews {
             button.configuration?.baseForegroundColor = button === routeButton ? .white : tint
@@ -68,7 +85,13 @@ final class MapPlaceHeaderView: UIView {
         routeButton?.accessibilityValue = duration
     }
 
-    func configure(title: String, subtitle: String, availableActions: [MapPlaceAction]) {
+    func configure(title: String, subtitle: String, availableActions: [MapPlaceAction], facts: MapStationFactsView? = nil) {
+        stationFacts?.removeFromSuperview()
+        stationFacts = facts
+        if let facts {
+            facts.isHidden = !showsActions
+            stack.addArrangedSubview(facts)
+        }
         summary.configure(title: title, subtitle: subtitle)
         actions.arrangedSubviews.forEach { actions.removeArrangedSubview($0); $0.removeFromSuperview() }
         routeButton = nil
@@ -101,6 +124,9 @@ final class MapPlaceHeaderView: UIView {
                 routeButton = button
             }
             actions.addArrangedSubview(button)
+        }
+        if actions.arrangedSubviews.count == 1 {
+            routeButton?.configuration?.cornerStyle = .capsule
         }
     }
 

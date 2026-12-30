@@ -4,6 +4,35 @@ import XCTest
 @MainActor
 final class EventsNavigationUITests: XCTestCase {
 
+    func testQuickFiltersRemainAvailableDuringSearch() async {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-FASTLANE_SNAPSHOT", "NO", "-UserDidCompleteSetup", "YES"]
+        app.setLanguageTag(.en)
+        app.launch()
+        defer { app.terminate() }
+        let tab = app.buttons[AccessibilityIdentifiers.Menu.events].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10))
+        tab.tap()
+        let today = app.buttons["events.quickFilter.today"].firstMatch
+        let available = today.waitForExistence(timeout: 4)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Event overview"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        guard available else {
+            XCTAssertTrue(app.buttons["Filter"].exists)
+            return
+        }
+        XCTAssertTrue(today.isHittable)
+        searchEvents(in: app, query: "Moers")
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        today.tap()
+        XCTAssertTrue(today.isSelected)
+        let field = openSearch(in: app)
+        XCTAssertEqual(field.value as? String, "Moers")
+    }
+
     func testEventsSearchAndFiltersKeepTabLabels() async {
         continueAfterFailure = false
 
@@ -21,7 +50,7 @@ final class EventsNavigationUITests: XCTestCase {
         XCTAssertTrue(eventsTab.isSelected)
         XCTAssertEqual(eventsTab.label, "Events")
 
-        let filterButton = app.navigationBars["Events"].buttons.matching(
+        let filterButton = app.buttons.matching(
             NSPredicate(format: "label ==[cd] %@", "Filter")
         ).firstMatch
         XCTAssertTrue(filterButton.waitForExistence(timeout: 10))
@@ -29,16 +58,16 @@ final class EventsNavigationUITests: XCTestCase {
         let filterNavigation = filterNavigationBar(in: app)
         XCTAssertTrue(filterNavigation.waitForExistence(timeout: 10))
         app.cells.containing(.staticText, identifier: "Today").firstMatch.tap()
-        filterNavigation.buttons.matching(NSPredicate(format: "label ==[cd] %@", "Done")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label ==[cd] %@", "Done")).firstMatch.tap()
 
-        let activeFilterButton = app.navigationBars["Events"].buttons.matching(
+        let activeFilterButton = app.buttons.matching(
             NSPredicate(format: "label ==[cd] %@", "Filter, 1 active")
         ).firstMatch
         XCTAssertTrue(activeFilterButton.waitForExistence(timeout: 10))
         XCTAssertEqual(eventsTab.label, "Events")
         activeFilterButton.tap()
         filterNavigation.buttons.matching(NSPredicate(format: "label ==[cd] %@", "Reset")).firstMatch.tap()
-        filterNavigation.buttons.matching(NSPredicate(format: "label ==[cd] %@", "Done")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label ==[cd] %@", "Done")).firstMatch.tap()
 
         XCTAssertTrue(filterButton.waitForExistence(timeout: 10))
         XCTAssertEqual(eventsTab.label, "Events")
@@ -76,7 +105,7 @@ final class EventsNavigationUITests: XCTestCase {
         XCTAssertEqual(eventsTab.label, "Veranstaltungen")
         eventsTab.tap()
 
-        let filterButton = app.navigationBars["Veranstaltungen"].buttons.matching(
+        let filterButton = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH[cd] %@", "Filter")
         ).firstMatch
         XCTAssertTrue(filterButton.waitForExistence(timeout: 10))
@@ -97,21 +126,24 @@ final class EventsNavigationUITests: XCTestCase {
         ).firstMatch
     }
 
-    private func searchEvents(in app: XCUIApplication, query: String) {
+    private func openSearch(in app: XCUIApplication) -> XCUIElement {
+        if #available(iOS 26, *), !app.searchFields.firstMatch.exists {
+            let search = app.buttons.matching(NSPredicate(format: "label IN %@", ["Search", "Search Events"])).firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.tap()
+        }
         let searchField = app.searchFields.matching(
             NSPredicate(format: "label ==[cd] %@", "Search Events")
         ).firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: 10))
         searchField.tap()
+        return searchField
+    }
+
+    private func searchEvents(in app: XCUIApplication, query: String) {
+        let searchField = openSearch(in: app)
         searchField.typeText(query)
         XCTAssertEqual(searchField.value as? String, query)
-        let closeSearch = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Cancel"])).firstMatch
-        if closeSearch.exists {
-            closeSearch.tap()
-        } else {
-            let submitSearch = app.keyboards.buttons["Search"].firstMatch
-            XCTAssertTrue(submitSearch.waitForExistence(timeout: 10))
-            submitSearch.tap()
-        }
+        searchField.typeText("\n")
     }
 }

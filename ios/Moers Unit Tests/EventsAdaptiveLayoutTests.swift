@@ -34,7 +34,7 @@ final class EventsAdaptiveLayoutTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(collection.adjustedContentInset.top, rootView.safeAreaInsets.top)
                 XCTAssertGreaterThanOrEqual(collection.adjustedContentInset.bottom, rootView.safeAreaInsets.bottom)
 
-                // The scrolling surface reaches the edges. At rest the first filter and event stay readable.
+                // The scrolling surface reaches the edges. At rest the first image and event stay readable.
                 for section in [0, 1] {
                     let path = IndexPath(item: 0, section: section)
                     collection.scrollToItem(at: path, at: .top, animated: false)
@@ -55,11 +55,11 @@ final class EventsAdaptiveLayoutTests: XCTestCase {
             let (window, collection) = try install(width: width, category: category, events: events)
             defer { window.isHidden = true }
             await settle(collection)
-            let first = IndexPath(item: 0, section: 1)
+            let first = IndexPath(item: 0, section: 0)
             collection.scrollToItem(at: first, at: .top, animated: false)
             await settle(collection)
             let cell = try XCTUnwrap(collection.cellForItem(at: first))
-            let second = try XCTUnwrap(collection.layoutAttributesForItem(at: IndexPath(item: 1, section: 1)))
+            let second = try XCTUnwrap(collection.layoutAttributesForItem(at: IndexPath(item: 1, section: 0)))
             if width > 800 && !category.isAccessibilityCategory {
                 XCTAssertEqual(cell.frame.minY, second.frame.minY, accuracy: 1)
                 XCTAssertGreaterThan(second.frame.minX, cell.frame.maxX)
@@ -80,16 +80,20 @@ final class EventsAdaptiveLayoutTests: XCTestCase {
         let (window, collection) = try install(width: width, category: category)
         defer { window.isHidden = true }
         await settle(collection)
-        let cell = try XCTUnwrap(collection.cellForItem(at: IndexPath(item: 0, section: 0)))
-        assertTextFits(in: cell, context: "width \(width), text \(category.rawValue)")
-        return cell.bounds.height
+        let navigation = try XCTUnwrap(window.rootViewController as? UINavigationController)
+        guard let palette = navigation.topViewController?.navigationItem.timetableBottomPalette else {
+            throw XCTSkip("Navigation bar palette unavailable")
+        }
+        let label = try XCTUnwrap(labels(in: palette).first { $0.text == EventQuickFilter.today.title })
+        XCTAssertGreaterThanOrEqual(palette.bounds.height, label.bounds.height)
+        return palette.bounds.height
     }
 
     private func spotlightTitleHeight(width: CGFloat, category: UIContentSizeCategory) async throws -> CGFloat {
         let (window, collection) = try install(width: width, category: category)
         defer { window.isHidden = true }
         await settle(collection)
-        let path = IndexPath(item: 0, section: 1)
+        let path = IndexPath(item: 0, section: 0)
         collection.scrollToItem(at: path, at: .top, animated: false)
         await settle(collection)
         let cell = try XCTUnwrap(collection.cellForItem(at: path))

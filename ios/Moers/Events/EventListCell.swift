@@ -2,6 +2,7 @@ import Events
 import UIKit
 
 final class EventListCell: UICollectionViewCell {
+    private let weekdayLabel = UILabel()
     private let dayLabel = UILabel()
     private let monthLabel = UILabel()
     private let dateStack = UIStackView()
@@ -13,16 +14,21 @@ final class EventListCell: UICollectionViewCell {
         super.init(frame: frame)
         dayLabel.font = .mmEventPreferredFont(forTextStyle: .title2, weight: .semibold)
         monthLabel.font = .mmEventPreferredFont(forTextStyle: .caption1, weight: .bold)
-        for label in [monthLabel, dayLabel] {
+        weekdayLabel.font = monthLabel.font
+        for label in [weekdayLabel, dayLabel, monthLabel] {
             label.adjustsFontForContentSizeCategory = true
             label.textAlignment = .center
             label.setContentCompressionResistancePriority(.required, for: .horizontal)
             dateStack.addArrangedSubview(label)
         }
+        dateStack.isLayoutMarginsRelativeArrangement = true
+        dateStack.directionalLayoutMargins = .init(top: 5, leading: 4, bottom: 5, trailing: 4)
+        dateStack.layer.cornerRadius = 12
+        dateStack.layer.cornerCurve = .continuous
         dateStack.axis = .vertical
         dateStack.alignment = .center
         dateStack.setContentHuggingPriority(.required, for: .horizontal)
-        let dateWidth = dateStack.widthAnchor.constraint(equalToConstant: 48)
+        let dateWidth = dateStack.widthAnchor.constraint(equalToConstant: 54)
         dateWidth.priority = .defaultHigh
 
         let row = UIStackView(arrangedSubviews: [dateStack, summary])
@@ -42,6 +48,12 @@ final class EventListCell: UICollectionViewCell {
         }
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        dateStack.layer.borderWidth = 1 / max(1, traitCollection.displayScale)
+        dateStack.layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
+    }
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -56,10 +68,12 @@ final class EventListCell: UICollectionViewCell {
 
     private func updateSummary() {
         guard let event else { return }
-        let badge = EventFormatter.dayBadge(for: event, calendar: calendar)
+        let badge = EventDayBadge(event: event, calendar: calendar)
+        weekdayLabel.text = badge?.weekday
+        weekdayLabel.textColor = monthLabel.textColor
         dayLabel.text = badge?.day
-        monthLabel.text = badge?.month.localizedUppercase
-        dateStack.isHidden = badge == nil || traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        monthLabel.text = badge?.month
+        dateStack.isHidden = badge == nil
         summary.configure(event, in: self, calendar: calendar, showsDayBadge: !dateStack.isHidden)
     }
 
