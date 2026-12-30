@@ -85,7 +85,7 @@ internal class DefaultFestivalMapRepository @Inject constructor(
     }
 }
 
-private fun Venue.toFestivalMapPlace(): FestivalMapPlace {
+internal fun Venue.toFestivalMapPlace(): FestivalMapPlace {
     return FestivalMapPlace(
         id = id,
         name = name,

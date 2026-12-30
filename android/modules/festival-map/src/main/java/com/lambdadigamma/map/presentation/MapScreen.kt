@@ -59,6 +59,7 @@ internal fun MapScreen(
     onShowEvent: (Int) -> Unit,
     hasLocationPermission: Boolean,
     onLocateMe: () -> Unit,
+    onMapLoaded: () -> Unit = {},
 ) {
     val scaffoldState = rememberBottomSheetScaffoldState()
 
@@ -100,6 +101,7 @@ internal fun MapScreen(
                 onIntent = onIntent,
                 hasLocationPermission = hasLocationPermission,
                 modifier = Modifier.fillMaxSize(),
+                onMapLoaded = onMapLoaded,
                 contentPadding = PaddingValues(bottom = visibleSheetHeight),
                 zoomControlsEnabled = controlsFit,
             )

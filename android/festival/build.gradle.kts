@@ -81,6 +81,7 @@ android {
 dependencies {
     implementation(project(":modules:core"))
     implementation(project(":modules:festival-events"))
+    debugImplementation(project(":modules:festival-api"))
     implementation(project(":modules:festival-map"))
     implementation(project(":modules:festival-news"))
 

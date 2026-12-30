@@ -44,6 +44,7 @@ internal fun FestivalMapView(
     onIntent: (MapIntent) -> Unit,
     hasLocationPermission: Boolean,
     modifier: Modifier = Modifier,
+    onMapLoaded: () -> Unit = {},
     contentPadding: PaddingValues,
     zoomControlsEnabled: Boolean,
 ) {
@@ -90,6 +91,7 @@ internal fun FestivalMapView(
     GoogleMap(
         modifier = modifier,
         cameraPositionState = cameraPositionState,
+        onMapLoaded = onMapLoaded,
         contentPadding = contentPadding,
         onMapClick = {
             onIntent(MapIntent.ClearSelection)
