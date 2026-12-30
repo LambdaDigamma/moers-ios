@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { cityDevices, cityTopics, topicsForDevice, type CityDevice, type CityTopic } from "../city-devices";
+import { cityDevices, cityStoreDevices, cityTopics, topicsForDevice, type CityDevice, type CityTopic } from "../city-devices";
 import { assertPngSize } from "./city-captures";
 
 export function cityStoreName(key: CityDevice, topic: CityTopic) {
@@ -8,6 +8,21 @@ export function cityStoreName(key: CityDevice, topic: CityTopic) {
   if (key === "android") return `${index + 1}_de-DE.png`;
   const display = key.startsWith("duo-") ? key.slice(4) + "-" : "";
   return `${cityDevices[key].model}-${index}-${display}${topic}.png`;
+}
+
+// Group both Duo orientations into one ordered App Store Connect set.
+export function cityAppleSets(args: string[]) {
+  const slots = new Map<string, { name: string; width: number; height: number }[]>();
+  for (const key of cityStoreDevices(args)) {
+    if (key === "android") continue;
+    const { size, slot } = cityDevices[key];
+    const files = slots.get(slot) ?? [];
+    for (const topic of topicsForDevice(key)) {
+      files.push({ name: cityStoreName(key, topic), width: size.width, height: size.height });
+    }
+    slots.set(slot, files);
+  }
+  return slots;
 }
 
 export function cityStoreFile(repo: string, key: CityDevice, topic: CityTopic) {

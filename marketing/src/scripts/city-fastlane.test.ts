@@ -4,8 +4,11 @@ import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
+import { cityStoreDevices } from "../city-devices";
+import { cityFrames } from "../city-frames";
 import { assertNativeCapture } from "./city-captures";
-import { copyCityScreenshots } from "./city-fastlane";
+import { cityAppleSets, copyCityScreenshots } from "./city-fastlane";
+import { prepareCityDuoFrames } from "./city-frames";
 
 function prepare(t: TestContext) {
   const root = mkdtempSync(path.join(tmpdir(), "city-store-"));
@@ -20,6 +23,31 @@ function prepare(t: TestContext) {
   };
   return { root, render, ios: path.join(root, "ios/fastlane/snapshots") };
 }
+
+test("the store export stages only the large iPhone, iPad and one mixed Duo set", () => {
+  const slots = cityAppleSets([]);
+  assert.deepEqual([...slots.keys()].sort(), ["APP_IPAD_PRO_3GEN_129", "APP_IPHONE_67", "APP_IPHONE_DUO"]);
+  assert.equal([...slots.values()].flat().length, 18);
+  assert.deepEqual(slots.get("APP_IPHONE_DUO")?.map(({ width, height }) => [width, height]), [
+    [1398, 2034], [1398, 2034], [1398, 2034], [2853, 2007], [2853, 2007], [2853, 2007],
+  ]);
+  assert.ok(cityStoreDevices().includes("android"));
+  assert.ok(!cityStoreDevices(["--ios-only"]).includes("android"));
+  const extra = cityAppleSets(["--include-medium"]);
+  assert.equal(extra.get("APP_IPHONE_61")?.length, 6);
+  extra.delete("APP_IPHONE_61");
+  assert.deepEqual(extra, slots);
+});
+
+test("the Duo export rejects missing artwork and same-size substitute frames", (t) => {
+  const { root, render } = prepare(t);
+  const frames = path.join(root, "frames");
+  const source = path.join(root, "originals");
+  assert.throws(() => prepareCityDuoFrames(frames, source), /MOERS_DUO_PNG_DIR/);
+  const invalid = render("originals", "1574x2194", 1);
+  copyFileSync(invalid, path.join(source, path.basename(cityFrames["duo-outer"].file)));
+  assert.throws(() => prepareCityDuoFrames(frames, source), /original Star White bezel/);
+});
 
 test("the two native Duo screens form one ordered set and leave English untouched", (t) => {
   const { root, render, ios } = prepare(t);

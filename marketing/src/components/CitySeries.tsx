@@ -1,6 +1,7 @@
 import { loadFont } from "@remotion/fonts";
 import { AbsoluteFill, staticFile } from "remotion";
 import { citySeriesCopy } from "../i18n/translations";
+import { cityFrames } from "../city-frames";
 import { CityDeviceFrame } from "./CityDeviceFrame";
 import { cityCapturePath, cityTopics, topicsForDevice, type CityDevice } from "../city-devices";
 import { PixelFrame } from "./PixelFrame";
@@ -23,8 +24,7 @@ if (typeof window !== "undefined") {
 
 type Frame = { width: number; top: number };
 
-// Coordinates use a 1080-unit panel on both platforms. Frame crops are art
-// directed separately so app content and the native credits stay readable.
+// Coordinates use a 1080-unit panel on both platforms.
 type Slide = {
   topic: keyof typeof citySeriesCopy;
   angle: number;
@@ -86,7 +86,7 @@ const citySlides: Slide[] = [
     font: 129,
     pinX: 910,
     pinY: 348,
-    iphone: { width: 987, top: 599 },
+    iphone: { width: 910, top: 449 },
     android: { width: 880, top: 500 },
   },
   {
@@ -102,34 +102,24 @@ const citySlides: Slide[] = [
 const shadow =
   "drop-shadow(0 9px 9px #0a0a131f) drop-shadow(0 32px 36px #0a0a133d)";
 
-// Keep the full calendar and parking map in the frame even on short displays.
-const seFrames: Record<Slide["topic"], Frame> = {
-  home: { width: 685, top: 468 },
-  events: { width: 675, top: 448 },
-  parking: { width: 654, top: 497 },
-  rubbish: { width: 655, top: 65 },
-  news: { width: 881, top: 455 },
-  fuel: { width: 682, top: 454 },
-};
-
+// Reserve the headline and pin area, then fit the complete device in the
+// remaining space using the original PNG aspect ratio.
 function frameFor(slide: Slide, device: CityDevice, height: number): Frame {
   if (device === "android") return slide.android;
-  if (device === "iphone-se") return seFrames[slide.topic];
-  if (device === "duo-inner") {
-    return slide.bottom ? { width: 718, top: 24 } : { width: 708, top: 216 };
+  const frame = cityFrames[device];
+  const wide = device === "duo-inner";
+  const tablet = device === "ipad-13" || device === "duo-outer";
+  let top = slide.iphone.top;
+  let bottom = slide.bottom ? 464 : 68;
+  if (wide) {
+    top = slide.bottom ? 24 : 216;
+    bottom = slide.bottom ? 216 : 24;
+  } else if (tablet) {
+    top = slide.bottom ? 42 : slide.label ? 425 : 337;
+    bottom = slide.bottom ? 375 : 42;
   }
-  if (device.startsWith("ipad") || device === "duo-outer") {
-    const top = slide.bottom ? 38 : slide.label ? 422 : 346;
-    if (device.startsWith("ipad")) {
-      if (slide.topic === "home") return { width: 970, top };
-      if (slide.topic === "news") return { width: 942, top };
-      if (slide.topic === "events" || slide.topic === "parking") return { width: 916, top };
-    }
-    const available = height - top - (slide.bottom ? 348 : 65);
-    const aspect = device === "ipad-13" ? 1.305 : 1.43;
-    return { width: Math.floor(available / aspect), top };
-  }
-  return slide.iphone;
+  const available = (height - top - bottom) * frame.width / frame.height;
+  return { width: Math.floor(Math.min(available, wide || tablet ? 980 : slide.iphone.width)), top };
 }
 
 export const CitySeries = ({
@@ -142,7 +132,7 @@ export const CitySeries = ({
   const topics = topicsForDevice(device);
   const start = cityTopics.indexOf(topics[0]);
   const wide = device === "duo-inner";
-  const tablet = device.startsWith("ipad") || device === "duo-outer";
+  const tablet = device === "ipad-13" || device === "duo-outer";
   const headingScale = wide ? 0.62 : tablet ? 0.81 : 1;
   const colors = cityColors[palette];
   return (
@@ -193,24 +183,9 @@ export const CitySeries = ({
                     left: (panelWidth - phoneWidth) / 2,
                     top,
                     width: phoneWidth,
-                    transform: `rotate(${angle}deg)`,
-                    filter: shadow,
                   }}
                 >
                   <CityDeviceFrame device={device} src={src} />
-                </div>
-              )}
-              {device.startsWith("ipad") && topic === "home" && (
-                <div style={{
-                  position: "absolute",
-                  left: 80,
-                  // The 11-inch dashboard wraps the parking card to a second row.
-                  top: height - (device === "ipad-13" ? 582 : 481),
-                  width: 920,
-                  transform: "rotate(-2.5deg)",
-                  filter: shadow,
-                }}>
-                  <CityDeviceFrame device={device} src={`mein-moers/${cityCapturePath(device, "news")}`} />
                 </div>
               )}
               <div

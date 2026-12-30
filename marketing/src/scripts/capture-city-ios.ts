@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { cityCapturePath, cityDeviceKeys, cityDevices, topicsForDevice, type CityDevice } from "../city-devices";
+import { cityCapturePath, cityStoreDevices, cityDevices, topicsForDevice, type CityDevice } from "../city-devices";
 import { assertNativeCapture } from "./city-captures";
 
 const marketing = path.resolve(__dirname, "../..");
@@ -50,13 +50,14 @@ const xcode = (...args: string[]) =>
 
 const args = process.argv.slice(2);
 const preview = args.includes("--preview");
-const requested = args.filter((arg) => arg !== "--skip-build" && arg !== "--preview");
-const ios = cityDeviceKeys.filter((key) => key !== "android" && key !== "duo-inner");
+const requested = args.filter((arg) => !["--skip-build", "--preview", "--include-medium"].includes(arg));
+const selection = requested.includes("iphone") ? [...args, "--include-medium"] : args;
+const ios = cityStoreDevices(selection).filter((key) => key !== "android" && key !== "duo-inner");
 if (requested.some((arg) => !ios.some((key) => key === arg))) {
   throw new Error(`Select from ${ios.join(", ")}. duo-outer captures both displays.`);
 }
 if (!args.includes("--skip-build")) {
-  const first = ios.find((key) => requested.includes(key)) ?? "iphone";
+  const first = ios.find((key) => requested.includes(key)) ?? ios[0];
   xcode("-destination", `id=${simulator(first).id}`, "build-for-testing");
 }
 

@@ -1,13 +1,9 @@
 import {
-  iPadPro11M4,
   iPadPro13M4,
-  iPhone12,
-  iPhone12ProMax,
   iPhone17Pro,
   iPhone17ProMaxNative,
   iPhoneDuoInner,
   iPhoneDuoOuter,
-  iPhoneSE3rdGen,
   type ScreenshotSize,
 } from "./apple-screenshot-sizes";
 
@@ -27,17 +23,24 @@ export const cityDevices = {
     size: iPhone17ProMaxNative.portrait,
     slot: "APP_IPHONE_67",
   },
-  "iphone-12-pro-max": { model: iPhone12ProMax.name, size: iPhone12ProMax.portrait, slot: "APP_IPHONE_65" },
-  "iphone-12": { model: iPhone12.name, size: iPhone12.portrait, slot: "APP_IPHONE_58" },
-  "iphone-se": { model: iPhoneSE3rdGen.name, size: iPhoneSE3rdGen.portrait, slot: "APP_IPHONE_47" },
   "ipad-13": { model: "iPad Pro 13-inch (M4)", size: iPadPro13M4.portrait, slot: "APP_IPAD_PRO_3GEN_129" },
-  "ipad-11": { model: "iPad Pro 11-inch (M4)", size: iPadPro11M4.portrait, slot: "APP_IPAD_PRO_3GEN_11" },
   "duo-outer": { model: "iPhone Duo", size: iPhoneDuoOuter.portrait, slot: "APP_IPHONE_DUO" },
   "duo-inner": { model: "iPhone Duo", size: iPhoneDuoInner.landscape, slot: "APP_IPHONE_DUO" },
 } satisfies Record<string, { model: string; size: ScreenshotSize; slot: string }>;
 
 export type CityDevice = keyof typeof cityDevices;
+export type CityAppleDevice = Exclude<CityDevice, "android">;
 export const cityDeviceKeys = Object.keys(cityDevices) as CityDevice[];
+
+// Keep the medium iPhone available for design previews and as a separate
+// upload only when App Store Connect requires it.
+export function cityStoreDevices(args: string[] = []) {
+  return cityDeviceKeys.filter((key) => {
+    if (key === "android") return !args.includes("--ios-only");
+    if (key === "iphone") return args.includes("--include-medium");
+    return true;
+  });
+}
 
 export function topicsForDevice(key: CityDevice): readonly CityTopic[] {
   if (key === "duo-outer") return cityTopics.slice(0, 3);

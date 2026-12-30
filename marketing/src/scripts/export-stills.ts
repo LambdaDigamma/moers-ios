@@ -14,6 +14,8 @@ import fs from "fs";
 import { writeCitySeriesFiles } from "./city-series";
 import { copyCityScreenshots } from "./city-fastlane";
 import { checkCityCaptures } from "./city-captures";
+import { prepareCityDuoFrames } from "./city-frames";
+import { cityStoreDevices } from "../city-devices";
 import { cityPaletteSchema, defaultCityPalette } from "../components/city-palettes";
 import { copyFestivalScreenshots } from "./festival-fastlane";
 import {
@@ -60,14 +62,18 @@ const preview = args.includes("--out") || args.includes("-o");
 if ((cityDrafts || citySeries) && locale !== "de-DE") {
   throw new Error("Mein Moers captures are available in de-DE only.");
 }
+const storeDevices = cityStoreDevices(args);
+const selectedCity = cityFastlane
+  ? cityFastlaneCollections.filter(({ device }) => storeDevices.includes(device))
+  : citySeriesCollections;
 const collections = citySeries
-  ? (cityFastlane ? cityFastlaneCollections : citySeriesCollections)
+  ? selectedCity
   : cityDrafts
     ? cityCollections
     : args.includes("--android") ? [androidCollection] : screenshotCollections;
 if (citySeries) {
-  const selected = cityFastlane ? cityFastlaneCollections : citySeriesCollections;
-  checkCityCaptures(path.resolve(__dirname, "../../public/mein-moers"), selected.map((c) => c.device));
+  if (cityFastlane) prepareCityDuoFrames();
+  checkCityCaptures(path.resolve(__dirname, "../../public/mein-moers"), selectedCity.map((c) => c.device));
 }
 const localeOutDir = path.join(outDir, locale);
 const panoramas: string[] = [];
@@ -94,7 +100,11 @@ for (const collection of collections) {
 
   execFileSync(
     "npx",
-    ["remotion", "still", collection.name, widePng, "--props", JSON.stringify(renderProps)],
+    [
+      "remotion", "still", collection.name, widePng, "--props", JSON.stringify(renderProps),
+      // Avoid stale Webpack snapshots between successive city compositions.
+      ...(cityFastlane ? ["--bundle-cache=false"] : []),
+    ],
     { stdio: "inherit" },
   );
 
@@ -149,7 +159,7 @@ if (citySeries) {
     copyCityScreenshots(
       localeOutDir,
       path.resolve(__dirname, "../../.."),
-      cityFastlaneCollections,
+      selectedCity,
     );
     console.log("Updated Mein Moers Fastlane screenshots for de-DE.");
   }

@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { cityDeviceKeys, cityDevices, topicsForDevice } from "../city-devices";
+import { cityStoreDevices, cityDevices, topicsForDevice } from "../city-devices";
 import { assertPngSize } from "./city-captures";
 import { cityStoreFile } from "./city-fastlane";
 import { writeCitySeriesFiles } from "./city-series";
@@ -9,7 +9,7 @@ import { writeCitySeriesFiles } from "./city-series";
 // if the simulator, map tiles or browser renderer have changed since capture.
 const repo = path.resolve(__dirname, "../../..");
 const output = path.join(repo, "marketing/out");
-const rows = cityDeviceKeys.map((key) => {
+const rows = cityStoreDevices(process.argv.slice(2)).map((key) => {
   const { width, height } = cityDevices[key].size;
   return topicsForDevice(key).map((topic) => {
     const file = cityStoreFile(repo, key, topic);

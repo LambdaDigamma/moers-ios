@@ -4,6 +4,7 @@ dist
 .env
 
 out
+public/frames/iPhone Duo/
 
 *storybook.log
 storybook-static
