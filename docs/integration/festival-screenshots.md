@@ -83,4 +83,11 @@ To preview the layout, run `npm run dev` and select `moers-festival-android`.
 
 The export writes four 1080 × 1920 PNGs per language to
 `marketing/out/screenshots/<locale>/moers-festival-android/`.
-It does not change Fastlane metadata or upload images.
+It also copies the four images in order to
+`android/festival/fastlane/metadata/android/<locale>/images/phoneScreenshots/`
+using names such as `1_de-DE.png`. German goes to `de-DE`. Both `en-US` and
+`en-GB` use the English render. The export does not upload images to Google Play.
+
+For a preview without Fastlane changes, specify an output directory from
+`marketing/`, for example
+`bun run src/scripts/export-stills.ts --android --locale de-DE --out ./out/preview`.

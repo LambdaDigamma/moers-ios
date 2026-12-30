@@ -9,6 +9,7 @@
 import { execSync } from "child_process";
 import path from "path";
 import fs from "fs";
+import { copyFestivalScreenshots } from "./festival-fastlane";
 import { androidCollection, screenshotCollections, INTER_SCREENSHOT_SPACING } from "../Root";
 
 // ── CLI args ──────────────────────────────────────────────────────────────────
@@ -56,6 +57,7 @@ for (const collection of collections) {
 
   console.log(`✂️  Slicing into ${NUM_SLOTS} screenshots...`);
 
+  const renderedFiles: string[] = [];
   for (let i = 0; i < NUM_SLOTS; i++) {
     const x = i * (SLOT_WIDTH + SPACING);
     const outFile = path.join(compositionDir, `${String(i + 1).padStart(2, "0")}.png`);
@@ -66,7 +68,15 @@ for (const collection of collections) {
     );
 
     console.log(`  ✅ ${path.basename(outFile)} (x=${x})`);
+    renderedFiles.push(outFile);
     totalRendered++;
+  }
+
+  // An explicit output directory is for previews only.
+  if (collection === androidCollection && !args.includes("--out") && !args.includes("-o")) {
+    const metadata = path.resolve(__dirname, "../../../android/festival/fastlane/metadata/android");
+    copyFestivalScreenshots(locale, renderedFiles, metadata);
+    console.log(`Updated Festival Fastlane phone screenshots from ${locale}.`);
   }
 
   fs.unlinkSync(widePng);
