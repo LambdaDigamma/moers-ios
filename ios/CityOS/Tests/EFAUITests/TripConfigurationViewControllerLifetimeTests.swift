@@ -14,6 +14,19 @@ final class TripConfigurationViewControllerLifetimeTests: XCTestCase {
         XCTAssertNil(releasedController)
     }
 
+    func testLoadingThePlannerDoesNotRetainItThroughCellOrLayoutClosures() async {
+        weak var released: TripConfigurationViewController?
+        autoreleasepool {
+            let model = TripSearchViewModel(transitService: RecordingTransitService())
+            let controller = TripConfigurationViewController(viewModel: model)
+            controller.loadViewIfNeeded()
+            controller.view.layoutIfNeeded()
+            released = controller
+        }
+        await Task.yield()
+        XCTAssertNil(released)
+    }
+
     func testSynchronousReleasePreservesTaskLocalScope() async {
         await withCheckedContinuation { continuation in
             DispatchQueue.main.async {

@@ -1037,6 +1037,7 @@
       }
     },
     "Plan a Trip (Beta)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1090,7 +1091,6 @@
       }
     },
     "Public Transport" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

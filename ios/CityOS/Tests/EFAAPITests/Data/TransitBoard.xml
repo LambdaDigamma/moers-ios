@@ -1,0 +1,39 @@
+<itdRequest language="de" sessionID="0" now="2026-12-31T10:19:00">
+  <itdDepartureMonitorRequest requestID="0">
+    <itdOdv type="stop" usage="dm" anyObjFilter="0">
+      <itdOdvPlace state="identified"/>
+      <itdOdvName state="identified">
+        <odvNameElem stopID="20036308" matchQuality="100000" stateless="20036308">Moers Bahnhof</odvNameElem>
+      </itdOdvName>
+    </itdOdv>
+    <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="19"/></itdDateTime>
+    <itdDMDateTime deparr="dep"/>
+    <itdDateRange/>
+    <itdServingLines>
+      <itdServingLine code="5" number="913" symbol="913" motType="5" realtime="0" direction="Moers Hülsdonk Nord" destID="20036788" stateless="nia:25913: :H:j26">
+        <itdNoTrain name="Niederflurbus"/>
+      </itdServingLine>
+    </itdServingLines>
+    <itdDepartureList>
+      <itdDeparture stopID="20036308" stopName="Moers Bahnhof" nameWO="Moers Bahnhof" x="6.64181" y="51.45003" platform="3" platformName="12A" plannedPlatformName="7" countdown="2">
+        <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="11"/></itdDateTime>
+        <itdRTDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="21"/></itdRTDateTime>
+        <itdServingLine key="101" code="5" number="913" symbol="913" motType="5" realtime="1" direction="Moers Hülsdonk Nord" destID="20036788" stateless="nia:25913: :H:j26">
+          <itdNoTrain name="Niederflurbus" delay="10"/>
+        </itdServingLine>
+      </itdDeparture>
+      <itdDeparture stopID="20036308" stopName="Moers Bahnhof" nameWO="Moers Bahnhof" x="6.64181" y="51.45003" platform="1" platformName="" countdown="0">
+        <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="19"/></itdDateTime>
+        <itdServingLine key="98" code="5" number="921" symbol="" motType="5" realtime="0" direction="Moers" destID="20036298" stateless="nia:25921: :H:j26">
+          <itdNoTrain name="Bus"/>
+        </itdServingLine>
+      </itdDeparture>
+      <itdDeparture stopID="20036308" stopName="Moers Bahnhof" nameWO="Moers Bahnhof" x="6.64181" y="51.45003" platform="7" countdown="42" realtimeTripStatus="TRIP_CANCELLED|MONITORED">
+        <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="11" minute="1"/></itdDateTime>
+        <itdServingLine key="107" code="5" number="929" symbol="929" motType="5" realtime="1" direction="Duisburg Hbf Osteingang" destID="20016078" stateless="nia:25929: :R:j26">
+          <itdNoTrain name="Niederflurbus" delay="-9999"/>
+        </itdServingLine>
+      </itdDeparture>
+    </itdDepartureList>
+  </itdDepartureMonitorRequest>
+</itdRequest>

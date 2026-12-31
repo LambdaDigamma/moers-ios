@@ -1,0 +1,17 @@
+<itdRequest language="de" sessionID="0" now="2026-12-31T10:19:00">
+  <itdStopFinderRequest requestID="0">
+    <itdOdv type="coord" usage="sf" anyObjFilter="2">
+      <itdOdvPlace state="identified"/>
+      <itdOdvName state="identified">
+        <odvNameElem selected="1" matchQuality="100000" x="6.64181" y="51.45003" stateless="coord:6.64181:51.45003:WGS84[DD.DDDDD]">Moers Bahnhof</odvNameElem>
+      </itdOdvName>
+      <itdOdvAssignedStops>
+        <itdOdvAssignedStop stopID="20036470" x="6.64645" y="51.45003" mapName="WGS84[DD.DDDDD]" value="20036470:Ernst-Holla-Straße"
+                            place="Moers" nameWithPlace="Moers Ernst-Holla-Straße" distance="321" distanceTime="4" isTransferStop="1">Ernst-Holla-Straße</itdOdvAssignedStop>
+        <itdOdvAssignedStop stopID="20036308" x="6.64123" y="51.45007" mapName="WGS84[DD.DDDDD]" value="20036308:Moers Bahnhof"
+                            place="Moers" nameWithPlace="Moers Bahnhof" distance="40" distanceTime="0" isTransferStop="1">Moers Bahnhof</itdOdvAssignedStop>
+      </itdOdvAssignedStops>
+    </itdOdv>
+    <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="19"/></itdDateTime>
+  </itdStopFinderRequest>
+</itdRequest>

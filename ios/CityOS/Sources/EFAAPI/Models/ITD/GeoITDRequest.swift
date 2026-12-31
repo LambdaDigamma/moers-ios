@@ -12,7 +12,7 @@ import ModernNetworking
 nonisolated public struct GeoITDRequest: Model, DynamicNodeDecoding, Sendable {
     
     public let language: String
-    public let sessionID: Int
+    public let sessionID: String
     public let now: Date
     public let geoObjectRequest: ITDGeoObjectRequest
     

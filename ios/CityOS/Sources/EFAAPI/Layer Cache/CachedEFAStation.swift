@@ -8,7 +8,7 @@
 import Foundation
 import Core
 
-nonisolated public struct CachedEFAStation: CacheableStation {
+nonisolated public struct CachedEFAStation: CacheableStation, Sendable {
     
     public var id: StatelessStopIdentifier
     

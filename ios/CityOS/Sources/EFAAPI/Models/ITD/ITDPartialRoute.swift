@@ -7,6 +7,7 @@
 
 import Foundation
 import XMLCoder
+import CoreLocation
 
 nonisolated public struct ITDPartialRoute: Codable, Equatable, Hashable, Sendable, DynamicNodeDecoding {
     
@@ -26,6 +27,18 @@ nonisolated public struct ITDPartialRoute: Codable, Equatable, Hashable, Sendabl
     
     public let footPathInfo: ITDFootPathInfo?
     public let realtimeStatus: ITDRBLControlled?
+    private let realtimeFlags: String?
+    private let path: ITDTripPath?
+
+    public var pathCoordinates: [CLLocationCoordinate2D] {
+        path?.coordinates ?? []
+    }
+
+    public var isCancelled: Bool {
+        realtimeFlags?.contains("TRIP_CANCELLED") == true
+            || realtimeStatus?.delayMinutes == -9999
+            || realtimeStatus?.delayMinutesArr == -9999
+    }
     
     public static func nodeDecoding(for key: CodingKey) -> XMLDecoder.NodeDecoding {
         switch key {
@@ -36,6 +49,7 @@ nonisolated public struct ITDPartialRoute: Codable, Equatable, Hashable, Sendabl
                 CodingKeys.distance,
                 CodingKeys.bookingCode,
                 CodingKeys.partialRouteType,
+                CodingKeys.realtimeFlags,
                 CodingKeys.bufBef,
                 CodingKeys.bufAft
                 :
@@ -62,6 +76,8 @@ nonisolated public struct ITDPartialRoute: Codable, Equatable, Hashable, Sendabl
         
         case footPathInfo = "itdFootPathInfo"
         case realtimeStatus = "itdRBLControlled"
+        case realtimeFlags = "realtimeStatus"
+        case path = "itdPathCoordinates"
     }
     
 }

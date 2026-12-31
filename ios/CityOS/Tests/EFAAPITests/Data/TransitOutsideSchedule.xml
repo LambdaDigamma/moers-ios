@@ -1,0 +1,15 @@
+<itdRequest language="de" sessionID="0" now="2026-12-31T10:19:00">
+  <itdTripRequest requestID="0">
+    <itdTripDateTime deparr="dep" ttpFrom="20261101" ttpTo="20270430">
+      <itdDateTime ttpFrom="20261101" ttpTo="20270430">
+        <itdDate year="2028" month="6" day="1" weekday="5">
+          <itdMessage type="error" module="BROKER" code="-4001">invalid date</itdMessage>
+        </itdDate>
+        <itdTime hour="15" minute="0"/>
+      </itdDateTime>
+      <itdDateRange/>
+    </itdTripDateTime>
+    <itdTripOptions userDefined="0"/>
+    <itdItinerary/>
+  </itdTripRequest>
+</itdRequest>

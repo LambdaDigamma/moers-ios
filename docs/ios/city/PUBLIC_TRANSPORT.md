@@ -1,0 +1,48 @@
+# City public transport
+
+## Departures
+
+The planner groups the two stops, time options and search button in one section. A separate Pinned section appears when the user pins a trip. Each saved stop has its own board. The list, labels, separators and status colors follow the system appearance.
+
+The planner starts with Moers Bahnhof until the user saves or removes a board. Each board shows up to three departures. Select a stop name for the full board. Select a departure for its stops and map. The stop menu also sets the origin or destination. Each stop has its own line filter. An empty filter shows all lines.
+
+The app stores stops and line symbols in local preferences. It resolves the symbols against VRR's current line list. The request keeps the service variant and omits the direction and timetable version. For example, both directions of RE42 map to `ddb:90RE4:2:`. A line can run outside the first page of departures. The app asks the departure monitor for selected lines and checks the returned symbols before display.
+
+Visible boards refresh independently on entry, on activation, on pull, and every 45 seconds. If a request fails, the board keeps its last result and shows the previous update time and a retry action. Expired countdowns also disappear from VoiceOver.
+
+## Stops and geometry
+
+```mermaid
+flowchart TD
+    Board[Select a departure] --> ID{Active trip with a code and scheduled time?}
+    ID -->|Yes| Sequence[STOPSEQCOORD from the boarding stop]
+    Sequence --> Valid{Usable stops starting at the selected stop?}
+    Valid -->|Yes| Calls[Show the timed stops and the path for this trip]
+    ID -->|No| Geo[GEOOBJECT for the whole line]
+    Valid -->|No| Geo
+    Geo --> Full[Label the full line and omit stop times]
+    Search[Select a connection] --> Trip[Use the path and legs from the trip response]
+    Trip --> Expand[Expand a leg]
+    Expand --> Times[TRIPSTOPTIMES from the scheduled departure]
+    Times --> Inside[Show only the stops between boarding and alighting]
+```
+
+A point on the line map can represent a platform or repeat a station. In the VRR response for RB31 on 31 December 2026, 15 points represented nine stops. Five consecutive entries for Moers Bahnhof had the same ID, coordinates and fields. They had no valid stop times. The data gave no reason for five copies. At Rheinberg Millingen, one entry identified a platform. For bus 929, the two Vluyner Südring points represented different bays. The selected trip used one bay.
+
+The app merges only adjacent entries with the same positive stop ID and the same time. It keeps later visits and separate IDs, including the entrances at Duisburg Hbf. A partial cancellation can end a trip at a station where arrival is still possible.
+
+## Connections
+
+The query uses Berlin time. Leave now takes the current time on every search. VRR can return three trips even when the app requests more. The app shows the first page immediately. If it contains fewer than six trips, the app requests one more page. Departure searches extend forward. Arrival searches extend backward.
+
+Earlier requests an arrival one minute before the earliest expected arrival. Later requests a departure one minute after the last expected departure. The app uses scheduled times when no estimate is available. These requests keep the original query and filters. They add rows to the same list. When the same stops, lines and scheduled departure times occur again, the app updates the trip in place. A failed request keeps the existing rows available for use. A page with no new trips disables its direction until the next search.
+
+The title menu edits either endpoint. The time, earlier and later buttons use the same guarded navigation bar palette as Events. On iOS 26 and later, they use Liquid Glass. Older systems use gray buttons. If space is limited, only the time button keeps its title. VoiceOver still announces both directions. If the private palette is unavailable, the controls appear above the results.
+
+The detail map extends behind the system bars. It fits the full track and stop coordinates when the available area changes. Pulling the list extends the map above and below the route at the same scale. Tap the preview or its expand button to open the full map. The map shows A and B at the ends. If a line has a separate boarding stop between the termini, that stop gets B and the terminus gets C. The scope button fits the route again.
+
+A pinned trip stores the route and the time of its response. Opening a saved trip shows that snapshot. Older entries without a route can start a new search.
+
+## Checks
+
+Use the Moers scheme and FullTestPlan with `-only-testing:EFAAPITests -only-testing:EFAUITests`. The Navigation plan contains the planner, options, departures, line filter, connection and map flows under `MoersUITests/TabBarNavigationUITests`. Use a test simulator for checks that save a stop or pin a trip. The live checks require `TEST_RUNNER_RUN_EFA_INTEGRATION_TESTS=1` in the environment of xcodebuild. They use the current VRR timetable.

@@ -38,7 +38,7 @@ public class StaticTransitService: TransitService {
         
     }
     
-    public func departureMonitor(id: Station.ID) async throws -> DepartureMonitorData {
+    public func departureMonitor(id: Station.ID, lines: [String]) async throws -> DepartureMonitorData {
         
         let departureMonitor = DepartureMonitorData(
             date: .init(),
@@ -105,6 +105,14 @@ public class StaticTransitService: TransitService {
         
     }
     
+    public func stopSequence(line: String, tripCode: Int, stop: Stop.ID, scheduled: Date) async throws -> TransitStopSequence {
+        throw URLError(.resourceUnavailable)
+    }
+
+    public func stopTimes(line: String, tripCode: Int, stop: Stop.ID, scheduled: Date) async throws -> [ITDPoint] {
+        []
+    }
+
     public func geoObject(lines: [LineIdentifiable]) async throws -> GeoITDRequest {
         
         let geoRequest = ITDGeoObjectRequest(
@@ -117,7 +125,7 @@ public class StaticTransitService: TransitService {
         
         let request = GeoITDRequest(
             language: "de",
-            sessionID: 0,
+            sessionID: "0",
             now: Date(),
             geoObjectRequest: geoRequest
         )

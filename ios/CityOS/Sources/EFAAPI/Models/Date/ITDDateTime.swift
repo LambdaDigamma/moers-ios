@@ -9,6 +9,14 @@ import Foundation
 import XMLCoder
 
 nonisolated public struct ITDDateTime: Codable, Equatable, Hashable, Sendable, DynamicNodeDecoding {
+
+    /// The VRR XML API uses local transit time without a UTC offset.
+    public static let timeZone = TimeZone(identifier: "Europe/Berlin")!
+    static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
+    }()
     
     /// Represents the start of the current timetable period (ttp)
     public var ttpFrom: String?
@@ -20,9 +28,10 @@ nonisolated public struct ITDDateTime: Codable, Equatable, Hashable, Sendable, D
     public var time: ITDTime?
     
     public var parsedDate: Date? {
-        if let date = date, let time = time {
+        // GeoObject points have zero dates when the line has no trip-specific schedule.
+        if let date, let time, date.year > 0, date.month > 0, date.day > 0 {
             return DateComponents(
-                calendar: Calendar(identifier: .gregorian),
+                calendar: Self.calendar,
                 year: date.year,
                 month: date.month,
                 day: date.day,
@@ -55,7 +64,6 @@ nonisolated public struct ITDDateTime: Codable, Equatable, Hashable, Sendable, D
     
     public static func stub(date: Date = Date()) -> ITDDateTime {
         
-        let calendar = Calendar(identifier: .gregorian)
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         
         return ITDDateTime(

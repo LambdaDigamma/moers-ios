@@ -89,6 +89,7 @@ let package = Package(
         // ---------------- PlaybackKit ----------------
         .target(
             name: "AppScaffold",
+            dependencies: ["Obfuscation"],
             swiftSettings: settings
         ),
         // ---------------- PlaybackKit ----------------
@@ -236,7 +237,7 @@ let package = Package(
             name: "Events",
             dependencies: [
                 "Core",
-                "Obfuscation",
+                "AppScaffold",
                 "Pages",
                 "ModernNetworking",
                 "Cache",
@@ -332,7 +333,7 @@ let package = Package(
         ),
         .target(
             name: "EFAUI",
-            dependencies: ["EFAAPI", .product(name: "FactoryKit", package: "Factory"), "Core"],
+            dependencies: ["EFAAPI", .product(name: "FactoryKit", package: "Factory"), "Core", "AppScaffold"],
             resources: [.process("Resources")],
             swiftSettings: settings
         ),

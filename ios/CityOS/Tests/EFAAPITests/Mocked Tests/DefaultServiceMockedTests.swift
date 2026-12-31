@@ -1,11 +1,8 @@
 import XCTest
-import ModernNetworking
 @testable import EFAAPI
 
 @MainActor
 final class DefaultServiceMockedTests: XCTestCase {
-    
-    
     func test_has_17_query_endpoints() async {
         XCTAssertEqual(QueryEndpoints.allCases.count, 17)
     }
@@ -35,148 +32,58 @@ final class DefaultServiceMockedTests: XCTestCase {
         XCTAssertEqual(response.stopFinderRequest.odv.name?.elements?.count, 3)
     }
 
-    func test_decode_identified_trip_request() async throws {
-        
-        let data = loadData(resource: "Data/TripRequest", fileExtension: "xml")
-        let decoder = DefaultTransitService.defaultDecoder()
-        
-        let response = try decoder.decode(TripResponse.self, from: data)
-        
+    func testDecodeIdentifiedTripRequest() async throws {
+        let response = try load(TripResponse.self, resource: "TripRequest")
         XCTAssertEqual(response.sessionID, "EFAOPENSERVICE2_1730994392")
-        
-//        XCTAssertEqual(response.tripRequest.dateTime.ttpFrom, "20220201")
-//        XCTAssertEqual(response.tripRequest.dateTime.ttpTo, "20220831")
-        
-        print(response)
-        
-    }
-    
-    func test_decode_unknown_via_odv() async throws {
-        
-        let data = loadData(resource: "Data/TripODVs", fileExtension: "xml")
-        let decoder = DefaultTransitService.defaultDecoder()
-        
-        let response = try decoder.decode(ITDRouteList.self, from: data)
-        
-        print(response)
-        
-    }
-    
-    func test_decode_route_list() async throws {
-
-        let data = loadData(resource: "Data/RouteList", fileExtension: "xml")
-        let decoder = DefaultTransitService.defaultDecoder()
-
-        let response = try decoder.decode(TripResponse.self, from: data)
-
-        XCTAssertNotNil(response.tripRequest.itinerary.routeList)
-
-        print(response)
-
+        XCTAssertEqual(response.tripRequest.itinerary.safeRoutes.count, 4)
+        XCTAssertEqual(response.tripRequest.origin, "Moers Bahnhof")
+        XCTAssertEqual(response.tripRequest.destination, "Duisburg Hbf")
     }
 
-    func test_decode_trip_request_1() async throws {
-
-        let data = loadData(resource: "Data/TripRequest1", fileExtension: "xml")
-        let decoder = DefaultTransitService.defaultDecoder()
-
-        let response = try decoder.decode(TripResponse.self, from: data)
-
-        XCTAssertNotNil(response.tripRequest.itinerary.routeList)
-//        XCTAssertNotNil(response.tripRequest.odv.first?.assignedStops)
-
-        print(response)
-
+    func testEmptyViaLocationHasNoCandidates() async throws {
+        let via = try load(ODV.self, resource: "TripODVs")
+        XCTAssertEqual(via.usage, .via)
+        XCTAssertTrue(try XCTUnwrap(via.name?.elements).isEmpty)
     }
 
-//    func test_decode_trip_request_2() async throws {
-//
-//        let data = loadData(resource: "Data/TripRequest2", fileExtension: "xml")
-//        let decoder = DefaultTransitService.defaultDecoder()
-//
-//        let response = try decoder.decode(TripResponse.self, from: data)
-//
-//        XCTAssertNotNil(response.tripRequest.itinerary.routeList)
-//        XCTAssertNotNil(response.tripRequest.odv.first?.assignedStops)
-//
-//        print(response)
-//
-//    }
-    
-//    func test_decode_trip_request_3() async throws {
-//
-//        let data = loadData(resource: "Data/TripRequest3", fileExtension: "xml")
-//        let decoder = DefaultTransitService.defaultDecoder()
-//
-//        do {
-//
-//            let response = try decoder.decode(TripResponse.self, from: data)
-//
-//            //        XCTAssertNotNil(response.tripRequest.itinerary.routeList)
-//            //        XCTAssertNotNil(response.tripRequest.odv.first?.assignedStops)
-//
-//            print(response)
-//
-//        } catch {
-//
-//            print(error)
-//
-//            let err = error as NSError
-//            print(err.helpAnchor)
-//            print(err.localizedFailureReason)
-////            print(err.underlyingErrors)
-//
-//        }
-//
-//    }
-    
-    func test_decode_trip_request_4() async throws {
-        
-        let data = loadData(resource: "Data/TripRequest4", fileExtension: "xml")
-        let decoder = DefaultTransitService.defaultDecoder()
-        
-        let response = try decoder.decode(TripResponse.self, from: data)
-        
-        XCTAssertNotNil(response.tripRequest.itinerary.routeList)
-//        XCTAssertNotNil(response.tripRequest.odv.first?.assignedStops)
-        
-        print(response)
-        
-    }
-    
-    func test_decode_trip_request_from_street() async throws {
-        
-        let data = loadData(resource: "Data/TripRequestFromStreet", fileExtension: "xml")
-        let decoder = DefaultTransitService.defaultDecoder()
-        
-        let response = try decoder.decode(TripResponse.self, from: data)
-        
-        XCTAssertNotNil(response.tripRequest.itinerary.routeList)
-        XCTAssertNotNil(response.tripRequest.odv.first?.assignedStops)
-        
-        print(response)
-        
-    }
-    
-    func loadData(resource: String, fileExtension: String) -> Data {
-        
-        if let path = Bundle.module.path(forResource: resource, ofType: fileExtension) {
-            
-            do {
-                
-                let content = try String(contentsOfFile: path)
-//                let sanitized = content.replacingOccurrences(of: "&", with: "&#38;")
-                
-                return content.data(using: .utf8) ?? Data()
-                
-            } catch {
-                print(error)
-            }
-            
+    func testOlderRouteResponsesWithoutPathData() async throws {
+        let samples = [
+            ("RouteList", 5),
+            ("TripRequest1", 6),
+            ("TripRequest2", 6),
+            ("TripRequest3", 4),
+            ("TripRequest4", 4)
+        ]
+        for (resource, expectedCount) in samples {
+            let response = try load(TripResponse.self, resource: resource)
+            let routes = response.tripRequest.itinerary.safeRoutes
+            XCTAssertEqual(routes.count, expectedCount, resource)
+            let first = try XCTUnwrap(routes.first?.partialRouteList.partialRoutes.first)
+            XCTAssertTrue(first.pathCoordinates.isEmpty, resource)
+            XCTAssertNotNil(first.points.usageDeparture?.dateTime.parsedDate, resource)
         }
-        
-        return Data()
-        
     }
-    
+
+    func testStreetOriginIsNotReplacedByANearbyStop() async throws {
+        let response = try load(TripResponse.self, resource: "TripRequestFromStreet")
+        XCTAssertNotNil(response.tripRequest.odv.origin?.assignedStops)
+        XCTAssertEqual(response.tripRequest.origin, "Moers, Adlerstraße")
+        XCTAssertEqual(response.tripRequest.destination, "Aachen, Hbf")
+        XCTAssertEqual(response.tripRequest.itinerary.safeRoutes.count, 7)
+    }
+
+    func testGeoObjectProvidesLineShapeWithoutInventingTripTimes() async throws {
+        let response = try load(GeoITDRequest.self, resource: "GeoobjectRequest")
+        XCTAssertEqual(response.sessionID, "EFAOPENSERVICE1_694578156")
+        let lines = response.geoObjectRequest.geoObject.geoObjectLineResponse.lineItemList.lineItems
+        let line = try XCTUnwrap(lines.first)
+        XCTAssertEqual(line.points.count, 13)
+        XCTAssertEqual(line.pathCoordinates.flatMap(\.coordinateBaseElemList.coordinates).count, 543)
+        XCTAssertNil(line.points.first?.dateTime.parsedDate)
+    }
+
+    private func load<T: Decodable>(_ type: T.Type, resource: String) throws -> T {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "Data/\(resource)", withExtension: "xml"))
+        return try DefaultTransitService.defaultDecoder().decode(type, from: Data(contentsOf: url))
+    }
 }

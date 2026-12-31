@@ -8,7 +8,7 @@
 import Foundation
 import CoreLocation
 
-extension CLLocationCoordinate2D: @retroactive Equatable, @retroactive Hashable, @retroactive Decodable, @retroactive Encodable {
+nonisolated extension CLLocationCoordinate2D: @retroactive Equatable, @retroactive Hashable, @retroactive Decodable, @retroactive Encodable {
     
     public static func == (lhs: CLLocationCoordinate2D, rhs: CLLocationCoordinate2D) -> Bool {
         return lhs.longitude == rhs.longitude
@@ -40,37 +40,39 @@ extension CLLocationCoordinate2D: @retroactive Equatable, @retroactive Hashable,
     
 }
 
-public class TransitLocation: Hashable, Equatable, CustomDebugStringConvertible, Codable {
+nonisolated public final class TransitLocation: Hashable, CustomDebugStringConvertible, Codable, Sendable {
     
-    public var stationID: Station.ID?
-    public var statelessIdentifier: StatelessIdentifier
-    public var locationType: TransitLocationType
-    public var name: String
-    public var description: String
-    public var coordinates: CLLocationCoordinate2D? = nil
+    public let stationID: Station.ID?
+    public let statelessIdentifier: StatelessIdentifier
+    public let locationType: TransitLocationType
+    public let name: String
+    public let description: String
+    public let coordinates: CLLocationCoordinate2D?
     
+    /// Older recent stops can include a display name in the assigned-stop identifier.
+    public var routingIdentifier: StatelessIdentifier {
+        if locationType == .stop, let stationID, stationID > 0 { return String(stationID) }
+        return statelessIdentifier
+    }
+
     public init(odvNameElement: ODVNameElement) {
         
-        self.stationID = odvNameElement.stopID ?? odvNameElement.id
-        self.locationType = odvNameElement.anyType ?? .location
-        self.name = odvNameElement.name
-        self.description = "\(odvNameElement.locality ?? "") \(odvNameElement.streetName ?? "") \(odvNameElement.buildingNumber ?? "")"
+        self.locationType = odvNameElement.anyType ?? (odvNameElement.stopID == nil ? .location : .stop)
+        // The id of an address, POI or locality is not a departure monitor stop ID.
+        self.stationID = locationType == .stop ? odvNameElement.stopID ?? odvNameElement.id : nil
+        self.name = odvNameElement.displayName
+        self.description = [odvNameElement.postcode, odvNameElement.locality]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
         self.statelessIdentifier = odvNameElement.stateless
         
         if let latitude = odvNameElement.lat, let longitude = odvNameElement.lng {
             self.coordinates = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        } else {
+            self.coordinates = nil
         }
         
-    }
-    
-    public required init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.stationID = try container.decode(Station.ID?.self, forKey: .stationID)
-        self.statelessIdentifier = try container.decode(StatelessIdentifier.self, forKey: .statelessIdentifier)
-        self.locationType = try container.decode(TransitLocationType.self, forKey: .locationType)
-        self.name = try container.decode(String.self, forKey: .name)
-        self.description = try container.decode(String.self, forKey: .description)
-        self.coordinates = try container.decode(CLLocationCoordinate2D?.self, forKey: .coordinates)
     }
     
     public init(

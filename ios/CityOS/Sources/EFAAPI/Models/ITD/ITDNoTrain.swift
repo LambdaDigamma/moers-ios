@@ -10,7 +10,7 @@ import XMLCoder
 
 nonisolated public struct ITDNoTrain: Codable, Equatable, DynamicNodeDecoding, Sendable {
     
-    public let name: String
+    public let name: String?
     public let fullName: String?
     public let delay: Int?
     
