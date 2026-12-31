@@ -3,6 +3,8 @@ import UIKit
 
 /// Mode, line number and color stay together, including in monochrome and high contrast.
 final class TransitLineBadge: UIView {
+    enum Content { case full, symbol, text }
+
     private let icon = UIImageView()
     private let number: UILabel
     private let segment: Bool
@@ -43,7 +45,7 @@ final class TransitLineBadge: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func apply(_ line: String, type: TransportType?, cancelled: Bool = false) {
+    func apply(_ line: String, type: TransportType?, cancelled: Bool = false, content: Content = .full) {
         let color = type?.routeColor ?? .secondaryLabel
         if cancelled || type == nil {
             backgroundColor = .tertiarySystemFill
@@ -59,10 +61,18 @@ final class TransitLineBadge: UIView {
             icon.tintColor = .white
         }
         icon.image = UIImage(systemName: type?.symbolName ?? "figure.walk")
-        icon.isHidden = type != nil && line.count > 5
+        icon.isHidden = content == .text || (content == .full && type != nil && line.count > 5)
+        number.isHidden = content == .symbol
+        if type == nil && content == .symbol { backgroundColor = .clear }
         number.textColor = icon.tintColor
         number.text = line
         accessibilityLabel = [type?.localizedName, line].compactMap { $0 }.joined(separator: " ")
+    }
+
+    var minimumWidth: CGFloat {
+        let symbol = icon.isHidden ? 0 : icon.intrinsicContentSize.width
+        let text = number.isHidden ? 0 : number.intrinsicContentSize.width
+        return ceil(symbol + text + (symbol > 0 && text > 0 ? 4 : 0)) + 14
     }
 
     nonisolated deinit {}

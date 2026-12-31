@@ -42,17 +42,18 @@ final class TransitLegCell: UICollectionViewListCell {
             title = destination.isEmpty ? TransitFormat.duration(leg.timeMinute) : destination
         }
         let line = mode == nil ? String(localized: "Walk", bundle: .module) : leg.lineName
-        configure(line: line, mode: mode, title: title, cancelled: leg.isCancelled, hasInformation: !state.messages.isEmpty)
+        configure(line: line, mode: mode, title: title, cancelled: leg.isCancelled, hasInformation: !state.messages.isEmpty,
+                  hasDirection: !destination.isEmpty)
     }
 
-    fileprivate func configure(line: String, mode: TransportType?, title: String, cancelled: Bool, hasInformation: Bool) {
+    fileprivate func configure(line: String, mode: TransportType?, title: String, cancelled: Bool, hasInformation: Bool, hasDirection: Bool = true) {
         badge.apply(line, type: mode, cancelled: cancelled)
         direction.text = title
         direction.textColor = cancelled ? .systemRed : .label
         accessories = hasInformation ? [.disclosureIndicator()] : []
         accessibilityIdentifier = hasInformation ? "transit.leg.info" : "transit.leg"
         accessibilityTraits = hasInformation ? [.header, .button] : [.header]
-        let spoken = mode == nil || cancelled ? title : String(localized: "Towards \(title)", bundle: .module)
+        let spoken = mode == nil || cancelled || !hasDirection ? title : String(localized: "Towards \(title)", bundle: .module)
         let action = hasInformation ? String(localized: "Travel information", bundle: .module) : nil
         accessibilityLabel = [badge.accessibilityLabel, spoken, action].compactMap { $0 }.joined(separator: ", ")
     }

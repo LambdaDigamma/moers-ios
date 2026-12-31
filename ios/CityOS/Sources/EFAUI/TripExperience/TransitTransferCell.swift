@@ -25,7 +25,8 @@ final class TransitTransferCell: UICollectionViewListCell {
         let symbol = transfer.walk > 0 ? "figure.walk" : "arrow.triangle.swap"
         icon.image = UIImage(systemName: transfer.atRisk ? "exclamationmark.triangle.fill" : symbol)
         icon.tintColor = transfer.atRisk ? .systemRed : .secondaryLabel
-        time.text = transfer.minutes >= 0 ? TransitFormat.duration(transfer.minutes) : nil
+        let minutes = transfer.minutes
+        time.text = minutes >= 0 ? TransitFormat.compactDuration(minutes) : nil
         instruction.text = transfer.instruction
         instruction.textColor = icon.tintColor
         accessibilityLabel = [time.text, instruction.text].compactMap { $0 }.joined(separator: ", ")

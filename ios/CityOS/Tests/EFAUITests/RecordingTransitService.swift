@@ -10,6 +10,14 @@ final class RecordingTransitService: StaticTransitService {
     var servingLines: [ITDServingLine] = []
     var requestedLines: [[String]] = []
     var failure: Error?
+    var stopPoints: [ITDPoint] = []
+    private(set) var stopRequests = 0
+
+    override func stopTimes(line: String, tripCode: Int, stop: Stop.ID, scheduled: Date) async throws -> [ITDPoint] {
+        stopRequests += 1
+        if let failure { throw failure }
+        return stopPoints
+    }
 
     override func sendTripRequest(
         origin: String, destination: String, config: TripRequest.Configuration, tripDate: TripDate

@@ -66,7 +66,9 @@ final class TransitStopCell: UICollectionViewListCell {
         let status = cancelled ? String(localized: "Stop cancelled", bundle: .module) : detail
         self.detail = status
         self.compactPlatform = cancelled ? nil : compactPlatform
-        platform.textColor = platformChanged || cancelled ? .systemRed : .secondaryLabel
+        let boarding = position == .start && compactPlatform != nil
+        platform.font = .preferredFont(forTextStyle: boarding ? .subheadline : .footnote, compatibleWith: traitCollection)
+        platform.textColor = platformChanged || cancelled ? .systemRed : (boarding ? .label : .secondaryLabel)
         updateLayout()
         let actualTime = TransitFormat.time(cancelled ? scheduled : expected ?? scheduled)
         time.attributedText = NSAttributedString(string: actualTime, attributes: cancelled ? [.strikethroughStyle: NSUnderlineStyle.single.rawValue] : [:])

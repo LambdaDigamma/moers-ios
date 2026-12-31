@@ -70,14 +70,7 @@ final class TripPagingTests: XCTestCase {
             <itdRoute idx="1" active="1" selected="1" changes="0" distance="0" routeIndex="1" searchMode="0"
                       cTime="1" vehicleTime="17" publicDuration="00:17" alternative="0">
               <itdPartialRouteList>
-                <itdPartialRoute type="PT" active="1" timeMinute="17" bookingCode="S0" partialRouteType="normal" bufBef="-1" bufAft="-1">
-                  \(point(hour: hour, minute: 28, delay: delay, usage: "departure", stop: 20036308))
-                  \(point(hour: hour, minute: 45, delay: delay, usage: "arrival", stop: 20016032))
-                  <itdMeansOfTransport name="RB 31" shortname="RB 31" symbol="RB31" type="6" motType="13" destination="Duisburg Hbf"
-                                       network="ddb" TTB="0" STT="0" ROP="0" stateless="ddb:90E31" tC="1" lineDisplay="line">
-                    <motDivaParams line="90E31" project="j27" direction="R" supplement=" " network="ddb"/>
-                  </itdMeansOfTransport>
-                </itdPartialRoute>
+                \(TransitTripFixture.leg(hour: hour, delay: delay))
               </itdPartialRouteList>
               <itdFare cFEPR="1"/><itdInfoTextList/>
             </itdRoute>
@@ -91,15 +84,5 @@ final class TripPagingTests: XCTestCase {
             itinerary: .init(routeList: .init(routes: routes)), tripOptions: .init(userDefined: true)
         )
         return TripResponse(language: "de", sessionID: "0", now: date, tripRequest: request)
-    }
-
-    private func point(hour: Int, minute: Int, delay: Int, usage: String, stop: Int) -> String {
-        """
-        <itdPoint stopID="\(stop)" usage="\(usage)" area="0" name="Stop" nameWO="Stop" place="Moers" platformName="1"
-                  x="6.64" y="51.45" mapName="WGS84" omc="1" placeID="1">
-          <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="\(hour)" minute="\(minute + delay)"/></itdDateTime>
-          <itdDateTimeTarget><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="\(hour)" minute="\(minute)"/></itdDateTimeTarget>
-        </itdPoint>
-        """
     }
 }

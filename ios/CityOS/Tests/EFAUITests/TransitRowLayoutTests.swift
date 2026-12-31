@@ -9,7 +9,7 @@ final class TransitRowLayoutTests: XCTestCase {
         let cell = TripResultCell(frame: CGRect(x: 0, y: 0, width: 382, height: 80))
         let summary = TripSummary(
             departure: "11:13", arrival: "11:46", arrivalDay: nil, departureDelay: 2, arrivalDelay: 12, cancelled: false,
-            times: "11:13 → 11:46", day: nil, duration: "33 Min.", changes: "1 Umstieg", status: nil,
+            times: "11:13 → 11:46", day: nil, duration: "33 Min.", compactDuration: "33 Min.", transferCount: 1, status: nil,
             lines: [.init(name: "912", type: .cityBus, minutes: 8), .init(name: "RB31", type: .regionalTrain, minutes: 17)],
             speech: "11:13 → 11:46"
         )
@@ -205,7 +205,7 @@ final class TransitRowLayoutTests: XCTestCase {
         }
     }
 
-    private func fit(_ cell: UICollectionViewListCell, width: CGFloat) {
+    func fit(_ cell: UICollectionViewListCell, width: CGFloat) {
         let attributes = UICollectionViewLayoutAttributes(forCellWith: IndexPath(item: 0, section: 0))
         attributes.size = CGSize(width: width, height: 80)
         _ = cell.preferredLayoutAttributesFitting(attributes)
@@ -221,11 +221,11 @@ final class TransitRowLayoutTests: XCTestCase {
         try descendant(in: view) { $0.accessibilityIdentifier == identifier }
     }
 
-    private func label(_ prefix: String, in view: UIView) throws -> UILabel {
+    func label(_ prefix: String, in view: UIView) throws -> UILabel {
         try descendant(in: view) { $0.text?.hasPrefix(prefix) == true }
     }
 
-    private func descendant<T: UIView>(in view: UIView, matching predicate: (T) -> Bool) throws -> T {
+    func descendant<T: UIView>(in view: UIView, matching predicate: (T) -> Bool) throws -> T {
         var queue = view.subviews
         while let child = queue.popLast() {
             if let match = child as? T, predicate(match) { return match }
