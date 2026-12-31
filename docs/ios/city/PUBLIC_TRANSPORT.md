@@ -22,9 +22,15 @@ flowchart TD
     Valid -->|No| Geo
     Geo --> Full[Label the full line and omit stop times]
     Search[Select a connection] --> Trip[Use the path and legs from the trip response]
-    Trip --> Expand[Expand a leg]
-    Expand --> Times[TRIPSTOPTIMES from the scheduled departure]
-    Times --> Inside[Show only the stops between boarding and alighting]
+    Trip --> Ride[Group each ride with its boarding and arrival stops]
+    Ride --> Header[Select the line and destination if notices are available]
+    Header --> Info[Show the notices for this ride]
+    Ride --> Expand[Select intermediate stops]
+    Expand --> Cached{Already loaded?}
+    Cached -->|No| Times[TRIPSTOPTIMES from the scheduled departure]
+    Times --> Inside[Keep only stops between boarding and alighting]
+    Inside --> Toggle[Expand or collapse this ride]
+    Cached -->|Yes| Toggle
 ```
 
 A point on the line map can represent a platform or repeat a station. In the VRR response for RB31 on 31 December 2026, 15 points represented nine stops. Five consecutive entries for Moers Bahnhof had the same ID, coordinates and fields. They had no valid stop times. The data gave no reason for five copies. At Rheinberg Millingen, one entry identified a platform. For bus 929, the two Vluyner Südring points represented different bays. The selected trip used one bay.
@@ -38,6 +44,14 @@ The query uses Berlin time. Leave now takes the current time on every search. VR
 Earlier requests an arrival one minute before the earliest expected arrival. Later requests a departure one minute after the last expected departure. The app uses scheduled times when no estimate is available. These requests keep the original query and filters. They add rows to the same list. When the same stops, lines and scheduled departure times occur again, the app updates the trip in place. A failed request keeps the existing rows available for use. A page with no new trips disables its direction until the next search.
 
 The title menu edits either endpoint. The time, earlier and later buttons use the same guarded navigation bar palette as Events. On iOS 26 and later, they use Liquid Glass. Older systems use gray buttons. If space is limited, only the time button keeps its title. VoiceOver still announces both directions. If the private palette is unavailable, the controls appear above the results.
+
+The results show the legs in travel order on one line. The strip gives longer rides more space. When the strip is crowded, it uses the walking symbol and line numbers. It can shorten long service names or show an ellipsis between the first and last rides. VoiceOver reads the full sequence. The heading can abbreviate the transfer count or omit it when space is limited. It keeps delays and cancellations visible. Larger text can move the times and duration onto separate lines.
+
+## Journey details
+
+Each ride starts with the line and destination shown on the vehicle. If the service supplies notices, select that row to open them. The time column and route line connect the boarding stop, intermediate stops and arrival stop. Select the intermediate stops row to show or hide them. The app keeps the stops for the current view and allows a retry after an error.
+
+A change shows the available time beside the route line. A walk between matching arrival and boarding stops appears here with its duration and available distance. Walks at the start or end of the journey stay separate. If the walk takes longer than the available time, the row shows a warning. A change at the same bay or platform requires matching stop, area, platform and transport information with no walk.
 
 The detail map extends behind the system bars. It fits the full track and stop coordinates when the available area changes. Pulling the list extends the map above and below the route at the same scale. Tap the preview or its expand button to open the full map. The map shows A and B at the ends. If a line has a separate boarding stop between the termini, that stop gets B and the terminus gets C. The scope button fits the route again.
 

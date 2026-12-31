@@ -392,10 +392,12 @@ extension TabBarNavigationUITests {
         XCTAssertGreaterThan(map.frame.width, foldedWidth)
         XCTAssertEqual(map.frame.width, window.frame.width, accuracy: 1)
         XCTAssertEqual(map.frame.minY, window.frame.minY, accuracy: 1)
+        // Rotation temporarily reports intermediate window bounds. The inner
+        // display swaps its width and height once the transition completes.
+        let portraitWidth = window.frame.height
         XCUIDevice.shared.orientation = .landscapeLeft
-        let rotated = Date().addingTimeInterval(6)
-        while window.frame.width > window.frame.height && Date() < rotated { try await Task.sleep(for: .milliseconds(100)) }
-        XCTAssertTrue(map.wait(for: \.frame.width, toEqual: window.frame.width, timeout: 4))
+        XCTAssertTrue(window.wait(for: \.frame.width, toEqual: portraitWidth, timeout: 6))
+        XCTAssertTrue(map.wait(for: \.frame.width, toEqual: portraitWidth, timeout: 4))
         captureTransit("Inner portrait route", app)
         XCTAssertLessThan(window.frame.width, window.frame.height)
         XCTAssertEqual(map.frame.width, window.frame.width, accuracy: 1)
@@ -445,7 +447,12 @@ extension TabBarNavigationUITests {
     func launchTransit(language: SupportedLanguages = .de) -> XCUIApplication {
         if #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge {
             let angle = hinge.angle
-            addTeardownBlock { @MainActor in XCUIDevice.shared.hinge?.angle = angle }
+            let orientation = XCUIDevice.shared.orientation
+            addTeardownBlock { @MainActor in
+                XCUIDevice.shared.orientation = orientation
+                XCUIDevice.shared.hinge?.angle = angle
+            }
+            XCUIDevice.shared.orientation = .portrait
             hinge.angle = 0
         }
         let app = XCUIApplication()

@@ -225,9 +225,10 @@ public final class TripExperienceViewController: UICollectionViewController {
             let leg = state.value
             guard let point = item == .start(id) ? leg.startPoint : leg.endPoint else { return }
             let type = leg.meansOfTransport.motType
-            let platform = type == nil ? nil : TransitFormat.platform(point.platformName, type: type)
-            let changed = platform != nil && point.plannedPlatformName?.isEmpty == false && point.plannedPlatformName != point.platformName
-            let short = TransitFormat.shortPlatform(point.platformName, type: type)
+            let bay = point.displayPlatform(for: type)
+            let platform = TransitFormat.platform(bay, type: type)
+            let changed = platform != nil && point.plannedPlatformName?.isEmpty == false && point.plannedPlatformName != bay
+            let short = TransitFormat.shortPlatform(bay, type: type)
             let detail = platform.map { changed ? String(localized: "Now \($0)", bundle: .module) : $0 }
             let compact = short.map { changed ? String(localized: "Now \($0)", bundle: .module) : $0 }
             let name = TransitName.display(point.name)
@@ -330,7 +331,7 @@ private extension TripExperienceViewController {
         for leg in route.partialRouteList.partialRoutes {
             let mode = leg.meansOfTransport.motType
             let name = mode == nil ? String(localized: "Walk", bundle: .module) : leg.lineName
-            let platform = mode == nil ? nil : TransitFormat.platform(leg.startPoint?.platformName, type: mode)
+            let platform = TransitFormat.platform(leg.startPoint?.displayPlatform(for: mode), type: mode)
             let start = [TransitFormat.time(leg.startPoint?.expected), leg.startPoint?.name, platform].compactMap { $0 }.joined(separator: " · ")
             let end = [TransitFormat.time(leg.endPoint?.expected), leg.endPoint?.name].compactMap { $0 }.joined(separator: " · ")
             lines.append("\(name)   \(start) → \(end)")

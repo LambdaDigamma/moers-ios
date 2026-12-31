@@ -27,6 +27,11 @@ enum TransitFormat {
         Duration.seconds(max(0, minutes) * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 
+    static func compactDuration(_ minutes: Int) -> String {
+        guard minutes >= 60 else { return duration(minutes) }
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+    }
+
     static func walkingDistance(_ meters: Int?) -> String? {
         guard let meters, meters > 0 else { return nil }
         return Measurement(value: Double(meters), unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))

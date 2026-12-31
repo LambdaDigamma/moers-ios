@@ -11,7 +11,12 @@ struct TripSummary {
     let times: String
     let day: String?
     let duration: String
-    let changes: String
+    let compactDuration: String
+    let transferCount: Int
+    var changes: String { TransitFormat.changes(transferCount) }
+    var compactChanges: String {
+        transferCount == 0 ? changes : String(localized: "\(transferCount) chg.", bundle: .module)
+    }
     let status: String?
     let lines: [TripSegment]
     let speech: String
@@ -35,11 +40,14 @@ extension TripSummary {
         let overnight = arrivalDay != nil
         day = start.flatMap { !overnight && TransitFormat.calendar.isDate($0, inSameDayAs: reference) ? nil : TransitFormat.day($0) }
         if let start, let end, end >= start {
-            duration = TransitFormat.duration(Int(end.timeIntervalSince(start) / 60))
+            let minutes = Int(end.timeIntervalSince(start) / 60)
+            duration = TransitFormat.duration(minutes)
+            compactDuration = TransitFormat.compactDuration(minutes)
         } else {
             duration = route.publicDuration
+            compactDuration = route.publicDuration
         }
-        changes = TransitFormat.changes(route.numberOfChanges)
+        transferCount = route.numberOfChanges
         let legs = route.partialRouteList.partialRoutes
         lines = legs.map { leg in
             let type = leg.meansOfTransport.motType
@@ -62,6 +70,6 @@ extension TripSummary {
             let arrivalChange = String(localized: "Arrival \(delay)", bundle: .module)
             spokenStatus = [status, arrivalChange].compactMap { $0 }.joined(separator: ", ")
         }
-        speech = [day, times, duration, changes, itinerary, spokenStatus].compactMap { $0 }.joined(separator: ", ")
+        speech = [day, times, duration, TransitFormat.changes(transferCount), itinerary, spokenStatus].compactMap { $0 }.joined(separator: ", ")
     }
 }

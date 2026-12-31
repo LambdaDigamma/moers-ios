@@ -43,6 +43,16 @@ extension ITDPartialRoute {
 }
 
 extension ITDPoint {
+    /// Some bus operators supply the bay only in platform, as on departure boards.
+    func displayPlatform(for type: TransportType?) -> String? {
+        guard let type else { return nil }
+        let name = platformName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { return name }
+        guard type.isBus, let bay = platform?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !bay.isEmpty, bay != "0" else { return nil }
+        return bay
+    }
+
     var scheduled: Date? { targetDateTime?.parsedDate ?? dateTime.parsedDate }
     var expected: Date? { dateTime.parsedDate ?? scheduled }
 }

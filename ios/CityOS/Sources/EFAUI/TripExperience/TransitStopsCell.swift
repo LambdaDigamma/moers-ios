@@ -3,8 +3,8 @@ import UIKit
 /// A disclosure on the same rail as the stops it reveals. The entire row is selectable.
 final class TransitStopsCell: UICollectionViewListCell {
     private let duration = UILabel.transit(.footnote, color: .secondaryLabel)
-    fileprivate let title = UILabel.transit(.subheadline, color: .secondaryLabel)
-    fileprivate let chevron = UIImageView()
+    private let title = UILabel.transit(.subheadline, color: .secondaryLabel)
+    private let chevron = UIImageView()
     private let spinner = UIActivityIndicatorView(style: .medium)
     private lazy var row = UIStackView.transit([title, chevron, spinner], axis: .horizontal, spacing: 8)
     private lazy var timeline = TransitTimelineView(leading: duration, content: row)
@@ -20,7 +20,9 @@ final class TransitStopsCell: UICollectionViewListCell {
         chevron.setContentCompressionResistancePriority(.init(999), for: .horizontal)
         chevron.tintColor = .secondaryLabel
         chevron.contentMode = .scaleAspectFit
-        duration.lineBreakMode = .byWordWrapping
+        duration.numberOfLines = 1
+        duration.adjustsFontSizeToFitWidth = true
+        duration.minimumScaleFactor = 0.85
         title.lineBreakMode = .byWordWrapping
         row.alignment = .center
         contentView.pinTransitContent(timeline, to: contentView.layoutMarginsGuide)
@@ -30,22 +32,22 @@ final class TransitStopsCell: UICollectionViewListCell {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func apply(_ state: TransitLeg) {
-        let color = state.value.meansOfTransport.motType?.routeColor ?? .systemGray
-        configure(minutes: state.value.timeMinute, color: color)
         updateDisclosure(state, animated: false)
     }
 
-    fileprivate func configure(minutes: Int, color: UIColor) {
+    fileprivate func configure(minutes: Int, color: UIColor, title: String, failed: Bool = false) {
+        self.title.text = title
+        self.title.textColor = failed ? .systemBlue : .secondaryLabel
+        chevron.image = UIImage(systemName: failed ? "arrow.clockwise" : "chevron.down")
         timeline.apply(position: .ride, color: color, emphasized: false, padding: 5)
-        duration.text = TransitFormat.duration(minutes)
+        duration.text = TransitFormat.compactDuration(minutes)
     }
 
     func updateDisclosure(_ state: TransitLeg, animated: Bool) {
         let loading = state.stops.loading
         let failed = state.stops.error != nil
-        title.text = state.disclosureTitle
-        title.textColor = failed ? .systemBlue : .secondaryLabel
-        chevron.image = UIImage(systemName: failed ? "arrow.clockwise" : "chevron.down")
+        let color = state.value.meansOfTransport.motType?.routeColor ?? .systemGray
+        configure(minutes: state.value.timeMinute, color: color, title: state.disclosureTitle, failed: failed)
         chevron.isHidden = !state.canExpand
         if loading { spinner.startAnimating() } else { spinner.stopAnimating() }
         let rotation = state.expanded ? CGAffineTransform(rotationAngle: .pi) : .identity
@@ -78,8 +80,6 @@ final class TransitStopsCell: UICollectionViewListCell {
 
 #Preview("Intermediate stops", traits: .fixedLayout(width: 350, height: 44)) {
     let cell = TransitStopsCell()
-    cell.configure(minutes: 18, color: .systemRed)
-    cell.title.text = "3 Zwischenhalte"
-    cell.chevron.image = UIImage(systemName: "chevron.down")
+    cell.configure(minutes: 18, color: .systemRed, title: "3 Zwischenhalte")
     return cell
 }

@@ -33,9 +33,10 @@ final class TripResultCell: UICollectionViewListCell {
             label.setContentHuggingPriority(.init(999), for: .horizontal)
         }
         for element in [departure, arrow, arrival, clockSpace] { clocks.addArrangedSubview(element) }
-        clocks.spacing = 7
+        clocks.spacing = 5
         clocks.alignment = .center
         for label in [duration, changes] {
+            label.numberOfLines = 1
             label.setContentCompressionResistancePriority(.init(999), for: .horizontal)
             label.setContentHuggingPriority(.init(999), for: .horizontal)
             facts.addArrangedSubview(label)
@@ -60,13 +61,10 @@ final class TripResultCell: UICollectionViewListCell {
         self.summary = summary
         setTime(departure, value: summary.departure, minutes: summary.departureDelay, cancelled: summary.cancelled)
         setTime(arrival, value: summary.arrival, minutes: summary.arrivalDelay, cancelled: summary.cancelled)
-        duration.text = summary.duration
-        changes.text = summary.cancelled ? summary.status : summary.changes
         changes.textColor = summary.cancelled ? .systemRed : .secondaryLabel
         let date = [summary.day, summary.arrivalDay].compactMap { $0 }.joined(separator: " → ")
         day.text = date
         day.isHidden = date.isEmpty
-        strip.apply(summary.lines, cancelled: summary.cancelled)
         accessibilityLabel = summary.speech
         if bounds.width > 0 { adapt(width: bounds.width) }
     }
@@ -94,15 +92,18 @@ final class TripResultCell: UICollectionViewListCell {
     }
 
     private func adapt(width: CGFloat) {
+        guard let summary else { return }
         let space = width - contentView.directionalLayoutMargins.leading - contentView.directionalLayoutMargins.trailing
-        let range = departure.intrinsicContentSize.width + arrival.intrinsicContentSize.width + 38
-        let meta = duration.intrinsicContentSize.width + changes.intrinsicContentSize.width + 12
+        guard space > 0 else { return }
+        strip.apply(summary.lines, cancelled: summary.cancelled, width: space)
+        let range = departure.intrinsicContentSize.width + arrival.intrinsicContentSize.width + 36
+        let meta = fitFacts(summary, space: space - range - 10)
         let stacked = range + meta + 10 > space
         let separateTimes = range > space
         if clocks.axis == .horizontal && separateTimes || clocks.axis == .vertical && !separateTimes || arrow.image == nil {
             clocks.axis = separateTimes ? .vertical : .horizontal
             clocks.alignment = separateTimes ? .leading : .center
-            clocks.spacing = separateTimes ? 3 : 7
+            clocks.spacing = separateTimes ? 3 : 5
             clockSpace.isHidden = separateTimes
             arrow.image = UIImage(systemName: separateTimes ? "arrow.down" : "arrow.right")
         }
@@ -110,6 +111,8 @@ final class TripResultCell: UICollectionViewListCell {
         heading.alignment = stacked ? .fill : .center
         heading.spacing = stacked ? 3 : 10
         let separateFacts = meta > space
+        duration.numberOfLines = separateFacts ? 0 : 1
+        changes.numberOfLines = separateFacts ? 0 : 1
         facts.axis = separateFacts ? .vertical : .horizontal
         facts.alignment = separateFacts ? .leading : .firstBaseline
         facts.spacing = separateFacts ? 2 : 10
@@ -118,7 +121,21 @@ final class TripResultCell: UICollectionViewListCell {
         } else {
             duration.setContentHuggingPriority(.init(999), for: .horizontal)
         }
-        strip.arrange(vertical: strip.minimumWidth > space)
+    }
+
+    private func fitFacts(_ summary: TripSummary, space: CGFloat) -> CGFloat {
+        duration.text = summary.compactDuration
+        changes.text = summary.cancelled ? summary.status : summary.changes
+        changes.isHidden = false
+        var width: CGFloat { duration.intrinsicContentSize.width + changes.intrinsicContentSize.width + 10 }
+        guard !traitCollection.preferredContentSizeCategory.isAccessibilityCategory, width > space else { return width }
+        guard !summary.cancelled else { return width }
+        changes.text = summary.compactChanges
+        if width > space && duration.intrinsicContentSize.width <= space {
+            changes.isHidden = true
+            return duration.intrinsicContentSize.width
+        }
+        return width
     }
 
     nonisolated deinit {}
@@ -128,7 +145,7 @@ final class TripResultCell: UICollectionViewListCell {
     let cell = TripResultCell(frame: CGRect(x: 0, y: 0, width: 382, height: 80))
     cell.apply(TripSummary(
         departure: "11:13", arrival: "11:46", arrivalDay: nil, departureDelay: 2, arrivalDelay: 0, cancelled: false,
-        times: "11:13 → 11:46", day: nil, duration: "33 Min.", changes: "1 Umstieg", status: nil,
+        times: "11:13 → 11:46", day: nil, duration: "33 Min.", compactDuration: "33 Min.", transferCount: 1, status: nil,
         lines: [.init(name: "912", type: .cityBus, minutes: 5), .init(name: "RB31", type: .regionalTrain, minutes: 19)],
         speech: "11:13 → 11:46"
     ))

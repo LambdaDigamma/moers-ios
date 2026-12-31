@@ -21,15 +21,7 @@ final class TransitLeg {
             let message = raw.hasPrefix(prefix) ? String(raw.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces) : raw
             return message.contains { $0.isLetter || $0.isNumber } ? message : nil
         }
-        if let previous, let arrival = previous.endPoint?.expected, let departure = value.startPoint?.expected,
-           !value.isCancelled, !previous.isCancelled {
-            let minutes = Int(departure.timeIntervalSince(arrival) / 60)
-            let path = previous.footPathInfo
-            let walk = walkingLink?.timeMinute ?? (path?.position == "AFTER" ? path?.duration ?? 0 : 0)
-            transfer = minutes != 0 || walk > 0 ? TransitTransfer(minutes: minutes, walk: walk, distance: walkingLink?.distance) : nil
-        } else {
-            transfer = nil
-        }
+        transfer = previous.flatMap { TransitTransfer(from: $0, to: value, walkingLink: walkingLink) }
     }
 
     /// Keep a walk at either end of a journey. Between two rides, the transfer already
