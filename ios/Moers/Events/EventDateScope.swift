@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated enum EventDateScope: String, CaseIterable, Hashable {
+nonisolated enum EventDateScope: String, CaseIterable, Hashable, Sendable {
     case all
     case today
     case tomorrow

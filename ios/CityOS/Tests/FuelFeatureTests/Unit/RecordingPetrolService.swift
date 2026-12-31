@@ -17,6 +17,8 @@ final class RecordingPetrolService: PetrolService {
         self.stations = stations
     }
     
+    func loadCityPrices() async throws -> [PetrolStation] { stations }
+
     func getPetrolStations(
         coordinate: CLLocationCoordinate2D,
         radius: Double,

@@ -1,5 +1,21 @@
 # Papercuts
 
+## The city entry form targets the old map service
+
+On 31 December 2026 a read-only request to `GET https://moers.app/api/v2/entries` returned HTTP 404. The public `/api/v1/locations` route serves a read-only list. The city app uses that list for the map and its App Entities. The existing Add Entry flow still targets the older service.
+
+Open Other → Add entry. Compare the submit path in `Core/Entry/EntryManager.swift` with the routes in the server's Locations module. Confirm the supported submission and history API before changing this workflow. No submission was sent.
+
+## The public waste register has no 2027 streets yet
+
+On 31 December 2026 all 985 records from `GET https://moers.app/api/v2/rubbish/streets` had year 2026. Until the new register is available, the app and Shortcuts cannot resolve a 2027 collection for a saved street. Group that response by year to verify publication. Check a current street and its pickups after the register changes.
+
+## Parking timer map reads SwiftUI state during initialization
+
+Open the parking timer with a position available for the map. On an iPhone 17 Pro simulator with iOS 27.3, the Navigation test `TabBarNavigationUITests/testInstalledParkingMeterRouteOpensTheConfiguration` passed with a runtime warning. SwiftUI created a new optional size because the map read its state before the view was installed.
+
+In `Core/UI/Map/MapSnapshotView.swift`, the initializer reads `currentSize` before SwiftUI can supply it. The snapshot relies on the later size callback. Check the first snapshot and position changes when removing the read from the initializer.
+
 ## City event details trigger a SwiftUI frame warning
 
 On 29 December 2026, Xcode reported `Invalid frame dimension (negative or non-finite)` when the event detail view changed its safe area insets. The warning occurs on `master` at `58faad9e` and on PR #117. The layout assertions passed. The iPhone screenshots showed no visible defect.

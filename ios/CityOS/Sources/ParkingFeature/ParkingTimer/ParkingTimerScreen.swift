@@ -15,6 +15,8 @@ public struct ParkingTimerScreen: View {
     @Environment(\.presentationMode) var presentationMode
     @State private var viewModel = ParkingTimerViewModel.loadCurrentOrNew()
     
+    public init() {}
+
     public var body: some View {
         
         ZStack {

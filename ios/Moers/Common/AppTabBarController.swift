@@ -64,6 +64,12 @@ public class AppTabBarController: AppScaffold.TabBarController {
         
         super.init(nibName: nil, bundle: nil)
 
+        map.mainViewController.onLocationDetail = CityMapIntents.configureDetail
+        map.mainViewController.onEntriesLoaded = { entries in
+            let places = CityPlaceQuery.update(entries)
+            if #available(iOS 18, *) { CitySpotlight.publish(places) }
+        }
+
         if #available(iOS 18.0, *) {
             mode = .tabBar
         }
@@ -95,7 +101,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
         radioBar.onVisibilityChange = { [weak self] in self?.updateTabAccessory() }
         updateTabAccessory()
-        if !isSnapshotting && !Self.isRunningTests {
+        if !LaunchArgumentsHandler.usesStaticServices {
             appUpdatePresenter.start()
             for name in [UIApplication.didBecomeActiveNotification, UIApplication.significantTimeChangeNotification] {
                 NotificationCenter.default.addObserver(self, selector: #selector(loadRubbishData), name: name, object: nil)
@@ -120,7 +126,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
 
         if (firstLaunch.isFirstLaunch || !onboardingManager.userDidCompleteSetup) && !isSnapshotting {
             showBulletin()
-        } else if !isSnapshotting && !Self.isRunningTests {
+        } else if !LaunchArgumentsHandler.usesStaticServices {
             loadRubbishData()
         }
 
@@ -161,11 +167,6 @@ public class AppTabBarController: AppScaffold.TabBarController {
     }
 
     // MARK: - App Update -
-
-    /// Unit tests build the tab bar without a network, so they request update prompts themselves.
-    private static var isRunningTests: Bool {
-        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-    }
 
     private func makeAppUpdatePresenter() -> AppUpdatePresenter {
         let presenter = AppUpdatePresenter(controller: Self.makeAppUpdateController(), tabBarController: self)

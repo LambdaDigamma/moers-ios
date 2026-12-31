@@ -16,8 +16,11 @@ public struct ParkingAreaDetailScreen: View {
     
     @Bindable private var viewModel: ParkingAreaViewModel
     
-    public init(viewModel: ParkingAreaViewModel) {
+    private let showsOccupancy: Bool
+
+    public init(viewModel: ParkingAreaViewModel, showsOccupancy: Bool = true) {
         self.viewModel = viewModel
+        self.showsOccupancy = showsOccupancy
     }
     
     public var body: some View {
@@ -30,7 +33,7 @@ public struct ParkingAreaDetailScreen: View {
                 
                 actions()
                 
-                availability()
+                if showsOccupancy { availability() }
                 
 //                openingHours()
 //

@@ -42,7 +42,7 @@ public class ServiceConfiguration: BootstrappingProcedureStep {
     public func execute(with application: UIApplication) {
         
         #if DEBUG
-        if LaunchArgumentsHandler.isSnapshotting() {
+        if LaunchArgumentsHandler.usesStaticServices {
             return self.setupStatic()
         }
         #endif
@@ -164,6 +164,12 @@ public class ServiceConfiguration: BootstrappingProcedureStep {
         let newsService = StaticNewsService()
         Container.shared.newsService.register { newsService }
 #endif
+
+        let tour = Event(
+            id: 76, name: "Museum tour", startDate: Date().addingTimeInterval(3600),
+            extras: EventExtras(location: "Schloss", place: "Moers", isFree: true)
+        )
+        Container.shared.eventService.register { StaticEventService(events: .success([tour])) }
         
     }
     
@@ -178,8 +184,14 @@ public class ServiceConfiguration: BootstrappingProcedureStep {
             fatalError("Couldn't find key 'API_KEY' in 'Tankerkoenig-Info.plist'.")
         }
         
-        if (value.starts(with: "_")) {
+        if value.hasPrefix("_") {
+            #if DEBUG
+            // The build supplies a sample in a new checkout. Let the fuel service fail locally
+            // with noToken so a cold launch for another action can still finish.
+            return ""
+            #else
             fatalError("Register for a Tankerkoenig account and get an API key at https://creativecommons.tankerkoenig.de.")
+            #endif
         }
         return value
     }

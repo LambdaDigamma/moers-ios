@@ -32,6 +32,13 @@ nonisolated public final class Entry: NSObject, Decodable, Location, Model {
     public var sunday: String?
     public var other: String?
     public var isValidated: Bool = true
+    public internal(set) var isPublishedLocation = false
+    public internal(set) var openingHoursNote: String?
+
+    /// Public locations and community entries can have the same numeric ID.
+    public var mapIdentifier: String { isPublishedLocation ? "location:\(id)" : "entry:\(id)" }
+    public var isPublicOnMap: Bool { isPublishedLocation || isValidated }
+
     private let lat: Double
     private let lng: Double
     
@@ -113,11 +120,15 @@ nonisolated public final class Entry: NSObject, Decodable, Location, Model {
         self.lat = try container.decode(Double.self, forKey: .lat)
         self.lng = try container.decode(Double.self, forKey: .lng)
         
-        self.createdAt = Date() // try container.decode(Date?.self, forKey: .createdAt)
-        self.updatedAt = Date() // try container.decode(Date?.self, forKey: .updatedAt)
+        self.createdAt = (try? container.decode(String.self, forKey: .createdAt)).flatMap(Self.publishedTimestamp)
+        self.updatedAt = (try? container.decode(String.self, forKey: .updatedAt)).flatMap(Self.publishedTimestamp)
         
     }
     
+    static func publishedTimestamp(_ value: String) -> Date? {
+        try? Date(value, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: value.contains(".")))
+    }
+
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         

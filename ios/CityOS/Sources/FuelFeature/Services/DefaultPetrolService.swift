@@ -117,13 +117,23 @@ public class DefaultPetrolService: PetrolService {
         )
     }
     
+    // The provider asks automations to refresh at most every five minutes.
+    private var cityPrices: (loaded: Date, stations: [PetrolStation])?
+
+    public func loadCityPrices() async throws -> [PetrolStation] {
+        if let cityPrices, Date().timeIntervalSince(cityPrices.loaded) < 300 { return cityPrices.stations }
+        let stations = try await sendRequest(coordinate: CoreSettings.regionCenter, radius: 10, sorting: .distance, type: nil)
+        cityPrices = (Date(), stations)
+        return stations
+    }
+
     // MARK: - Helper
     
     internal func sendRequest(
         coordinate: CLLocationCoordinate2D,
         radius: Double,
         sorting: PetrolSorting,
-        type: PetrolType
+        type: PetrolType?
     ) async throws -> [PetrolStation] {
         
         if apiKey.isEmptyOrWhitespace {
@@ -146,11 +156,14 @@ public class DefaultPetrolService: PetrolService {
             URLQueryItem(name: "lat", value: "\(coordinate.latitude)"),
             URLQueryItem(name: "lng", value: "\(coordinate.longitude)"),
             URLQueryItem(name: "rad", value: radius > 25.0 ? "25.0" : "\(radius)"),
-            URLQueryItem(name: "sort", value: sorting.rawValue),
-            URLQueryItem(name: "type", value: type.rawValue),
+            URLQueryItem(name: "type", value: type?.rawValue ?? "all"),
             URLQueryItem(name: "apikey", value: apiKey),
         ]
         
+        if type != nil {
+            request.queryItems.append(URLQueryItem(name: "sort", value: sorting.rawValue))
+        }
+
         guard let url = request.url else {
             throw APIError.unavailableURL
         }
