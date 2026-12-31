@@ -3,7 +3,7 @@ import UIKit
 
 /// A single, tappable departure. The line and bay share a column, leaving the center for the destination.
 final class DepartureBoardRow: UIButton {
-    private let badge = TransitLineBadge(segment: true)
+    private let badge = TransitLineBadge(style: .board)
     private let bay = UILabel.transit(.caption1)
     private let direction = UILabel.transit(.subheadline)
     private let time = UILabel.transit(.callout, digits: true)

@@ -45,7 +45,7 @@ final class TripRouteStrip: UIStackView {
     private func setCount(_ count: Int) {
         while badges.count > count { badges.removeLast().removeFromSuperview() }
         while badges.count < count {
-            let badge = TransitLineBadge(segment: true)
+            let badge = TransitLineBadge(style: .segment)
             badges.append(badge)
             addArrangedSubview(badge)
         }

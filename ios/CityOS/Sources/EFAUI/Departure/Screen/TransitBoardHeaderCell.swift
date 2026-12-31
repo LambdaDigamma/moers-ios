@@ -11,9 +11,10 @@ final class TransitBoardHeaderCell: UICollectionViewListCell {
         isAccessibilityElement = false
         title.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .systemFont(ofSize: 20, weight: .bold))
         title.accessibilityTraits.insert(.header)
-        add.configuration?.image = UIImage(systemName: "plus.circle.fill")
+        add.configuration?.image = UIImage(systemName: "plus.circle")
         add.configuration?.preferredSymbolConfigurationForImage = .init(textStyle: .title3)
-        add.configuration?.baseForegroundColor = .systemBlue
+        add.maximumContentSizeCategory = .extraExtraExtraLarge
+        add.configuration?.baseForegroundColor = .label
         add.configuration?.contentInsets = .zero
         add.contentHorizontalAlignment = .trailing
         add.accessibilityLabel = String(localized: "Add stop", bundle: .module)

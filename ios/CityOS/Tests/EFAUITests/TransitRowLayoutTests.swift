@@ -61,39 +61,6 @@ final class TransitRowLayoutTests: XCTestCase {
         }
     }
 
-    func testPlannerKeepsTheStopsTimeAndSearchAccessibleAtNarrowWidths() async throws {
-        let model = TripSearchViewModel(transitService: StaticTransitService(), origin: TransitStops.suggestions[1], destination: TransitStops.suggestions[2])
-        model.options.date = .arrival(Date.now.addingTimeInterval(48 * 60 * 60))
-        model.options.configuration.maxChanges = 1
-        let cell = TripPlannerCell(frame: CGRect(x: 0, y: 0, width: 342, height: 160))
-        let controller = UIViewController()
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 382, height: 678))
-        window.rootViewController = controller
-        window.isHidden = false
-        defer { window.isHidden = true }
-        controller.view.addSubview(cell)
-        for category in [UIContentSizeCategory.large, .accessibilityMedium, .large] {
-            controller.traitOverrides.preferredContentSizeCategory = category
-            controller.view.layoutIfNeeded()
-            cell.apply(model)
-            for width: CGFloat in [342, 280, 540] {
-                fit(cell, width: width)
-                var frames: [CGRect] = []
-                for name in ["origin", "destination", "swap", "options", "search"] {
-                    let control = try button("transit." + name, in: cell)
-                    let frame = control.convert(control.bounds, to: cell)
-                    XCTAssertTrue(cell.bounds.insetBy(dx: -1, dy: -1).contains(frame), "\(name) \(frame) outside \(cell.bounds)")
-                    XCTAssertGreaterThanOrEqual(frame.width, 44)
-                    XCTAssertGreaterThanOrEqual(frame.height, 44)
-                    XCTAssertFalse(frames.contains { $0.intersects(frame.insetBy(dx: 1, dy: 1)) }, "\(name) overlaps another action")
-                    frames.append(frame)
-                }
-                let time = try button("transit.options", in: cell)
-                XCTAssertTrue(time.accessibilityValue?.contains(model.options.title) == true)
-            }
-        }
-    }
-
     func testBoardRowKeepsTheFullTimeAndAReadableDestinationInBothAppearances() async throws {
         var departure = ITDDeparture.stub()
         departure.servingLine.symbol = "SB30"
@@ -217,7 +184,7 @@ final class TransitRowLayoutTests: XCTestCase {
         cell.layoutIfNeeded()
     }
 
-    private func button(_ identifier: String, in view: UIView) throws -> UIButton {
+    func button(_ identifier: String, in view: UIView) throws -> UIButton {
         try descendant(in: view) { $0.accessibilityIdentifier == identifier }
     }
 

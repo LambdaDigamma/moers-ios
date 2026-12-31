@@ -27,18 +27,23 @@ final class TripTimeCell: UICollectionViewListCell {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func apply(_ date: TripDate?) {
+    func apply(_ date: TripDate?, allowsNow: Bool = true) {
+        if allowsNow, mode.numberOfSegments == 2 {
+            mode.insertSegment(withTitle: String(localized: "Now", bundle: .module), at: 0, animated: false)
+        } else if !allowsNow, mode.numberOfSegments == 3 {
+            mode.removeSegment(at: 0, animated: false)
+        }
         switch date {
         case nil: mode.selectedSegmentIndex = 0
-        case .departure: mode.selectedSegmentIndex = 1
-        case .arrival: mode.selectedSegmentIndex = 2
+        case .departure: mode.selectedSegmentIndex = allowsNow ? 1 : 0
+        case .arrival: mode.selectedSegmentIndex = allowsNow ? 2 : 1
         }
         datePicker.isHidden = date == nil
         datePicker.date = date?.date ?? Date()
     }
 
     @objc private func update() {
-        let index = mode.selectedSegmentIndex
+        let index = mode.selectedSegmentIndex + (mode.numberOfSegments == 2 ? 1 : 0)
         if index != 0 && datePicker.isHidden { datePicker.date = Date() }
         datePicker.isHidden = index == 0
         switch index {

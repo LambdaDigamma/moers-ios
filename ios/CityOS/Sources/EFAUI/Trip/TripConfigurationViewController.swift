@@ -4,14 +4,14 @@ import UIKit
 
 public final class TripConfigurationViewController: UICollectionViewController {
     private nonisolated enum Section: Hashable {
-        case plan, saved, departures(String?)
+        case plan, controls, saved, departures(String?)
     }
     private nonisolated enum Item: Hashable {
-        case planner, pinned, addStop, board(String)
+        case planner, actions, pinned, addStop, board(String)
     }
 
     private let model: TripSearchViewModel
-    private let savedBoards: SavedDepartureBoards
+    private var savedBoards: SavedDepartureBoards { model.savedBoards }
     private var pinnedTrip: CachedEFATrip?
     private var source: UICollectionViewDiffableDataSource<Section, Item>!
     private let refresh = DepartureBoardRefresh()
@@ -24,7 +24,6 @@ public final class TripConfigurationViewController: UICollectionViewController {
 
     public init(viewModel: TripSearchViewModel) {
         model = viewModel
-        savedBoards = SavedDepartureBoards(service: viewModel.service)
         super.init(collectionViewLayout: TransitList.layout())
         navigationItem.title = String(localized: "Public Transport", bundle: .module)
         navigationItem.largeTitleDisplayMode = .always
@@ -42,7 +41,7 @@ public final class TripConfigurationViewController: UICollectionViewController {
             configuration.showsSeparators = false
             guard let self, let section = source?.sectionIdentifier(for: index) else { return }
             switch section {
-            case .plan: break
+            case .plan, .controls: break
             case .saved: configuration.headerMode = .supplementary
             case .departures(let id):
                 if id == savedBoards.boards.first?.stop.transitID { configuration.headerMode = .supplementary }
@@ -97,7 +96,7 @@ public final class TripConfigurationViewController: UICollectionViewController {
 
     private func renderBoardWhenIdle() {
         guard needsBoardUpdate, !collectionView.isDragging, !collectionView.isDecelerating else { return }
-        render()
+        render(boardsOnly: true)
     }
 
     public override func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
@@ -111,16 +110,27 @@ public final class TripConfigurationViewController: UICollectionViewController {
     private func configureDataSource() {
         let planner = UICollectionView.CellRegistration<TripPlannerCell, Item> { [weak self] cell, _, _ in
             guard let self else { return }
-            cell.endpoints.select = { [weak self] in self?.chooseLocation($0) }
-            cell.endpoints.onSwap = { [weak self, weak cell] in
+            cell.select = { [weak self] in self?.chooseLocation($0) }
+            cell.onShortcut = { [weak self] mode, location in
+                self?.setEndpoint(location, asOrigin: mode == .departure)
+            }
+            cell.onSwap = { [weak self, weak cell] in
                 guard let self else { return }
                 model.swapOriginDestination()
-                cell?.apply(model)
-                cell?.endpoints.animateSwap()
+                cell?.apply(model, swapping: true)
             }
-            cell.onOptions = { [weak self] in self?.showOptions() }
-            cell.onSearch = { [weak self] in self?.search() }
             cell.apply(model)
+        }
+        let actions = UICollectionView.CellRegistration<TripPlannerActionsCell, Item> { [weak self] cell, _, _ in
+            guard let self else { return }
+            cell.onOptions = { [weak self] in self?.showOptions(.filters) }
+            cell.onSearch = { [weak self] in self?.search() }
+            cell.onEditDate = { [weak self] in self?.showOptions(.time, date: $0) }
+            cell.onDate = { [weak self] date in
+                self?.model.options.date = date
+                self?.render()
+            }
+            cell.apply(model.options)
         }
         let boardCell = UICollectionView.CellRegistration<DepartureBoardCell, String> { [weak self] cell, _, id in
             guard let self, let board = savedBoards.board(for: id) else { return }
@@ -138,10 +148,15 @@ public final class TripConfigurationViewController: UICollectionViewController {
         source = UICollectionViewDiffableDataSource(collectionView: collectionView) { collection, indexPath, item in
             switch item {
             case .planner: collection.dequeueConfiguredReusableCell(using: planner, for: indexPath, item: item)
+            case .actions: collection.dequeueConfiguredReusableCell(using: actions, for: indexPath, item: item)
             case .board(let id): collection.dequeueConfiguredReusableCell(using: boardCell, for: indexPath, item: id)
             default: collection.dequeueConfiguredReusableCell(using: row, for: indexPath, item: item)
             }
         }
+        configureHeaders()
+    }
+
+    private func configureHeaders() {
         let header = UICollectionView.SupplementaryRegistration<TransitBoardHeaderCell>(
             elementKind: UICollectionView.elementKindSectionHeader
         ) { [weak self] header, _, path in
@@ -149,7 +164,9 @@ public final class TripConfigurationViewController: UICollectionViewController {
             if source.sectionIdentifier(for: path.section) == .saved {
                 header.apply(title: String(localized: "Pinned", bundle: .module))
             } else {
-                header.apply(title: String(localized: "Departures", bundle: .module)) { [weak self] in self?.chooseLocation(.departuresBoard) }
+                // The empty section already has a full-width Add stop row.
+                let title = String(localized: "Departures", bundle: .module)
+                header.apply(title: title, onAdd: savedBoards.boards.isEmpty ? nil : { [weak self] in self?.chooseBoard() })
             }
         }
         source.supplementaryViewProvider = { collection, _, path in
@@ -170,7 +187,6 @@ public final class TripConfigurationViewController: UICollectionViewController {
         case .pinned:
             guard let trip = pinnedTrip else { return }
             content.image = UIImage(systemName: "pin.fill")
-            content.imageProperties.tintColor = .systemOrange
             cell.accessibilityHint = String(localized: "Pinned trip", bundle: .module)
             content.text = "\(TransitName.display(trip.request.origin.name)) → \(TransitName.display(trip.request.destination.name))"
             if let route = trip.response.route {
@@ -188,11 +204,13 @@ public final class TripConfigurationViewController: UICollectionViewController {
         cell.contentConfiguration = content
     }
 
-    private func render() {
+    private func render(boardsOnly: Bool = false) {
         needsBoardUpdate = false
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         snapshot.appendSections([.plan])
         snapshot.appendItems([.planner])
+        snapshot.appendSections([.controls])
+        snapshot.appendItems([.actions])
         if pinnedTrip != nil {
             snapshot.appendSections([.saved])
             snapshot.appendItems([.pinned])
@@ -206,7 +224,10 @@ public final class TripConfigurationViewController: UICollectionViewController {
             snapshot.appendSections([.departures(id)])
             snapshot.appendItems([.board(id)])
         }
-        TransitList.apply(snapshot, to: source, in: collectionView)
+        TransitList.apply(snapshot, to: source, in: collectionView) { item in
+            if case .board = item { return true }
+            return !boardsOnly
+        }
     }
 
     public override func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
@@ -219,7 +240,7 @@ public final class TripConfigurationViewController: UICollectionViewController {
     public override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
         switch source.itemIdentifier(for: indexPath) {
-        case .addStop: chooseLocation(.departuresBoard)
+        case .addStop: chooseBoard()
         case .pinned:
             guard let trip = pinnedTrip else { return }
             let detail = TripExperienceViewController(trip: trip, service: model.service, saved: true)
@@ -228,25 +249,49 @@ public final class TripConfigurationViewController: UICollectionViewController {
         }
     }
 
-    private func chooseLocation(_ mode: TransitLocationSearchMode, thenSearch: Bool = false) {
-        let picker = TransitLocationSearchViewController(mode: mode, service: model.service) { [weak self] location in
+    private func chooseBoard() {
+        let picker = TransitLocationSearchViewController(mode: .departuresBoard, service: model.service) { [weak self] location in
             guard let self else { return }
-            switch mode {
-            case .departure: model.origin = location
-            case .arrival: model.destination = location
-            case .departuresBoard:
-                savedBoards.add(location)
-                UISelectionFeedbackGenerator().selectionChanged()
-                refreshBoard()
-            }
+            savedBoards.add(location)
+            UISelectionFeedbackGenerator().selectionChanged()
+            refreshBoard()
             render()
-            if thenSearch { search() }
         }
         TransitList.present(picker, from: self)
     }
 
-    private func showOptions() {
-        let controller = TripOptionsViewController(options: model.options) { [weak self] options in
+    private func chooseLocation(_ mode: TransitLocationSearchMode, thenSearch: Bool = false) {
+        let other = mode == .departure ? model.destination : model.origin
+        let picker = TransitLocationSearchViewController(
+            mode: mode, service: model.service, saved: model.savedStops, otherStop: other
+        ) { [weak self] location in
+            guard let self else { return }
+            model.setEndpoint(location, asOrigin: mode == .departure)
+            render()
+            if thenSearch { search() }
+        }
+        if thenSearch && mode == .departure && model.destination == nil {
+            // Keep the first choice local to the sheet until both stops are confirmed.
+            picker.nextStep = { [weak self] start in
+                guard let self else { return nil }
+                return TransitLocationSearchViewController(
+                    mode: .arrival, service: model.service, saved: model.savedStops, otherStop: start
+                ) { [weak self] end in
+                    guard let self else { return }
+                    model.origin = start
+                    model.destination = end
+                    render()
+                    search()
+                }
+            }
+        }
+        TransitList.present(picker, from: self)
+    }
+
+    private func showOptions(_ scope: TripOptionsViewController.Scope, date: TripDate? = nil) {
+        var draft = model.options
+        if let date { draft.date = date }
+        let controller = TripOptionsViewController(options: draft, scope: scope) { [weak self] options in
             self?.model.options = options
             self?.render()
         }
@@ -300,11 +345,11 @@ private extension TripConfigurationViewController {
         filter.accessibilityIdentifier = "transit.board.filter"
         filter.subtitle = board.filterDescription
         if board.availableLines.isEmpty { filter.attributes = .disabled }
-        let origin = UIAction(title: String(localized: "Use as starting point", bundle: .module), image: UIImage(systemName: "circle.circle")) { [weak self] _ in
-            self?.setEndpoint(board, asOrigin: true)
+        let origin = UIAction(title: String(localized: "Use as starting point", bundle: .module), image: UIImage(systemName: "a.circle")) { [weak self] _ in
+            self?.setEndpoint(board.stop, asOrigin: true)
         }
-        let destination = UIAction(title: String(localized: "Use as destination", bundle: .module), image: UIImage(systemName: "mappin")) { [weak self] _ in
-            self?.setEndpoint(board, asOrigin: false)
+        let destination = UIAction(title: String(localized: "Use as destination", bundle: .module), image: UIImage(systemName: "b.circle")) { [weak self] _ in
+            self?.setEndpoint(board.stop, asOrigin: false)
         }
         let delete = UIAction(title: String(localized: "Remove stop", bundle: .module), image: UIImage(systemName: "trash"),
                               attributes: .destructive) { [weak self] _ in self?.remove(board) }
@@ -312,15 +357,8 @@ private extension TripConfigurationViewController {
         return UIMenu(children: [filter, UIMenu(options: .displayInline, children: [origin, destination]), delete])
     }
 
-    func setEndpoint(_ board: StopDepartureViewModel, asOrigin: Bool) {
-        let other = asOrigin ? model.destination : model.origin
-        if other?.transitID == board.stop.transitID {
-            model.swapOriginDestination()
-        } else if asOrigin {
-            model.origin = board.stop
-        } else {
-            model.destination = board.stop
-        }
+    func setEndpoint(_ stop: TransitLocation?, asOrigin: Bool) {
+        model.setEndpoint(stop, asOrigin: asOrigin)
         render()
         collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: -collectionView.adjustedContentInset.top),
                                         animated: !UIAccessibility.isReduceMotionEnabled)

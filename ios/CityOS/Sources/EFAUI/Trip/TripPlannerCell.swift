@@ -2,94 +2,158 @@ import EFAAPI
 import UIKit
 
 final class TripPlannerCell: UICollectionViewListCell {
-    let endpoints = TripEndpointsView()
-    private let actions = UIStackView()
-    private let options = UIButton(configuration: .plain())
-    private let find = UIButton(configuration: .filled())
-    var onOptions: (() -> Void)?
-    var onSearch: (() -> Void)?
+    private let origin = UIButton(configuration: .plain())
+    private let destination = UIButton(configuration: .plain())
+    private let swap = UIButton(configuration: .gray())
+    private let swapColumn = UIView()
+    var select: ((TransitLocationSearchMode) -> Void)?
+    var onSwap: (() -> Void)?
+    var onShortcut: ((TransitLocationSearchMode, TransitLocation?) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = false
-        contentView.directionalLayoutMargins = .init(top: 3, leading: 16, bottom: 8, trailing: 12)
-        actions.addArrangedSubview(options)
-        actions.addArrangedSubview(find)
-        actions.spacing = 8
-        let separator = UIView()
-        separator.backgroundColor = .separator
-        separator.heightAnchor.constraint(equalToConstant: 1 / max(1, traitCollection.displayScale)).isActive = true
-        let route = UIStackView.transit([endpoints, separator, actions], spacing: 0)
-        route.setCustomSpacing(7, after: separator)
+        configure(origin, mode: .departure, marker: "a.circle")
+        configure(destination, mode: .arrival, marker: "b.circle")
+        configureSwap()
+
+        let separator = divider()
+        let fields = UIStackView.transit([origin, separator, destination], spacing: 0)
+        let route = UIStackView.transit([fields, swapColumn], axis: .horizontal, spacing: 10)
+        // Keep the arrows between the two stops even when only one name wraps.
+        swap.translatesAutoresizingMaskIntoConstraints = false
+        swapColumn.addSubview(swap)
+        NSLayoutConstraint.activate([
+            swap.leadingAnchor.constraint(equalTo: swapColumn.leadingAnchor),
+            swap.trailingAnchor.constraint(equalTo: swapColumn.trailingAnchor),
+            swap.centerYAnchor.constraint(equalTo: separator.centerYAnchor)
+        ])
+        contentView.directionalLayoutMargins = .init(top: 2, leading: 16, bottom: 2, trailing: 12)
         contentView.pinTransitContent(route, to: contentView.layoutMarginsGuide)
-        configureOptions()
-        configureSearch()
-        find.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        options.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        find.setContentHuggingPriority(.init(999), for: .horizontal)
-        find.setContentCompressionResistancePriority(.init(999), for: .horizontal)
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (cell: TripPlannerCell, _) in cell.adapt() }
-        adapt()
+        accessibilityElements = [origin, destination, swap]
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (cell: TripPlannerCell, _) in cell.updateFonts() }
+        updateFonts()
     }
 
-    private func adapt() {
-        let vertical = traitCollection.preferredContentSizeCategory >= .extraExtraLarge
-        actions.axis = vertical ? .vertical : .horizontal
-        actions.alignment = vertical ? .fill : .center
-    }
-
-    private func configureOptions() {
-        options.accessibilityIdentifier = "transit.options"
-        options.contentHorizontalAlignment = .leading
-        options.configuration?.contentInsets = .init(top: 6, leading: 0, bottom: 6, trailing: 0)
-        options.configuration?.image = UIImage(systemName: "slider.horizontal.3")
-        options.configuration?.imagePadding = 12
-        options.configuration?.preferredSymbolConfigurationForImage = .init(textStyle: .body)
-        options.configuration?.titleTextAttributesTransformer = .init { incoming in
-            var attributes = incoming
-            attributes.font = .preferredFont(forTextStyle: .subheadline)
-            return attributes
-        }
-        options.configuration?.baseForegroundColor = .label
-        options.configuration?.titleLineBreakMode = .byWordWrapping
-        options.addAction(UIAction { [weak self] _ in self?.onOptions?() }, for: .primaryActionTriggered)
-    }
-
-    private func configureSearch() {
-        if #available(iOS 26, *) { find.configuration = .prominentGlass() }
-        find.accessibilityIdentifier = "transit.search"
-        find.configuration?.baseBackgroundColor = .systemYellow
-        find.configuration?.baseForegroundColor = .black
-        find.configuration?.cornerStyle = .capsule
-        find.configuration?.title = String(localized: "Search", bundle: .module)
-        find.accessibilityLabel = String(localized: "Find connections", bundle: .module)
-        find.configuration?.image = UIImage(systemName: "magnifyingglass")
-        find.configuration?.imagePadding = 6
-        find.configuration?.contentInsets = .init(top: 9, leading: 17, bottom: 9, trailing: 17)
-        find.configuration?.titleLineBreakMode = .byWordWrapping
-        find.configuration?.titleTextAttributesTransformer = .init { incoming in
-            var attributes = incoming
-            attributes.font = .preferredFont(forTextStyle: .headline)
-            return attributes
-        }
-        find.addAction(UIAction { [weak self] _ in self?.onSearch?() }, for: .primaryActionTriggered)
+    private func updateFonts() {
+        origin.setTransitTitleStyle(.body, for: traitCollection)
+        destination.setTransitTitleStyle(.body, for: traitCollection)
+        invalidateIntrinsicContentSize()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func apply(_ model: TripSearchViewModel) {
-        endpoints.apply(model)
-        options.configuration?.image = UIImage(systemName: model.options.hasFilters ? "line.3.horizontal.decrease.circle.fill" : "slider.horizontal.3")
-        options.configuration?.title = model.options.title
-        options.configuration?.subtitle = model.options.hasFilters ? String(localized: "Filters active", bundle: .module) : nil
-        options.accessibilityLabel = String(localized: "Time and options", bundle: .module)
-        options.accessibilityValue = [options.configuration?.title, options.configuration?.subtitle].compactMap { $0 }.joined(separator: ", ")
+    private func divider() -> UIView {
+        let divider = UIView()
+        let rule = UIView()
+        rule.backgroundColor = .separator
+        rule.heightAnchor.constraint(equalToConstant: 1 / max(1, traitCollection.displayScale)).isActive = true
+        let markerWidth = origin.configuration?.image?.size.width ?? 24
+        divider.directionalLayoutMargins = .init(top: 0, leading: markerWidth + 12, bottom: 0, trailing: 0)
+        divider.pinTransitContent(rule, to: divider.layoutMarginsGuide)
+        let dots = UIImageView(image: UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13)))
+        dots.tintColor = .tertiaryLabel
+        dots.transform = CGAffineTransform(rotationAngle: .pi / 2)
+        dots.translatesAutoresizingMaskIntoConstraints = false
+        divider.addSubview(dots)
+        NSLayoutConstraint.activate([
+            dots.centerXAnchor.constraint(equalTo: divider.leadingAnchor, constant: markerWidth / 2),
+            dots.centerYAnchor.constraint(equalTo: divider.centerYAnchor)
+        ])
+        return divider
+    }
+
+    private func configure(_ button: UIButton, mode: TransitLocationSearchMode, marker: String) {
+        let symbol = UIImage.SymbolConfiguration(pointSize: 22)
+        button.contentHorizontalAlignment = .leading
+        button.configuration?.image = UIImage(systemName: marker, withConfiguration: symbol)
+        button.configuration?.imageColorTransformer = .init { _ in .secondaryLabel }
+        button.configuration?.contentInsets = .init(top: 10, leading: 0, bottom: 10, trailing: 0)
+        button.configuration?.imagePadding = 12
+        button.configuration?.titleLineBreakMode = .byWordWrapping
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 50).isActive = true
+        button.accessibilityIdentifier = mode == .departure ? "transit.origin" : "transit.destination"
+        button.accessibilityLabel = mode == .departure ? String(localized: "From", bundle: .module) : String(localized: "To", bundle: .module)
+        button.addAction(UIAction { [weak self] _ in self?.select?(mode) }, for: .primaryActionTriggered)
+    }
+
+    private func configureSwap() {
+        let width = swap.widthAnchor.constraint(equalToConstant: 44)
+        width.priority = .init(999)
+        width.isActive = true
+        swap.heightAnchor.constraint(equalTo: swap.widthAnchor).isActive = true
+        swap.configuration?.image = UIImage(systemName: "arrow.up.arrow.down")
+        swap.configuration?.preferredSymbolConfigurationForImage = .init(pointSize: 17, weight: .medium)
+        swap.configuration?.contentInsets = .zero
+        swap.configuration?.cornerStyle = .capsule
+        swap.configuration?.baseForegroundColor = .label
+        swap.accessibilityIdentifier = "transit.swap"
+        swap.accessibilityLabel = String(localized: "Swap starting point and destination", bundle: .module)
+        swap.addAction(UIAction { [weak self] _ in self?.onSwap?() }, for: .primaryActionTriggered)
+    }
+
+    func apply(_ model: TripSearchViewModel, swapping: Bool = false) {
+        let saved = model.savedStops
+        UIView.performWithoutAnimation {
+            set(origin, mode: .departure, location: model.origin, saved: saved)
+            set(destination, mode: .arrival, location: model.destination, saved: saved)
+            swapColumn.isHidden = model.origin == nil && model.destination == nil
+            swap.isHidden = swapColumn.isHidden
+        }
+        if swapping { animateSwap() }
+    }
+
+    private func set(_ button: UIButton, mode: TransitLocationSearchMode, location: TransitLocation?, saved: [TransitLocation]) {
+        let title = location?.displayName ?? mode.title
+        var configuration = button.configuration
+        configuration?.title = title
+        configuration?.baseForegroundColor = location == nil ? .secondaryLabel : .label
+        button.configuration = configuration
+        button.accessibilityValue = title
+        let shortcuts = saved.map { stop in
+            let action = UIAction(title: stop.displayName, state: stop.transitID == location?.transitID ? .on : .off) { [weak self] _ in
+                self?.onShortcut?(mode, stop)
+            }
+            action.accessibilityIdentifier = "transit.shortcut.\(stop.transitID)"
+            return action
+        }
+        var groups: [UIMenuElement] = []
+        if !shortcuts.isEmpty { groups.append(UIMenu(options: .displayInline, children: shortcuts)) }
+        if location != nil {
+            let clear = UIAction(title: String(localized: "Clear selection", bundle: .module), image: UIImage(systemName: "xmark.circle")) { [weak self] _ in
+                self?.onShortcut?(mode, nil)
+            }
+            clear.accessibilityIdentifier = "transit.shortcut.clear"
+            groups.append(clear)
+        }
+        button.menu = groups.isEmpty ? nil : UIMenu(children: groups)
+    }
+
+    private func animateSwap() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        // Animate only the new titles. A push transition also draws both old titles.
+        for button in [origin, destination] {
+            guard let label = button.titleLabel else { continue }
+            label.transform = CGAffineTransform(translationX: 0, y: button === origin ? 6 : -6)
+            label.alpha = 0.25
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+                label.transform = .identity
+                label.alpha = 1
+            }
+        }
+        let turn = CABasicAnimation(keyPath: "transform.rotation")
+        turn.fromValue = -Double.pi
+        turn.toValue = 0
+        turn.duration = 0.28
+        turn.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        swap.imageView?.layer.add(turn, forKey: "swap")
     }
 
     nonisolated deinit {}
 }
 
-#Preview("Trip search", traits: .fixedLayout(width: 350, height: 156)) {
+#Preview("Choose stops", traits: .fixedLayout(width: 350, height: 105)) {
     let cell = TripPlannerCell()
     cell.apply(TripSearchViewModel(transitService: StaticTransitService(), origin: TransitStops.moers, destination: TransitStops.suggestions.last))
     return cell

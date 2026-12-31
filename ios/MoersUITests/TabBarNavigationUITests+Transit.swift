@@ -2,43 +2,6 @@ import Core
 import XCTest
 
 extension TabBarNavigationUITests {
-    func testTransitPlanner() async {
-        continueAfterFailure = false
-        let app = launchTransit()
-        defer { app.terminate() }
-        let origin = app.buttons["transit.origin"]
-        XCTAssertTrue(origin.waitForExistence(timeout: 5))
-        captureTransit("Planner", app)
-        origin.tap()
-        let station = app.cells["transit.stop.20036308"].firstMatch
-        XCTAssertTrue(station.waitForExistence(timeout: 5))
-        captureTransit("Choose origin", app)
-        station.tap()
-        let destination = app.buttons["transit.destination"]
-        XCTAssertTrue(destination.waitForExistence(timeout: 5))
-        destination.tap()
-        app.cells["transit.stop.20016032"].firstMatch.tap()
-        let swap = app.buttons["transit.swap"]
-        XCTAssertTrue(swap.waitForExistence(timeout: 5))
-        swap.tap()
-        XCTAssertEqual(origin.value as? String, "Duisburg Hbf")
-        XCTAssertEqual(destination.value as? String, "Moers Bahnhof")
-        captureTransit("Return trip", app)
-        app.buttons["transit.options"].tap()
-        let arrival = app.segmentedControls.buttons["Ankunft"]
-        XCTAssertTrue(arrival.waitForExistence(timeout: 4))
-        captureTransit("Options", app)
-        arrival.tap()
-        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 4))
-        captureTransit("Arrival", app)
-        app.buttons["transit.options.cancel"].tap()
-        XCTAssertEqual(app.buttons["transit.options"].value as? String, "Abfahrt jetzt")
-        app.buttons["transit.options"].tap()
-        app.segmentedControls.buttons["Ankunft"].tap()
-        app.buttons["transit.options.done"].tap()
-        XCTAssertTrue((app.buttons["transit.options"].value as? String)?.contains("Ankunft") == true)
-    }
-
     func testTransitLiveConnection() async throws {
         try requireLiveTransit()
         continueAfterFailure = false
@@ -283,6 +246,10 @@ extension TabBarNavigationUITests {
         time.tap()
         let cancel = app.buttons["transit.options.cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        app.segmentedControls.buttons["Ankunft"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 4))
+        app.segmentedControls.buttons["Jetzt"].tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForNonExistence(timeout: 4))
         cancel.tap()
         XCTAssertTrue(time.waitForExistence(timeout: 4))
         XCTAssertEqual(time.value as? String, "Abfahrt jetzt")
@@ -332,6 +299,8 @@ extension TabBarNavigationUITests {
         edit.tap()
         let station = app.cells["transit.stop.20036308"].firstMatch
         XCTAssertTrue(station.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Gespeicherte Haltestellen"].exists)
+        XCTAssertFalse(app.cells["transit.stop.20016032"].firstMatch.exists)
         station.tap()
         XCTAssertTrue(app.navigationBars["Moers Bahnhof"].waitForExistence(timeout: 4))
     }
@@ -404,37 +373,6 @@ extension TabBarNavigationUITests {
         XCTAssertEqual(map.frame.minY, window.frame.minY, accuracy: 1)
     }
 
-    func testTransitFilters() async {
-        continueAfterFailure = false
-        let app = launchTransit()
-        defer { app.terminate() }
-        let options = app.buttons["transit.options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 5))
-        options.tap()
-        let changes = app.buttons["transit.options.changes"]
-        XCTAssertTrue(changes.waitForExistence(timeout: 5))
-        captureTransit("Values", app)
-        changes.tap()
-        captureTransit("Transfer menu", app)
-        let direct = app.descendants(matching: .any)["Direkt"].firstMatch
-        XCTAssertTrue(direct.waitForExistence(timeout: 3))
-        direct.tap()
-        XCTAssertEqual(changes.value as? String, "Direkt")
-        app.cells["transit.options.modes"].tap()
-        let buses = app.cells["transit.options.mode.bus"]
-        XCTAssertTrue(buses.waitForExistence(timeout: 4))
-        buses.tap()
-        XCTAssertTrue(buses.isSelected)
-        captureTransit("Filters", app)
-        app.buttons["transit.options.done"].tap()
-        XCTAssertTrue((options.value as? String)?.contains("Filter") == true)
-        options.tap()
-        XCTAssertEqual(changes.value as? String, "Direkt")
-        app.cells["transit.options.reset"].tap()
-        app.buttons["transit.options.done"].tap()
-        XCTAssertEqual(options.value as? String, "Abfahrt jetzt")
-    }
-
     func navigateBackInTransit(_ app: XCUIApplication) {
         let back = app.buttons["BackButton"].firstMatch
         if back.exists { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
@@ -444,7 +382,7 @@ extension TabBarNavigationUITests {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["RUN_EFA_INTEGRATION_TESTS"] == "1", "Live VRR requests are opt-in.")
     }
 
-    func launchTransit(language: SupportedLanguages = .de) -> XCUIApplication {
+    func launchTransit(language: SupportedLanguages = .de, largeText: Bool = false) -> XCUIApplication {
         if #available(iOS 27.1, *), let hinge = XCUIDevice.shared.hinge {
             let angle = hinge.angle
             let orientation = XCUIDevice.shared.orientation
@@ -458,6 +396,7 @@ extension TabBarNavigationUITests {
         let app = XCUIApplication()
         app.launchArguments = ["-FASTLANE_SNAPSHOT", "NO", "-UserDidCompleteSetup", "YES", "-AppleLocale", language == .de ? "de_DE" : "en_US"]
         app.setLanguageTag(language)
+        if largeText { app.setPreferredContentSizeCategory(accessibility: .accessibility, size: .M) }
         app.launch()
         let other = app.buttons[AccessibilityIdentifiers.Menu.other].firstMatch
         XCTAssertTrue(other.waitForExistence(timeout: 10))

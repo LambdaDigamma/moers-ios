@@ -65,6 +65,7 @@ final class DepartureBoardCell: UICollectionViewListCell {
         name.accessibilityTraits.insert(.header)
         options.showsMenuAsPrimaryAction = true
         options.configuration?.preferredSymbolConfigurationForImage = .init(textStyle: .body)
+        options.maximumContentSizeCategory = .extraExtraExtraLarge
         options.configuration?.contentInsets = .init(top: 0, leading: 0, bottom: 0, trailing: 12)
         options.accessibilityLabel = String(localized: "Stop options", bundle: .module)
         let header = UIStackView.transit([name, options], axis: .horizontal, spacing: 4)
@@ -93,7 +94,7 @@ final class DepartureBoardCell: UICollectionViewListCell {
         let date = board.updatedAt.map { String(localized: "Updated at \(TransitFormat.time($0))", bundle: .module) }
         name.accessibilityValue = [filter, date].compactMap { $0 }.joined(separator: ", ")
         options.configuration?.image = UIImage(systemName: filter == nil ? "ellipsis.circle" : "line.3.horizontal.decrease.circle.fill")
-        options.configuration?.baseForegroundColor = filter == nil ? .secondaryLabel : .systemBlue
+        options.configuration?.baseForegroundColor = filter == nil ? .secondaryLabel : .label
         options.accessibilityIdentifier = "transit.board.options.\(board.stop.transitID)"
         options.accessibilityValue = filter
         options.menu = menu

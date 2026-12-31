@@ -26,6 +26,10 @@ extension TabBarNavigationUITests {
         let destination = app.cells["transit.stop.21001019"].firstMatch
         XCTAssertTrue(destination.waitForExistence(timeout: 12))
         destination.tap()
+        let end = app.buttons["transit.destination"]
+        XCTAssertTrue(end.waitForExistence(timeout: 5))
+        XCTAssertFalse(end.frame.intersects(app.buttons["transit.swap"].frame))
+        captureTransit("Aachen planner", app)
         app.buttons["transit.search"].tap()
 
         let connections = app.cells.matching(identifier: "transit.connection")

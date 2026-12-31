@@ -65,12 +65,12 @@ public final class TripSearchViewController: UICollectionViewController {
     private func configureNavigation() {
         navigationItem.titleMenuProvider = { [weak self] _ in
             guard let self else { return nil }
-            let start = UIAction(title: TransitLocationSearchMode.departure.title, image: UIImage(systemName: "circle.circle")) { [weak self] _ in
+            let start = UIAction(title: TransitLocationSearchMode.departure.title, image: UIImage(systemName: "a.circle")) { [weak self] _ in
                 self?.edit(.departure)
             }
             start.subtitle = model.origin?.displayName
             start.accessibilityIdentifier = "transit.route.origin"
-            let end = UIAction(title: TransitLocationSearchMode.arrival.title, image: UIImage(systemName: "mappin")) { [weak self] _ in
+            let end = UIAction(title: TransitLocationSearchMode.arrival.title, image: UIImage(systemName: "b.circle")) { [weak self] _ in
                 self?.edit(.arrival)
             }
             end.subtitle = model.destination?.displayName
@@ -137,16 +137,12 @@ public final class TripSearchViewController: UICollectionViewController {
     }
 
     private func edit(_ mode: TransitLocationSearchMode) {
-        let picker = TransitLocationSearchViewController(mode: mode, service: model.service) { [weak self] location in
+        let other = mode == .departure ? model.destination : model.origin
+        let picker = TransitLocationSearchViewController(
+            mode: mode, service: model.service, saved: model.savedStops, otherStop: other
+        ) { [weak self] location in
             guard let self else { return }
-            let other = mode == .departure ? model.destination : model.origin
-            if location.transitID == other?.transitID {
-                model.swapOriginDestination()
-            } else if mode == .departure {
-                model.origin = location
-            } else {
-                model.destination = location
-            }
+            model.setEndpoint(location, asOrigin: mode == .departure)
             search()
         }
         TransitList.present(picker, from: self)

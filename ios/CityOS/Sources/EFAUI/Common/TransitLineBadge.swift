@@ -1,19 +1,21 @@
 import EFAAPI
 import UIKit
 
-/// Mode, line number and color stay together, including in monochrome and high contrast.
+/// The overview uses neutral badges. The route strip and the journey details use mode colors.
 final class TransitLineBadge: UIView {
     enum Content { case full, symbol, text }
+    enum Style { case line, segment, board }
 
     private let icon = UIImageView()
     private let number: UILabel
-    private let segment: Bool
+    private let style: Style
 
-    init(segment: Bool = false) {
-        self.segment = segment
-        number = .transit(segment ? .footnote : .subheadline, color: .white, digits: true)
+    init(style: Style = .line) {
+        self.style = style
+        let compact = style != .line
+        number = .transit(compact ? .footnote : .subheadline, color: .white, digits: true)
         super.init(frame: .zero)
-        layer.cornerRadius = segment ? 7 : 8
+        layer.cornerRadius = compact ? 7 : 8
         layer.cornerCurve = .continuous
         icon.preferredSymbolConfiguration = .init(textStyle: .footnote, scale: .small)
         icon.contentMode = .scaleAspectFit
@@ -29,14 +31,14 @@ final class TransitLineBadge: UIView {
         content.translatesAutoresizingMaskIntoConstraints = false
         content.alignment = .center
         addSubview(content)
-        let inset: CGFloat = segment ? 4 : 5
+        let inset: CGFloat = compact ? 4 : 5
         NSLayoutConstraint.activate([
             content.centerXAnchor.constraint(equalTo: centerXAnchor),
             content.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 7),
             content.topAnchor.constraint(equalTo: topAnchor, constant: inset),
             content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -inset)
         ])
-        if !segment {
+        if !compact {
             let ideal = widthAnchor.constraint(equalTo: content.widthAnchor, constant: 14)
             ideal.priority = .init(998)
             ideal.isActive = true
@@ -47,10 +49,11 @@ final class TransitLineBadge: UIView {
 
     func apply(_ line: String, type: TransportType?, cancelled: Bool = false, content: Content = .full) {
         let color = type?.routeColor ?? .secondaryLabel
-        if cancelled || type == nil {
+        let muted = cancelled || type == nil
+        if muted || style == .board {
             backgroundColor = .tertiarySystemFill
-            icon.tintColor = .secondaryLabel
-        } else if segment {
+            icon.tintColor = muted ? .secondaryLabel : .label
+        } else if style == .segment {
             backgroundColor = UIColor { traits in color.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.30 : 0.12) }
             icon.tintColor = UIColor { traits in
                 if traits.accessibilityContrast == .high { return .label }
