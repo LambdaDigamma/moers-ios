@@ -6,6 +6,7 @@
 //  Copyright © 2022 Lennart Fischer. All rights reserved.
 //
 
+import AppIntents
 import Core
 import UIKit
 import AppScaffold
@@ -35,6 +36,11 @@ public class NewsCoordinator: NSObject, Coordinator, SFSafariViewControllerDeleg
             guard let url = URL(string: feedItem.link ?? "") else { return }
             
             self.open(url: url)
+            if let article = LocalNewsEntity(feedItem), !LaunchArgumentsHandler.usesStaticServices {
+                let intent = OpenLocalNewsIntent()
+                intent.target = article
+                IntentDonationManager.shared.donate(intent: intent)
+            }
             
         }
         

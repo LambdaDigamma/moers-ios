@@ -2,7 +2,7 @@ import EFAAPI
 import Foundation
 
 /// Only user choices persist. Each screen reads departures from the current VRR timetable.
-final class SavedDepartureBoards {
+public final class SavedDepartureBoards {
     private struct Selection: Codable {
         let stop: TransitLocation
         let lines: Set<String>
@@ -13,7 +13,7 @@ final class SavedDepartureBoards {
     private let service: TransitService
     private(set) var boards: [StopDepartureViewModel]
 
-    init(service: TransitService, defaults: UserDefaults = .standard) {
+    public init(service: TransitService, defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.service = service
         if let data = defaults.data(forKey: Self.key),
@@ -22,6 +22,25 @@ final class SavedDepartureBoards {
         } else {
             boards = [StopDepartureViewModel(service: service)]
         }
+    }
+
+    public var savedStops: [TransitLocation] { boards.map(\.stop) }
+
+    public var suggestedStops: [TransitLocation] {
+        TransitStops.distinct(savedStops + TransitStops.suggestions, stopsOnly: true)
+    }
+
+    /// Use the same line filters, cancellation status and real-time updates as the visible board.
+    public func departures(at stop: TransitLocation) async throws -> [DepartureRow] {
+        let board = board(at: stop)
+        await board.refresh()
+        try Task.checkCancellation()
+        guard !board.failed else { throw URLError(.cannotLoadFromNetwork) }
+        return board.visibleIDs.compactMap { board.departures[$0] }
+    }
+
+    func board(at stop: TransitLocation) -> StopDepartureViewModel {
+        board(for: stop.transitID) ?? StopDepartureViewModel(service: service, stop: stop)
     }
 
     func board(for id: String) -> StopDepartureViewModel? {

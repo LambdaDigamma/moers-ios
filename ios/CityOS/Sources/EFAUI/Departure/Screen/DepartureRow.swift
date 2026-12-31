@@ -1,25 +1,27 @@
 import EFAAPI
 import Foundation
 
-struct DepartureRow: Identifiable {
-    nonisolated struct ID: Hashable {
+public struct DepartureRow: Identifiable {
+    nonisolated public struct ID: Hashable, Sendable {
         let line: String
         let trip: Int?
         let destination: String
         let scheduled: Date?
     }
 
-    let id: ID
+    public let id: ID
     let type: TransportType
-    let line: String
-    let direction: String
-    let platform: String?
-    let expected: Date?
+    public let line: String
+    public let direction: String
+    public let platform: String?
+    public let expected: Date?
+    public var scheduled: Date? { id.scheduled }
+    public let delayMinutes: Int?
     let time: String
     let status: String?
-    let isCancelled: Bool
+    public let isCancelled: Bool
     let isDelayed: Bool
-    let platformChanged: Bool
+    public let platformChanged: Bool
     private let planned: String?
 
     init(departure: DepartureViewModel, now: Date) {
@@ -30,6 +32,8 @@ struct DepartureRow: Identifiable {
         isCancelled = departure.isCancelled
         let actual = isCancelled ? nil : departure.actual
         expected = actual ?? departure.time
+        delayMinutes = actual != nil && departure.time != nil
+            ? TransitFormat.delayMinutes(planned: departure.time, expected: actual) : nil
         let difference = TransitFormat.delay(planned: departure.time, expected: actual)
         let change = TransitFormat.platform(departure.platform, type: type)
         platformChanged = change != nil && departure.plannedPlatform?.isEmpty == false && departure.platform != departure.plannedPlatform

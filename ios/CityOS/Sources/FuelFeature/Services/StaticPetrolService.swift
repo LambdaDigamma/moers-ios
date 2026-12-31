@@ -34,8 +34,8 @@ public class StaticPetrolService: PetrolService {
         lastLoadLocation: CLLocation? = nil
     ) {
         self.init(
-            petrolType: .diesel,
-            lastLoadLocation: nil
+            petrolType: petrolType,
+            lastLoadLocation: lastLoadLocation
         ) { (id: PetrolStation.ID) in
             
             return PetrolStation(
@@ -103,6 +103,18 @@ public class StaticPetrolService: PetrolService {
 
     }
     
+    public func loadCityPrices() async throws -> [PetrolStation] {
+        let stations = loadPetrolStations()
+        for station in stations where station.diesel == nil && station.e5 == nil && station.e10 == nil {
+            switch petrolType {
+            case .diesel: station.diesel = station.price
+            case .e5: station.e5 = station.price
+            case .e10: station.e10 = station.price
+            }
+        }
+        return stations
+    }
+
     public func getPetrolStations(
         coordinate: CLLocationCoordinate2D,
         radius: Double,

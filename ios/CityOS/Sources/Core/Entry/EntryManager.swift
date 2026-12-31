@@ -12,6 +12,8 @@ import ModernNetworking
 public protocol EntryManagerProtocol {
     
     func get() async throws -> [Entry]
+
+    func mapEntries() async throws -> [Entry]
     
     func store(entry: Entry) async throws -> Entry
     
@@ -59,6 +61,19 @@ public class EntryManager: EntryManagerProtocol {
     
     private var session = URLSession.shared
     
+    public func mapEntries() async throws -> [Entry] {
+        let result = await client.load(HTTPRequest(path: "locations"))
+        // Older city servers provide only the community map.
+        if result.response?.statusCode == .notFound {
+            return try await get().filter(\.isValidated)
+        }
+        guard result.response?.statusCode == .ok else { throw result.error ?? APIError.unknownResponse }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let locations = try await result.decoding([PublicMapLocation].self, using: decoder)
+        return locations.compactMap(\.entry)
+    }
+
     public func get() async throws -> [Entry] {
         
         let request = HTTPRequest(path: "/api/v2/entries")

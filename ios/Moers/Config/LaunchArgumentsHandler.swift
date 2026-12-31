@@ -12,6 +12,17 @@ import UIKit
 struct LaunchArgumentsHandler {
     
     let userDefaults: UserDefaults
+
+    /// Fixture and hosted test launches must work without third-party credentials.
+    static var usesStaticServices: Bool {
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        return isSnapshotting() || environment["XCTestConfigurationFilePath"] != nil
+            || environment["MOERS_USE_STATIC_SERVICES"] == "1"
+        #else
+        false
+        #endif
+    }
     
     func handle() {
         

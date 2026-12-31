@@ -47,6 +47,8 @@ final class TransitServiceRegressionTests: XCTestCase {
         let loader = FileLoader(resource: "Data/TransitBoard", fileExtension: "xml")
         let board = try await DefaultTransitService(loader: loader).departureMonitor(id: 20036308)
         XCTAssertEqual(board.name, "Moers Bahnhof")
+        XCTAssertEqual(board.stop?.stationID, 20036308)
+        XCTAssertEqual(board.stop?.name, "Moers Bahnhof")
         XCTAssertEqual(board.departures.map(\.symbol), ["921", "913", "929"])
         XCTAssertEqual(board.departures.map(\.isCancelled), [false, false, true])
         let delayed = try XCTUnwrap(board.departures.first { $0.symbol == "913" })

@@ -22,6 +22,9 @@ public protocol PetrolService {
         shouldReload: Bool
     ) async throws -> [PetrolStation]
     
+    /// Prices for all grades around the city center, independent of the last device location.
+    func loadCityPrices() async throws -> [PetrolStation]
+
     func getPetrolStation(
         id: PetrolStation.ID
     ) async throws -> PetrolStation

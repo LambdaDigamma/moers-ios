@@ -6,6 +6,7 @@
 //  Copyright © 2022 Lennart Fischer. All rights reserved.
 //
 
+import AppIntents
 import UIKit
 import UserNotifications
 import OSLog
@@ -38,6 +39,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             applicationCoordinator.openBuergerfunk()
             return
         }
+
+        // The selected intent supplies the destination after the scene connects.
+        if #available(iOS 26, *), connectionOptions.appIntent != nil { return }
 
         if let userActivity = connectionOptions.userActivities.first ?? session.stateRestorationActivity {
             
