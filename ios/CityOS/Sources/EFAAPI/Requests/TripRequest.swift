@@ -54,21 +54,11 @@ nonisolated public struct TripRequest: Codable, Sendable, DynamicNodeDecoding {
 public extension TripRequest {
     
     var origin: String {
-        return odv
-            .origin?
-            .assignedStops?
-            .stops
-            .first?
-            .name ?? ""
+        odv.origin?.name?.elements?.first?.displayName ?? odv.origin?.assignedStops?.stops.first?.nameWithPlace ?? ""
     }
     
     var destination: String {
-        return odv
-            .destination?
-            .assignedStops?
-            .stops
-            .first?
-            .name ?? ""
+        odv.destination?.name?.elements?.first?.displayName ?? odv.destination?.assignedStops?.stops.first?.nameWithPlace ?? ""
     }
     
 }

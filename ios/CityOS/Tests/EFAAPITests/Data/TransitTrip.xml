@@ -1,0 +1,53 @@
+<itdRequest language="de" sessionID="0" now="2026-12-31T10:19:00">
+  <itdTripRequest requestID="0">
+    <itdOdv type="any" usage="origin" anyObjFilter="0">
+      <itdOdvPlace state="identified"/>
+      <itdOdvName state="identified">
+        <odvNameElem id="20036308" matchQuality="100000" anyType="stop" locality="Moers" objectName="Moers Bahnhof" stateless="20036308">
+          <itdMapItemList><itdMapItem type="SM" text=""/></itdMapItemList>Moers, Moers Bahnhof
+        </odvNameElem>
+      </itdOdvName>
+    </itdOdv>
+    <itdOdv type="any" usage="destination" anyObjFilter="0">
+      <itdOdvPlace state="identified"/>
+      <itdOdvName state="identified">
+        <odvNameElem id="20016032" matchQuality="100000" anyType="stop" locality="Duisburg" stateless="20016032">Duisburg, Duisburg Hbf</odvNameElem>
+      </itdOdvName>
+    </itdOdv>
+    <itdTripDateTime deparr="dep">
+      <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="19"/></itdDateTime>
+      <itdDateRange/>
+    </itdTripDateTime>
+    <itdTripOptions userDefined="0"/>
+    <itdItinerary>
+      <itdRouteList>
+        <itdRoute idx="1" active="1" selected="1" changes="0" distance="0" routeIndex="1" searchMode="0" cTime="1" vehicleTime="17" publicDuration="00:17" alternative="0">
+          <itdPartialRouteList>
+            <itdPartialRoute type="PT" active="1" timeMinute="17" bookingCode="S0R0T0PR0" realtimeStatus="MONITORED" partialRouteType="normalPartialRoute" bufBef="-1" bufAft="-1">
+              <itdPoint stopID="20036308" area="0" name="Moers Bahnhof" nameWO="Moers Bahnhof" place="Moers" platformName="2" usage="departure"
+                        x="6.64181" y="51.45003" mapName="WGS84[DD.DDDDD]" omc="5170024" placeID="21">
+                <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="46"/></itdDateTime>
+                <itdDateTimeTarget><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="28"/></itdDateTimeTarget>
+              </itdPoint>
+              <itdPoint stopID="20016032" area="93" name="Duisburg Hbf" nameWO="Duisburg Hbf" place="Duisburg" platformName="8" usage="arrival"
+                        x="6.77656" y="51.43040" mapName="WGS84[DD.DDDDD]" omc="5112000" placeID="20">
+                <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="11" minute="3"/></itdDateTime>
+                <itdDateTimeTarget><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="46"/></itdDateTimeTarget>
+              </itdPoint>
+              <itdMeansOfTransport name="Regionalzug RB 31" shortname="RB 31" symbol="RB31" type="6" motType="13" destination="Duisburg Hbf" network="ddb"
+                                   TTB="0" STT="0" ROP="0" stateless="ddb:90E31: :R:j27" tC="183" lineDisplay="line">
+                <motDivaParams line="90E31" project="j27" direction="R" supplement=" " network="ddb"/>
+              </itdMeansOfTransport>
+              <itdRBLControlled delayMinutes="18" delayMinutesArr="17"/>
+              <itdPathCoordinates>
+                <itdCoordinateString decimal="." cs="," ts="&amp;#x20;" format="x,y">6.64181,51.45003 6.66875,51.41319 6.77656,51.43040</itdCoordinateString>
+              </itdPathCoordinates>
+            </itdPartialRoute>
+          </itdPartialRouteList>
+          <itdFare cFEPR="1"/>
+          <itdInfoTextList/>
+        </itdRoute>
+      </itdRouteList>
+    </itdItinerary>
+  </itdTripRequest>
+</itdRequest>

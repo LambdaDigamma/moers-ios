@@ -37,8 +37,20 @@ nonisolated public struct ODVNameElement: Codable, Sendable, DynamicNodeDecoding
     public var mainLocality: String?
     public var stateless: StatelessIdentifier
     public var value: String?
-    
-    
+
+    /// VRR sometimes repeats the locality, for example "Moers, Moers Bahnhof".
+    var displayName: String {
+        let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        // XMLCoder can return empty text for a result that embeds a station map before its name.
+        if text.isEmpty, let objectName, !objectName.isEmpty {
+            guard let locality, !locality.isEmpty, !objectName.hasPrefix("\(locality) ") else {
+                return objectName
+            }
+            return "\(locality), \(objectName)"
+        }
+        return TransitName.display(text)
+    }
+
     // Can be found in DM requests
     public var stopID: Stop.ID?
     public var isTransferStop: Bool?

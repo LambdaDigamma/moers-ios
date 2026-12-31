@@ -12,7 +12,7 @@ nonisolated public struct ITDOperator: Codable, Equatable, Hashable, DynamicNode
     
     public let code: String
     public let name: String
-    public let publicCode: String
+    public let publicCode: String?
     
     public static func nodeDecoding(for key: CodingKey) -> XMLDecoder.NodeDecoding {
         switch key {

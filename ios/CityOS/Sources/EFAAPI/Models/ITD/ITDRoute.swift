@@ -9,6 +9,10 @@ import Foundation
 import XMLCoder
 
 public extension ITDRoute {
+
+    var isCancelled: Bool {
+        partialRouteList.partialRoutes.contains(where: \.isCancelled)
+    }
     
     var time: String {
 
@@ -22,11 +26,11 @@ public extension ITDRoute {
     }
 
     var targetStartDate: Date? {
-        return self.partialRouteList.partialRoutes.first?.points.usageDeparture?.targetDateTime?.parsedDate
+        partialRouteList.partialRoutes.first?.points.usageDeparture?.targetDateTime?.parsedDate ?? realtimeStartDate
     }
 
     var targetEndDate: Date? {
-        return self.partialRouteList.partialRoutes.last?.points.usageArrival?.targetDateTime?.parsedDate
+        partialRouteList.partialRoutes.last?.points.usageArrival?.targetDateTime?.parsedDate ?? realtimeEndDate
     }
 
     var realtimeStartDate: Date? {

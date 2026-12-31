@@ -12,16 +12,17 @@ public extension CachedEFAStation {
     
     static func from(transitLocation: TransitLocation) -> CachedEFAStation {
         return CachedEFAStation(
-            id: transitLocation.statelessIdentifier,
-            name: transitLocation.name,
+            id: transitLocation.routingIdentifier,
+            name: TransitName.display(transitLocation.name),
             coordinates: transitLocation.coordinates?.toPoint()
         )
     }
     
     static func from(assignedStop: ITDOdvAssignedStop) -> CachedEFAStation {
         return CachedEFAStation(
-            id: assignedStop.value,
-            name: assignedStop.nameWithPlace
+            id: String(assignedStop.stopID),
+            name: TransitName.display(assignedStop.nameWithPlace),
+            coordinates: assignedStop.coordinates.toPoint()
         )
     }
     

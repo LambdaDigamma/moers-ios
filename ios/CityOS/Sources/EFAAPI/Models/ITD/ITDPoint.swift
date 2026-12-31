@@ -34,6 +34,26 @@ nonisolated public struct ITDPoint: Codable, Equatable, Hashable, Sendable, Dyna
     
     public let dateTime: ITDDateTime
     public let targetDateTime: ITDDateTime?
+    private let arrivalDelay: Int?
+    private let departureDelay: Int?
+
+    private let realtimeStatus: String?
+
+    public var isArrivalCancelled: Bool {
+        arrivalDelay == -9999 || realtimeStatus?.contains("ARRIVAL_CANCELLED") == true || realtimeStatus?.contains("TRIP_CANCELLED") == true
+    }
+
+    public var isDepartureCancelled: Bool {
+        departureDelay == -9999 || realtimeStatus?.contains("DEPARTURE_CANCELLED") == true || realtimeStatus?.contains("TRIP_CANCELLED") == true
+    }
+
+    /// TripStopTimes carries scheduled times and delay minutes separately.
+    /// The journey endpoints already include the delay in their dateTime.
+    public var estimatedArrival: Date? {
+        guard !isArrivalCancelled, let date = dateTime.parsedDate else { return nil }
+        guard targetDateTime == nil, let arrivalDelay else { return date }
+        return date.addingTimeInterval(TimeInterval(arrivalDelay) * 60)
+    }
     
     public static func nodeDecoding(for key: CodingKey) -> XMLDecoder.NodeDecoding {
         switch key {
@@ -75,6 +95,9 @@ nonisolated public struct ITDPoint: Codable, Equatable, Hashable, Sendable, Dyna
         
         case dateTime = "itdDateTime"
         case targetDateTime = "itdDateTimeTarget"
+        case arrivalDelay = "arrDelay"
+        case departureDelay = "depDelay"
+        case realtimeStatus
     }
     
     public var coordinate: CLLocationCoordinate2D {
@@ -84,7 +107,15 @@ nonisolated public struct ITDPoint: Codable, Equatable, Hashable, Sendable, Dyna
 }
 
 public extension Collection where Element == ITDPoint {
-    
+    /// A line map can repeat a stop for each platform or path. Do not remove later visits on a loop.
+    nonisolated var stationVisits: [ITDPoint] {
+        reduce(into: []) { visits, point in
+            if point.stopID > 0, let last = visits.last,
+               last.stopID == point.stopID, last.dateTime == point.dateTime { return }
+            visits.append(point)
+        }
+    }
+
     var usageDeparture: ITDPoint? {
         return self.first(where: { $0.usage == .departure })
     }

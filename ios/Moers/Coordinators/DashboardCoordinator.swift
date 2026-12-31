@@ -13,9 +13,7 @@ import SwiftUI
 import DashboardFeature
 import RubbishFeature
 import FuelFeature
-import EFAAPI
 import EFAUI
-import CoreLocation
 
 public class DashboardCoordinator: Coordinator {
     
@@ -24,8 +22,6 @@ public class DashboardCoordinator: Coordinator {
     public var rootViewController: UIViewController { navigationController }
 
     public var tabBarItem: UITabBarItem? { rootViewController.tabBarItem }
-    
-    let observer = DefaultLocationTransitStationObserver()
     
     public init(
         navigationController: CoordinatedNavigationController = CoordinatedNavigationController()
@@ -48,11 +44,6 @@ public class DashboardCoordinator: Coordinator {
         self.navigationController.menuItem = generateMenuItem()
         
         Styling.applyStyling(navigationController: navigationController, statusBarStyle: .darkContent)
-        
-        Task {
-            await self.setupLocationListener()
-        }
-        
     }
     
     private func generateMenuItem() -> MenuItem {
@@ -91,12 +82,6 @@ public class DashboardCoordinator: Coordinator {
         
     }
     
-    private func setupLocationListener() async {
-        
-        await observer.stationFinder(coordinate: CLLocationCoordinate2D(latitude: 50.76772, longitude: 6.09205))
-        
-    }
-    
     @objc private func showEditDashboard() {
         
         let viewController = EditDashboardViewController()
@@ -110,16 +95,14 @@ public class DashboardCoordinator: Coordinator {
         let viewController = TripExperienceViewController()
         let navigation = UINavigationController(rootViewController: viewController)
         
-        navigation.isModalInPresentation = true
-        
         viewController.navigationItem.leftBarButtonItems = [
-            .init(systemItem: .close, primaryAction: UIAction(handler: { action in
-                self.navigationController.dismiss(animated: true)
+            .init(systemItem: .close, primaryAction: UIAction(handler: { [weak self] _ in
+                self?.navigationController.dismiss(animated: true)
             }))
         ]
         
-        viewController.onCancel = {
-            self.navigationController.dismiss(animated: true)
+        viewController.onCancel = { [weak self] in
+            self?.navigationController.dismiss(animated: true)
         }
         
         navigationController.present(navigation, animated: true)

@@ -10,6 +10,12 @@ import ModernNetworking
 import OSLog
 
 public class FileLoader: MockLoader {
+
+    private(set) var lastRequest: HTTPRequest?
+
+    func queryValue(_ name: String) -> String? {
+        lastRequest?.queryItems.first { $0.name == name }?.value
+    }
     
     private let logger: Logger
     private let statusCode: HTTPStatusCode
@@ -39,7 +45,8 @@ public class FileLoader: MockLoader {
     }
     
     public override func load(_ request: HTTPRequest) async -> HTTPResult {
-        
+        lastRequest = request
+
         let urlResponse = HTTPURLResponse(
             url: request.url ?? URL(string: "https://fixtures.invalid")!,
             statusCode: statusCode.value,

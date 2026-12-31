@@ -13,25 +13,27 @@ nonisolated internal protocol BaseModel: Model {
 
 }
 
-extension BaseModel {
-
-}
-
 public extension HTTPResult {
 
-    func decodingXML<M: Model>(_ model: M.Type, request: HTTPRequest, decoder: XMLDecoder) async throws -> M {
-
-        guard let data = self.response?.body else {
-            throw HTTPError(.invalidResponse, request, self.response, nil)
+    @concurrent
+    nonisolated func decodingXML<M: Model & Sendable>(
+        _ model: M.Type,
+        request: HTTPRequest,
+        decoder: sending XMLDecoder? = nil
+    ) async throws -> M {
+        try Task.checkCancellation()
+        let response = try get()
+        guard (200..<300).contains(response.statusCode.value), let data = response.body else {
+            throw HTTPError(.invalidResponse, request, response)
         }
 
         do {
-            let model = try decoder.decode(M.self, from: data)
-            return model
+            let decoder = decoder ?? DefaultTransitService.defaultDecoder()
+            return try decoder.decode(M.self, from: data)
         } catch let error as DecodingError {
-            throw HTTPError(.decodingError, request, self.response, error)
+            throw HTTPError(.decodingError, request, response, error)
         } catch {
-            throw HTTPError(.unknown, request, self.response, error)
+            throw HTTPError(.unknown, request, response, error)
         }
 
     }

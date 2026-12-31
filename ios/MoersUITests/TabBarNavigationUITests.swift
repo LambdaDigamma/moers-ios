@@ -40,8 +40,8 @@ final class TabBarNavigationUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 
-        openOtherItem("trip", title: "Plan a Trip (Beta)", in: app)
-        XCTAssertTrue(app.navigationBars["Trip Planner"].waitForExistence(timeout: 10))
+        openOtherItem("trip", title: "Public Transport", in: app)
+        XCTAssertTrue(app.navigationBars["Public Transport"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 

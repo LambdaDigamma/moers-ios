@@ -11,7 +11,6 @@ import SafariServices
 import UIKit
 import AppScaffold
 import EFAUI
-import EFAAPI
 import AppFeedback
 import MapFeature
 import FactoryKit
@@ -28,14 +27,12 @@ public class OtherCoordinator: Coordinator {
     public var tabBarItem: UITabBarItem? { rootViewController.tabBarItem }
 
     public var otherViewController: OtherViewController?
-    public let transitService: DefaultTransitService
     
     public init(
         navigationController: CoordinatedNavigationController = CoordinatedNavigationController()
     ) {
         
         self.navigationController = navigationController
-        self.transitService = DefaultTransitService(loader: DefaultTransitService.defaultLoader())
         
         let otherViewController = OtherViewController()
         
@@ -86,7 +83,7 @@ public class OtherCoordinator: Coordinator {
     
     public func showTransportationOverview(animated: Bool = false) {
         
-        self.navigationController.popToRootViewController(animated: animated)
+        self.navigationController.popToRootViewController(animated: false)
         
         let viewController = TripConfigurationViewController()
         
@@ -94,33 +91,13 @@ public class OtherCoordinator: Coordinator {
         
     }
     
-    public func showDepartureMonitor(animated: Bool = false) {
-
-        let viewController = StopDepartureViewController(rootView: StopDepartureScreen())
-        
-        self.navigationController.pushViewController(viewController, animated: animated)
-        
-    }
-    
-    public func showTransporationSearch(data: TripSearchActivityData? = nil) {
-        
-        self.showTransportationOverview()
-        
-        let viewModel = TripSearchViewModel(transitService: transitService)
-        
-        if let data = data {
-            viewModel.originID = data.originID
-            viewModel.destinationID = data.destinationID
+    public func showTransportationSearch(data: TripSearchActivityData?) {
+        let model = TripSearchViewModel(activity: data)
+        navigationController.popToRootViewController(animated: false)
+        navigationController.pushViewController(TripConfigurationViewController(viewModel: model), animated: false)
+        if model.canSearch {
+            navigationController.pushViewController(TripSearchViewController(viewModel: model), animated: true)
         }
-        
-        Task {
-            await viewModel.search()
-        }
-        
-        let viewController = TripSearchViewController(viewModel: viewModel)
-        
-        self.navigationController.pushViewController(viewController, animated: true)
-        
     }
     
     // MARK: - Data Actions -

@@ -7,7 +7,7 @@
 
 import Foundation
 import XCTest
-import ModernNetworking
+@testable import EFAAPI
 
 @MainActor
 class IntegrationTestCase: XCTestCase {
@@ -19,18 +19,14 @@ class IntegrationTestCase: XCTestCase {
         }
     }
     
-    func defaultLoader() -> HTTPLoader {
-        
-        let environment = ServerEnvironment(scheme: "https", host: "openservice.vrr.de", pathPrefix: "/vrr")
-        
-        let resetGuard = ResetGuardLoader()
-        let applyEnvironment = ApplyEnvironmentLoader(environment: environment)
-        let session = URLSession(configuration: .default)
-        let sessionLoader = URLSessionLoader(session)
-        let printLoader = PrintLoader()
-        
-        return (resetGuard --> applyEnvironment --> printLoader --> sessionLoader)!
-        
+    var service: DefaultTransitService {
+        DefaultTransitService(loader: DefaultTransitService.defaultLoader())
+    }
+
+    func tomorrowAtNoon() throws -> Date {
+        let calendar = ITDDateTime.calendar
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: .now))
+        return try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 0, second: 0, of: tomorrow))
     }
     
 }

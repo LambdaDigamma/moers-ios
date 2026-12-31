@@ -31,7 +31,7 @@ final class InTrainMapViewModelTests: XCTestCase {
         model.transitService = service
         let requested = expectation(description: "Transit request started")
         service.requested = requested
-        let task = Task { await model.load() }
+        let task = Task { await model.load(line: "current:line") }
         let result = await XCTWaiter.fulfillment(of: [requested], timeout: 2)
         XCTAssertEqual(result, .completed)
         task.cancel()

@@ -1,171 +1,136 @@
-//
-//  TransitLocationSearchViewModel.swift
-//  
-//
-//  Created by Lennart Fischer on 10.12.21.
-//
-
-import Foundation
-import Combine
+import Core
+import CoreLocation
 import EFAAPI
-import ModernNetworking
-import OSLog
-import Observation
+import Foundation
 
 @MainActor
-@Observable
-public class TransitLocationSearchViewModel {
-    
+public final class TransitLocationSearchViewModel {
     private let service: TransitService
-    @ObservationIgnored
+    private let recentStore: RecentTransitLocations
+    private let stopsOnly: Bool
     private var searchTask: Task<Void, Never>?
-    @ObservationIgnored
-    private var cancellables = Set<AnyCancellable>()
-    @ObservationIgnored
-    private let searchTermSubject = CurrentValueSubject<String, Never>("")
-    
-    public var searchTerm: String = "" {
+    private var historyTask: Task<Void, Never>?
+
+    public var searchTerm = "" {
         didSet {
-            guard searchTerm != oldValue else { return }
+            guard oldValue != searchTerm else { return }
             searchTask?.cancel()
-            searchTask = nil
-            transitLocations = []
-            searchTermSubject.send(searchTerm)
+            searchingNearby = false
+            state = searchActive ? .loading : .empty
+            if searchActive { search(debounce: true) }
         }
     }
-    public var transitLocations: [TransitLocation] = []
-    public var recentSearches: [TransitLocation] = []
-    
-    public init(service: TransitService) {
-        self.service = service
-        
-        searchTermSubject
-            .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
-            .map { search -> String? in
-                if search.isEmpty {
-                    return nil
-                }
-                return search
-            }
-            .compactMap { $0 }
-            .sink { [weak self] search in
-                self?.performSearch(searchText: search)
-            }
-            .store(in: &cancellables)
-    }
-    
-    public var searchActive: Bool {
-        return !searchTerm.isEmpty
-    }
-    
-    // MARK: - Loading -
-    
-    private func performSearch(searchText: String) {
-        guard searchText == searchTerm, !searchText.isEmpty else { return }
-        searchTask?.cancel()
 
-        let service = service
-        searchTask = Task { [weak self] in
-            guard !Task.isCancelled else { return }
+    private(set) var searchingNearby = false
+    private(set) var state: DataState<[TransitLocation], Error> = .empty {
+        didSet { onChange?() }
+    }
+    var onChange: (() -> Void)?
+    public var searchActive: Bool { !query.isEmpty || searchingNearby }
+    public var transitLocations: [TransitLocation] { state.value ?? [] }
+    public private(set) var recentSearches: [TransitLocation] = []
+    private var history: [TransitLocation] = []
+    private var query: String { searchTerm.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    public convenience init(service: TransitService) {
+        self.init(service: service, stopsOnly: false)
+    }
+
+    init(service: TransitService, stopsOnly: Bool, recentStore: RecentTransitLocations = .shared) {
+        self.service = service
+        self.stopsOnly = stopsOnly
+        self.recentStore = recentStore
+    }
+
+    func search(debounce: Bool = false) {
+        let text = query
+        guard !text.isEmpty else { return }
+        searchTask?.cancel()
+        if !debounce { state = .loading }
+        let filter: ObjectFilter = stopsOnly ? .stops : .noFilter
+        searchTask = Task { [weak self, service, stopsOnly] in
             do {
-                let transitLocations = try await service.findTransitLocation(for: searchText, filtering: [])
-                guard !Task.isCancelled, let self, self.searchTerm == searchText else { return }
-                self.transitLocations = transitLocations
+                if debounce { try await Task.sleep(for: .milliseconds(300)) }
+                try Task.checkCancellation()
+                let locations = try await service.findTransitLocation(for: text, filtering: filter)
+                guard !Task.isCancelled, self?.query == text else { return }
+                self?.state = .success(TransitStops.distinct(locations, stopsOnly: stopsOnly))
             } catch {
                 guard !Task.isCancelled else { return }
-                print(error.localizedDescription)
+                self?.state = .error(error)
             }
         }
     }
-    
-    // MARK: - Recent -
-    
-    public func loadRecentSearches() {
-        
-        if let url = Self.buildURL() {
-            
-            if FileManager.default.fileExists(atPath: url.path) {
-                
-                do {
-                    
-                    let data = try Data(contentsOf: url)
-                    self.recentSearches = try Self.decode(data: data)
-                    
-                } catch {
-                    print(error)
-                }
-                
-            }
-            
-        }
-        
-    }
-    
-    public func addNewRecentSearch(transitLocation: TransitLocation) {
-        self.recentSearches.insert(transitLocation, at: 0)
-        self.persistRecentSearches()
-    }
-    
-    private static func buildURL() -> URL? {
-        
-        guard let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        
-        return documentsPath.appendingPathComponent("recent_efa_searches").appendingPathExtension("json")
-        
-    }
 
-    public func persistRecentSearches() {
-        
-        guard let url = Self.buildURL() else { return }
-        
-        if !FileManager.default.fileExists(atPath: url.path) {
-            FileManager.default.createFile(atPath: url.path, contents: nil)
-        }
-        
-        guard let encodedData = try? Self.encode(data: recentSearches) else { return }
-        
-        do {
-            try encodedData.write(to: url)
-        } catch {
-            print(error)
-        }
-        
-    }
-    
-    public func delete() {
-        
-        guard let url = Self.buildURL() else { return }
-        
-        do {
-            try FileManager.default.removeItem(at: url)
-        } catch {
-            print(error)
-        }
-        
-    }
-    
-    public static func encode(data: [TransitLocation], prettyPrinted: Bool = false) throws -> Data {
-        
-        let encoder = JSONEncoder()
-        
-        encoder.outputFormatting = prettyPrinted ? [.prettyPrinted, .withoutEscapingSlashes, .sortedKeys] : []
-        
-        return try encoder.encode(data)
-        
-    }
-    
-    public static func decode(data: Data) throws -> [TransitLocation] {
-        
-        let decoder = JSONDecoder()
-        
-        return try decoder.decode([TransitLocation].self, from: data)
-        
-    }
-
-    // Cancel the task without a hop to the main actor.
-    nonisolated deinit {
+    func findNearby(using location: LocationService) {
         searchTask?.cancel()
+        searchingNearby = true
+        state = .loading
+        searchTask = Task { [weak self, service] in
+            do {
+                if location.authorizationStatus == .notDetermined {
+                    location.requestWhenInUseAuthorization()
+                    for await status in location.authorizationStatuses where status != .notDetermined { break }
+                }
+                try Task.checkCancellation()
+                guard [.authorizedAlways, .authorizedWhenInUse].contains(location.authorizationStatus) else {
+                    throw CLError(.denied)
+                }
+                let updates = location.locations
+                location.requestCurrentLocation()
+                for try await position in updates where position.horizontalAccuracy >= 0 && abs(position.timestamp.timeIntervalSinceNow) < 120 {
+                    try Task.checkCancellation()
+                    let stops = try await service.findTransitLocation(
+                        for: position.coordinate, filtering: .stops, maxNumberOfResults: 12
+                    )
+                    guard !Task.isCancelled else { return }
+                    self?.state = .success(TransitStops.distinct(stops, stopsOnly: true))
+                    return
+                }
+                throw CLError(.locationUnknown)
+            } catch {
+                guard !Task.isCancelled else { return }
+                self?.state = .error(error)
+            }
+        }
     }
+
+    func endNearbySearch() {
+        searchTask?.cancel()
+        searchingNearby = false
+        state = .empty
+    }
+
+    public func loadRecentSearches() {
+        historyTask?.cancel()
+        historyTask = Task { [weak self, recentStore] in
+            let history = await recentStore.read()
+            guard !Task.isCancelled else { return }
+            self?.setHistory(history)
+        }
+    }
+
+    public func addNewRecentSearch(transitLocation: TransitLocation) {
+        updateHistory([transitLocation] + history)
+    }
+
+    func removeRecentSearch(id: String) {
+        updateHistory(history.filter { $0.transitID != id })
+    }
+
+    private func setHistory(_ locations: [TransitLocation]) {
+        history = Array(TransitStops.distinct(locations).prefix(12))
+        recentSearches = TransitStops.distinct(history, stopsOnly: stopsOnly)
+        onChange?()
+    }
+
+    private func updateHistory(_ locations: [TransitLocation]) {
+        historyTask?.cancel()
+        setHistory(locations)
+        historyTask = Task { [recentStore, history] in
+            try? await recentStore.write(history)
+        }
+    }
+
+    nonisolated deinit { searchTask?.cancel() }
 }

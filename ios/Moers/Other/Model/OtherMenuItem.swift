@@ -16,7 +16,7 @@ extension OtherMenuItem {
     var content: SettingsRowContentConfiguration {
         switch self {
         case .radio: row(String(localized: "Community radio"), "radio.fill", .systemPink)
-        case .trip: row(String(localized: "Plan a Trip (Beta)"), "bus.fill", .systemBlue)
+        case .trip: row(String(localized: "Public Transport"), "bus.fill", .systemBlue)
         case .addEntry: row(String(localized: "Add entry"), "plus.circle.fill", .systemGreen)
         case .settings: row(String(localized: "Settings"), "gearshape.fill", .systemGray)
         case .shortcuts: row(String(localized: "Siri Shortcuts"), "square.stack.3d.up.fill", .systemIndigo)

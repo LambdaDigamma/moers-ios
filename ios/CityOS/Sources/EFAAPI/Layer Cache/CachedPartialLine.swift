@@ -17,7 +17,7 @@ extension StatelessIdentifier: LineIdentifiable {
     
 }
 
-nonisolated public struct CachedPartialLine: Codable, Identifiable {
+nonisolated public struct CachedPartialLine: Codable, Identifiable, Sendable {
     
     public let id: StatelessLineIdentifier
     
