@@ -34,6 +34,24 @@ final class TripSearchViewModelTests: XCTestCase {
         XCTAssertEqual(query.configuration.includedMeans, [.regionalTrain])
     }
 
+    func testMovingASavedStopToTheOtherFieldPreservesTheRouteAndClearingOnlyAffectsOneEnd() async throws {
+        let service = RecordingTransitService()
+        let model = TripSearchViewModel(transitService: service, origin: TransitStops.moers, destination: TransitStops.suggestions.last)
+        model.setEndpoint(TransitStops.moers, asOrigin: false)
+        await model.search()
+        let query = try XCTUnwrap(service.queries.first)
+        XCTAssertEqual(query.origin, "20016032")
+        XCTAssertEqual(query.destination, "20036308")
+
+        model.setEndpoint(nil, asOrigin: true)
+        XCTAssertNil(model.origin)
+        XCTAssertEqual(model.destination?.routingIdentifier, "20036308")
+        XCTAssertFalse(model.canSearch)
+        model.setEndpoint(TransitStops.moers, asOrigin: true)
+        XCTAssertNil(model.destination)
+        XCTAssertEqual(model.origin?.routingIdentifier, "20036308")
+    }
+
     func testIncompleteOrDuplicateEndpointsDoNotStartRequest() async {
         let service = RecordingTransitService()
         let model = TripSearchViewModel(transitService: service, origin: TransitStops.moers)

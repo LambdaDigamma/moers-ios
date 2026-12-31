@@ -23,11 +23,12 @@ enum TransitList {
     static func apply<Section: Hashable & Sendable, Item: Hashable & Sendable>(
         _ newSnapshot: NSDiffableDataSourceSnapshot<Section, Item>,
         to source: UICollectionViewDiffableDataSource<Section, Item>,
-        in collection: UICollectionView
+        in collection: UICollectionView,
+        reconfigure: (Item) -> Bool = { _ in true }
     ) {
         var snapshot = newSnapshot
         let existing = Set(source.snapshot().itemIdentifiers)
-        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter(existing.contains))
+        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { existing.contains($0) && reconfigure($0) })
         let top = collection.contentOffset.y + collection.adjustedContentInset.top
         let anchor = top > 1 ? collection.indexPathsForVisibleItems.sorted().compactMap { path -> (Item, CGFloat)? in
             guard let item = source.itemIdentifier(for: path), snapshot.indexOfItem(item) != nil,

@@ -231,6 +231,26 @@
         }
       }
     },
+    "Already selected as destination" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereits als Ziel gewählt"
+          }
+        }
+      }
+    },
+    "Already selected as start" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereits als Start gewählt"
+          }
+        }
+      }
+    },
     "Any" : {
       "localizations" : {
         "de" : {
@@ -269,6 +289,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ankunft bis %@"
+          }
+        }
+      }
+    },
+    "Arrive by…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ankunft bis …"
           }
         }
       }
@@ -435,6 +465,16 @@
         }
       }
     },
+    "Clear selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl aufheben"
+          }
+        }
+      }
+    },
     "Connection at risk" : {
       "localizations" : {
         "de" : {
@@ -533,6 +573,16 @@
     },
     "DEF" : {
 
+    },
+    "Date and time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datum und Uhrzeit"
+          }
+        }
+      }
     },
     "Departure" : {
       "localizations" : {
@@ -806,6 +856,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abfahrt um %@"
+          }
+        }
+      }
+    },
+    "Leave at…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abfahrt um …"
+          }
+        }
+      }
+    },
+    "Leave in %lld minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abfahrt in %lld Min."
           }
         }
       }
@@ -1168,6 +1238,26 @@
         }
       }
     },
+    "Route options" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Routenoptionen"
+          }
+        }
+      }
+    },
+    "Saved stops" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Haltestellen"
+          }
+        }
+      }
+    },
     "Saved timetable from %@" : {
       "localizations" : {
         "de" : {
@@ -1463,6 +1553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nach"
+          }
+        }
+      }
+    },
+    "To %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach %@"
           }
         }
       }

@@ -6,6 +6,8 @@ import Foundation
 @MainActor
 public final class TripSearchViewModel {
     let service: TransitService
+    private(set) lazy var savedBoards = SavedDepartureBoards(service: service)
+    var savedStops: [TransitLocation] { savedBoards.boards.map(\.stop) }
     private(set) var result: DataState<TripRequest, Error> = .empty
     var options = TripSearchOptions()
     enum Page { case earlier, later }
@@ -103,6 +105,17 @@ public final class TripSearchViewModel {
             routeIDs.insert(contentsOf: additions, at: 0)
         } else {
             routeIDs.append(contentsOf: additions)
+        }
+    }
+
+    func setEndpoint(_ stop: TransitLocation?, asOrigin: Bool) {
+        let other = asOrigin ? destination : origin
+        if let stop, other?.transitID == stop.transitID {
+            swapOriginDestination()
+        } else if asOrigin {
+            origin = stop
+        } else {
+            destination = stop
         }
     }
 

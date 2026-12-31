@@ -2,6 +2,10 @@ import EFAAPI
 import UIKit
 
 final class TripOptionsViewController: UICollectionViewController {
+    nonisolated enum Scope {
+        case all, time, filters
+    }
+
     private nonisolated enum Section: Hashable {
         case time, routes, accessibility, reset
     }
@@ -10,24 +14,34 @@ final class TripOptionsViewController: UICollectionViewController {
         case wheelchair, stairs, reset
     }
 
+    private let scope: Scope
     private var draft: TripSearchOptions
     private var showsModes = false
     private let onDone: (TripSearchOptions) -> Void
     private var source: UICollectionViewDiffableDataSource<Section, Item>!
 
-    init(options: TripSearchOptions, onDone: @escaping (TripSearchOptions) -> Void) {
+    init(options: TripSearchOptions, scope: Scope = .all, onDone: @escaping (TripSearchOptions) -> Void) {
+        self.scope = scope
         draft = options
         self.onDone = onDone
         super.init(collectionViewLayout: TransitList.layout(appearance: .insetGrouped) { index, list in
-            if index == 2 { list.headerMode = .supplementary }
+            if index == (scope == .filters ? 1 : 2) { list.headerMode = .supplementary }
         })
-        title = String(localized: "Time and options", bundle: .module)
+        switch scope {
+        case .all: title = String(localized: "Time and options", bundle: .module)
+        case .filters: title = String(localized: "Route options", bundle: .module)
+        case .time: title = String(localized: "Date and time", bundle: .module)
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if scope == .time {
+            navigationController?.preferredContentSize = CGSize(width: 460, height: 370)
+            navigationController?.sheetPresentationController?.detents = [.medium(), .large()]
+        }
         collectionView.accessibilityIdentifier = "transit.options.list"
         collectionView.backgroundColor = .systemGroupedBackground
         collectionView.selfSizingInvalidation = .enabledIncludingConstraints
@@ -41,7 +55,7 @@ final class TripOptionsViewController: UICollectionViewController {
         })
         navigationItem.rightBarButtonItem?.accessibilityIdentifier = "transit.options.done"
         let timeCell = UICollectionView.CellRegistration<TripTimeCell, Item> { [weak self] cell, _, _ in
-            cell.apply(self?.draft.date)
+            cell.apply(self?.draft.date, allowsNow: self?.scope != .time)
             cell.changed = { [weak self] in self?.draft.date = $0 }
         }
         let choices = UICollectionView.CellRegistration<TripChoiceCell, Item> { [weak self] cell, _, item in
@@ -63,14 +77,19 @@ final class TripOptionsViewController: UICollectionViewController {
 
     private func render(animated: Bool, reset: Bool = false) {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
-        snapshot.appendSections([.time, .routes, .accessibility, .reset])
-        snapshot.appendItems([.time], toSection: .time)
-        snapshot.appendItems([.route, .changes, .speed, .modes], toSection: .routes)
-        if showsModes {
-            snapshot.appendItems([.allModes] + TripTransportGroup.allCases.map(Item.mode), toSection: .routes)
+        if scope != .filters {
+            snapshot.appendSections([.time])
+            snapshot.appendItems([.time], toSection: .time)
         }
-        snapshot.appendItems([.wheelchair, .stairs], toSection: .accessibility)
-        snapshot.appendItems([.reset], toSection: .reset)
+        if scope != .time {
+            snapshot.appendSections([.routes, .accessibility, .reset])
+            snapshot.appendItems([.route, .changes, .speed, .modes], toSection: .routes)
+            if showsModes {
+                snapshot.appendItems([.allModes] + TripTransportGroup.allCases.map(Item.mode), toSection: .routes)
+            }
+            snapshot.appendItems([.wheelchair, .stairs], toSection: .accessibility)
+            snapshot.appendItems([.reset], toSection: .reset)
+        }
         let existing = Set(source.snapshot().itemIdentifiers)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { existing.contains($0) && (reset || $0 != .time) })
         source.apply(snapshot, animatingDifferences: animated && !UIAccessibility.isReduceMotionEnabled)
@@ -200,7 +219,8 @@ final class TripOptionsViewController: UICollectionViewController {
         case .wheelchair: draft.configuration.wheelchair.toggle()
         case .stairs: draft.configuration.noSolidStairs.toggle()
         case .reset:
-            draft = .init()
+            draft.configuration = .init()
+            if scope == .all { draft.date = nil }
             showsModes = false
         default: return
         }

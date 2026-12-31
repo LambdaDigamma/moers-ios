@@ -1,8 +1,28 @@
 # City public transport
 
+## Plan a trip
+
+The two stops and the controls below them scroll with the departure boards. Tap a field to choose a stop or address. The list shows saved stops first and removes duplicates from recent searches and suggestions. Touch and hold a field to select a saved stop or clear the field. The swap button appears when either field has a value.
+
+Search asks only for missing stops. If both are missing, the two steps share a sheet. Back returns to the first step. Closing the sheet leaves the original fields unchanged.
+
+```mermaid
+flowchart LR
+    Search --> Fields{Missing stops}
+    Fields -->|Both| Start[Choose start]
+    Start --> End[Choose destination]
+    End -->|Back| Start
+    End -->|Select| Results[Show connections]
+    Fields -->|One| Pick[Choose missing stop]
+    Pick --> Results
+    Fields -->|None| Results
+```
+
+The clock offers departures now, in 15 minutes or in 30 minutes. Use the date picker for a specific departure or arrival. Resetting route options on the overview keeps the chosen time. The results palette keeps time and route options together.
+
 ## Departures
 
-The planner groups the two stops, time options and search button in one section. A separate Pinned section appears when the user pins a trip. Each saved stop has its own board. The list, labels, separators and status colors follow the system appearance.
+A separate Pinned section appears when the user pins a trip. Each saved stop has its own board. The overview uses neutral system colors for the stops, line badges and controls. Yellow identifies Search. Delays and cancellations keep their warning color. Full departure lists, routes and maps use the transport mode colors.
 
 The planner starts with Moers Bahnhof until the user saves or removes a board. Each board shows up to three departures. Select a stop name for the full board. Select a departure for its stops and map. The stop menu also sets the origin or destination. Each stop has its own line filter. An empty filter shows all lines.
 

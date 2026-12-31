@@ -19,7 +19,7 @@ extension TransportType {
         }
     }
 
-    /// The same mode always has the same color in boards, journey summaries and maps.
+    /// Use matching mode colors for detailed departures, journey summaries and maps.
     var routeColor: UIColor {
         switch self {
         case .suburbanRailway: UIColor(red: 0.02, green: 0.45, blue: 0.29, alpha: 1)
@@ -55,6 +55,20 @@ extension ITDPoint {
 
     var scheduled: Date? { targetDateTime?.parsedDate ?? dateTime.parsedDate }
     var expected: Date? { dateTime.parsedDate ?? scheduled }
+}
+
+extension UIButton {
+    // When Dynamic Type changes, update the configuration as well as the label.
+    // Otherwise a multiline button can keep its previous intrinsic height.
+    func setTransitTitleStyle(_ style: UIFont.TextStyle, for traits: UITraitCollection) {
+        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
+        configuration?.titleTextAttributesTransformer = .init { incoming in
+            var attributes = incoming
+            attributes.font = font
+            return attributes
+        }
+        invalidateIntrinsicContentSize()
+    }
 }
 
 extension UILabel {

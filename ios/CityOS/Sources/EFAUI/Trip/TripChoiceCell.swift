@@ -15,11 +15,15 @@ final class TripChoiceCell: UICollectionViewListCell {
         button.configuration?.contentInsets = .init(top: 0, leading: 0, bottom: 0, trailing: 20)
         content.isUserInteractionEnabled = false
         content.accessibilityElementsHidden = true
-        contentView.directionalLayoutMargins = .zero
-        contentView.pinTransitContent(button, to: contentView.layoutMarginsGuide)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(button)
         content.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(content)
         NSLayoutConstraint.activate([
+            button.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            button.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            button.topAnchor.constraint(equalTo: contentView.topAnchor),
+            button.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             content.leadingAnchor.constraint(equalTo: button.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -24),
             content.topAnchor.constraint(equalTo: button.topAnchor),
