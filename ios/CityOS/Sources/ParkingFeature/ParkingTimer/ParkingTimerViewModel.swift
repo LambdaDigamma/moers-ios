@@ -28,6 +28,17 @@ public class ParkingTimerViewModel: StandardViewModel {
     var saveParkingLocation: Bool = true
     var carPosition: CLLocationCoordinate2D?
     
+    /// Configuration previews have an end date before a timer has been started.
+    public var activeEndDate: Date? {
+        timerStarted && endDate > Date() ? endDate : nil
+    }
+
+    /// The saved pin remains useful after the timer expires, until the user clears it.
+    public var savedParkingLocation: CLLocationCoordinate2D? {
+        guard timerStarted, saveParkingLocation, let carPosition, CLLocationCoordinate2DIsValid(carPosition) else { return nil }
+        return carPosition
+    }
+
     public var currentEstimatedEndDate: Date {
         return Date(timeIntervalSinceNow: time)
     }

@@ -37,5 +37,7 @@ final class SavedDepartureBoardsTests: XCTestCase {
         store.remove(first)
         let restored = SavedDepartureBoards(service: service, defaults: defaults)
         XCTAssertTrue(restored.boards.isEmpty)
+        XCTAssertTrue(restored.savedStops.isEmpty)
+        XCTAssertTrue(restored.suggestedStops.contains(TransitStops.moers))
     }
 }

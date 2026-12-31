@@ -9,6 +9,7 @@
 import Core
 import Events
 import OSLog
+import AppIntents
 import UIKit
 
 @MainActor
@@ -72,6 +73,8 @@ final class EventsViewController: UIViewController, TabBarItemProvider, Coordina
         navigationItem.timetableBottomPalette = NavigationBarPalette.make(contentView: filterBar, preferredHeight: paletteHeight)
         configureCollectionView()
         configureDataSource()
+        if #available(iOS 18.4, *) { collectionView.appIntentsDataSource = self }
+        NotificationCenter.default.addObserver(self, selector: #selector(favoritesChanged), name: .cityEventFavoritesChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(calendarDayChanged), name: .NSCalendarDayChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(sceneDidActivate(_:)), name: UIScene.didActivateNotification, object: nil)
         applySnapshot(animated: false)
@@ -245,6 +248,7 @@ private extension EventsViewController {
     }
 
     private func handleLoadedEvents(_ events: [Event]) {
+        if injectedEventService == nil { CityEventQuery.update(events) }
         overview = EventOverview(events)
         isLoading = false
         collectionView.refreshControl?.endRefreshing()
@@ -389,7 +393,44 @@ private extension EventsViewController {
         present(navigationController, animated: true)
     }
 
-    private func showEventDetailViewController(for event: Event) {
+}
+
+extension EventsViewController {
+    @objc private func favoritesChanged() {
+        applySnapshot(animated: false)
+        if let detail = navigationController?.topViewController as? EventDetailViewController {
+            let symbol = detail.viewModel.isLiked ? "heart.fill" : "heart"
+            detail.navigationItem.rightBarButtonItem?.image = UIImage(systemName: symbol)
+        }
+    }
+
+    func showSearchResults(for term: String) {
+        loadViewIfNeeded()
+        searchUpdateTask?.cancel()
+        searchController.isActive = false
+        filter = EventFilter()
+        searchText = term
+        searchController.searchBar.text = term
+        updateFilterButton()
+        applySnapshot(animated: false)
+    }
+
+    func showLinkedEvent(id: Event.ID) {
+        if let event = overview.events.first(where: { $0.id == id }) {
+            showEventDetailViewController(for: event)
+            return
+        }
+        guard let service = injectedEventService ?? coordinator?.eventService else { return }
+        // A universal link can arrive before the list, or point outside the current date range.
+        Task { [weak self] in
+            guard let event = try? await service.show(event: id, cacheMode: .revalidate).data,
+                  event.id == id, event.deletedAt == nil, let self,
+                  navigationController?.topViewController === self else { return }
+            showEventDetailViewController(for: event)
+        }
+    }
+
+    func showEventDetailViewController(for event: Event) {
         view.endEditing(true)
         guard pendingSelectedEvent == nil else { return }
         if searchController.isActive || isDismissingSearch {
@@ -405,6 +446,9 @@ private extension EventsViewController {
         let viewModel = EventDetailsViewModel(model: event)
         let detailViewController = EventDetailViewController(viewModel: viewModel)
 
+        if #available(iOS 18.4, *) {
+            detailViewController.view.appEntityIdentifier = EntityIdentifier(for: CityEventEntity.self, identifier: event.id)
+        }
         navigationController?.pushViewController(detailViewController, animated: true)
     }
 
@@ -414,6 +458,18 @@ private extension EventsViewController {
 
     private var isSuppressingCollectionSelections: Bool {
         ProcessInfo.processInfo.systemUptime < suppressCollectionSelectionsUntil
+    }
+}
+
+@available(iOS 18.4, *)
+extension EventsViewController: UICollectionViewAppIntentsDataSource {
+    func collectionView(_ collectionView: UICollectionView, appEntityIdentifierForItemAt indexPath: IndexPath) -> EntityIdentifier? {
+        switch dataSource.itemIdentifier(for: indexPath) {
+        case .spotlight(let event), .event(let event):
+            EntityIdentifier(for: CityEventEntity.self, identifier: event.id)
+        default:
+            nil
+        }
     }
 }
 
@@ -460,6 +516,9 @@ extension EventsViewController: UICollectionViewDelegate {
         switch item {
         case .spotlight(let event), .event(let event):
             showEventDetailViewController(for: event)
+            if !LaunchArgumentsHandler.usesStaticServices {
+                IntentDonationManager.shared.donate(intent: OpenCityEventIntent(event: CityEventEntity(event)))
+            }
         case .loading, .empty:
             break
         }

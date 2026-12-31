@@ -6,6 +6,7 @@
 //  Copyright © 2017 Lennart Fischer. All rights reserved.
 //
 
+import AppIntents
 import Core
 import UIKit
 import UserNotifications
@@ -59,16 +60,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         
         serviceConfiguration.execute(with: application)
         RubbishBackgroundRefresh.register()
+        CityShortcuts.updateAppShortcutParameters()
         
         UNUserNotificationCenter.current().delegate = self
         
-        self.setupThirdParties()
+        setupThirdParties(for: application)
         // A refresh can launch the process without the user opening the app.
         NotificationCenter.default.addObserver(
             self, selector: #selector(firstActivation(_:)), name: UIApplication.didBecomeActiveNotification, object: nil
         )
-        
-        application.registerForRemoteNotifications()
         
         return true
     }
@@ -142,16 +142,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     // MARK: - Notifications
     
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
-        
-        completionHandler()
-        
+        let scene = response.opensCommunityRadio ? response.targetScene : nil
+        // UIKit updates the scene snapshot in the completion handler. Both steps must run on main.
+        DispatchQueue.main.async {
+            (scene?.delegate as? SceneDelegate)?.applicationCoordinator?.openBuergerfunk()
+            completionHandler()
+        }
     }
-    
+
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) {
         if let messageID = userInfo[gcmMessageIDKey] {
             print("Message ID: \(messageID)")
@@ -189,12 +192,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         }
     }
     
-    private func setupThirdParties() {
-        
+    private func setupThirdParties(for application: UIApplication) {
+        #if DEBUG
+        // Shortcuts can cold-launch the debug app without the developer's local Firebase setup.
+        guard !LaunchArgumentsHandler.usesStaticServices, FirebaseOptions.defaultOptions() != nil else { return }
+        #endif
+
         FirebaseConfiguration.shared.setLoggerLevel(.warning)
         Analytics.setAnalyticsCollectionEnabled(true)
         FirebaseApp.configure()
         Messaging.messaging().delegate = self
+        application.registerForRemoteNotifications()
 //        TWTRTwitter.sharedInstance().start(withConsumerKey: consumerKey, consumerSecret: consumerSecret)
         
     }

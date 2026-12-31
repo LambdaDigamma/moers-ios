@@ -22,7 +22,7 @@ class EventCoordinator: Coordinator {
 
     var tabBarItem: UITabBarItem? { rootViewController.tabBarItem }
 
-    var eventViewController: UIViewController?
+    let eventViewController: EventsViewController
     
     init(
         navigationController: CoordinatedNavigationController = CoordinatedNavigationController()
@@ -34,13 +34,13 @@ class EventCoordinator: Coordinator {
         #else
         let eventViewController = EventsViewController()
         #endif
+        self.eventViewController = eventViewController
         eventViewController.coordinator = self
         
         self.navigationController.coordinator = self
         navigationController.navigationBar.prefersLargeTitles = true
         self.navigationController.viewControllers = [eventViewController]
         self.navigationController.menuItem = generateMenuItem()
-        self.eventViewController = eventViewController
     }
     
     private func generateMenuItem() -> MenuItem {

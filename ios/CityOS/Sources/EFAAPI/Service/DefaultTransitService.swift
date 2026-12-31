@@ -93,10 +93,12 @@ public class DefaultTransitService: TransitService {
             .sorted {
                 ($0.actual ?? $0.time ?? .distantFuture) < ($1.actual ?? $1.time ?? .distantFuture)
             }
-        let name = board.departures.departures.first?.stopName ?? board.odv.name?.elements?.first?.displayName ?? ""
+        let stop = board.odv.name?.elements?.first.map(TransitLocation.init(odvNameElement:))
+        let name = board.departures.departures.first?.stopName ?? stop?.name ?? ""
         return DepartureMonitorData(
             date: response.now, name: name, departures: departures,
-            servingLines: board.servingLines.lines + board.departures.departures.map(\.servingLine)
+            servingLines: board.servingLines.lines + board.departures.departures.map(\.servingLine),
+            stop: stop
         )
     }
 

@@ -32,6 +32,10 @@ public final class TripConfigurationViewController: UICollectionViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    public func showDepartures(at stop: TransitLocation) {
+        showBoard(savedBoards.board(at: stop))
+    }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
         collectionView.accessibilityIdentifier = "transit.planner"

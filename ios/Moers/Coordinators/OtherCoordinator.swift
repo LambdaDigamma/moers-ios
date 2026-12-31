@@ -14,6 +14,7 @@ import EFAUI
 import AppFeedback
 import MapFeature
 import FactoryKit
+import PlaybackKit
 
 public class OtherCoordinator: Coordinator {
     
@@ -58,11 +59,9 @@ public class OtherCoordinator: Coordinator {
     
     // MARK: - Actions -
     
-    public func showBuergerfunk() {
-        
+    public func showBuergerfunk(animated: Bool = true) {
         let viewController = RadioBroadcastsViewController()
-        
-        self.navigationController.pushViewController(viewController, animated: true)
+        navigationController.pushViewController(viewController, animated: animated)
         
     }
     
@@ -163,7 +162,7 @@ public class OtherCoordinator: Coordinator {
     
     public func showSiriShortcuts() {
         
-        let viewController = ShortcutsViewController()
+        let viewController = ShortcutsViewController { [weak self] in self?.showSettings() }
         
         self.navigationController.pushViewController(viewController, animated: true)
         

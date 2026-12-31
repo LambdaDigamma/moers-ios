@@ -3,10 +3,34 @@ import CoreLocation
 import FuelFeature
 
 extension MapContainerViewController {
-    func loadLocations() async {
-        await loadEntries()
-        loadPetrolStations()
-        await loadCameras()
+    func loadLocations() {
+        let entries = Task { await loadEntries() }
+        entriesTask = entries
+        camerasTask = Task {
+            await entries.value
+            loadPetrolStations()
+            await loadCameras()
+        }
+    }
+
+    /// Select the map's own annotation, even when the map has just opened.
+    public func showEntry(id: String) async -> Bool {
+        loadViewIfNeeded()
+        await entriesTask?.value
+        guard !Task.isCancelled,
+              let entry = locations.first(where: { ($0 as? Entry)?.mapIdentifier == id }) as? Entry,
+              entry.isPublicOnMap else { return false }
+        showLocation(entry, userInitiated: false, animated: false)
+        return true
+    }
+
+    public func showPanorama(id: PanoID) async -> Bool {
+        loadViewIfNeeded()
+        await camerasTask?.value
+        guard !Task.isCancelled,
+              let camera = locations.first(where: { ($0 as? Camera)?.id == id }) else { return false }
+        showLocation(camera, userInitiated: false, animated: false)
+        return true
     }
 
     public func addLocation(_ location: Location) {
@@ -21,13 +45,14 @@ private extension MapContainerViewController {
 
         do {
 
-            let entries = try await entryManager.get()
+            let entries = try await entryManager.mapEntries()
 
             self.searchViewController.didReceiveEntries(entries)
             self.mapViewController.didReceiveEntries(entries)
 
             self.locations = self.locations.filter { !($0 is Entry) }
             self.locations.append(contentsOf: entries)
+            onEntriesLoaded?(entries)
 
         } catch {
             print(error.localizedDescription)

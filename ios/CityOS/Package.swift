@@ -95,7 +95,7 @@ let package = Package(
         // ---------------- PlaybackKit ----------------
         .target(
             name: "PlaybackKit",
-            dependencies: ["Core", .product(name: "FactoryKit", package: "Factory")],
+            dependencies: ["Core", "FeedKit", .product(name: "FactoryKit", package: "Factory")],
             resources: [.process("Resources")],
             swiftSettings: settings
         ),

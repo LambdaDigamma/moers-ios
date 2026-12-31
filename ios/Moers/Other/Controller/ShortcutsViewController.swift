@@ -6,119 +6,21 @@
 //  Copyright © 2019 Lennart Fischer. All rights reserved.
 //
 
-import Core
+import SwiftUI
 import UIKit
-import IntentsUI
 
-class ShortcutsViewController: UIViewController {
-
-    lazy var intentStackView = { CoreViewFactory.stackView() }()
-    
-    // MARK: - UIViewController Lifecycle
-    
-    override func viewDidLoad() {
-        super.viewDidLoad()
-
-        self.title = String(localized: "Siri Shortcuts")
-        
-        self.applyTheming()
-        self.setupUI()
-        self.setupConstraints()
-            
-    }
-    
-    // MARK: - Private Methods
-    
-    private func setupUI() {
-        
-        self.view.addSubview(intentStackView)
-        
-        intentStackView.axis = .vertical
-        intentStackView.distribution = .fillEqually
-        intentStackView.spacing = 8
-        
-        let activity = UserManager.shared.nextRubbishActivity()
-        let shortcut = INShortcut(userActivity: activity)
-        
-        let firstStack = makeIntentStack(name: "Abfall", shortcut: shortcut)
-        
-        intentStackView.addArrangedSubview(firstStack)
-        
-    }
-    
-    private func setupConstraints() {
-        
-        let constraints = [intentStackView.topAnchor.constraint(equalTo: self.safeTopAnchor, constant: 16),
-                           intentStackView.leadingAnchor.constraint(equalTo: self.safeLeftAnchor, constant: 16),
-                           intentStackView.trailingAnchor.constraint(equalTo: self.safeRightAnchor, constant: -16)]
-        
-        NSLayoutConstraint.activate(constraints)
-        
-    }
-    
-    private func applyTheming() {
-        self.view.backgroundColor = UIColor.systemBackground
+final class ShortcutsViewController: UIHostingController<ShortcutsScreen> {
+    init(showSettings: @escaping () -> Void) {
+        super.init(rootView: ShortcutsScreen(showSettings: showSettings))
+        title = String(localized: "Siri & Shortcuts")
     }
 
-    private func makeIntentStack(name: String, shortcut: INShortcut) -> UIStackView {
-        
-        let stackView = CoreViewFactory.stackView()
-        let label = CoreViewFactory.label()
-        let button = INUIAddVoiceShortcutButton(style: .blackOutline)
-        
-        label.text = name
-        label.textColor = UIColor.label
-        label.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
-        
-        button.shortcut = shortcut
-        button.delegate = self
-        
-        stackView.axis = .horizontal
-        stackView.distribution = .fillProportionally
-        stackView.insertArrangedSubview(label, at: 0)
-        stackView.insertArrangedSubview(button, at: 1)
-        
-        return stackView
-        
-    }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
 
-    // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
 }
 
-extension ShortcutsViewController: INUIAddVoiceShortcutButtonDelegate {
-    
-    func present(_ addVoiceShortcutViewController: INUIAddVoiceShortcutViewController, for addVoiceShortcutButton: INUIAddVoiceShortcutButton) {
-        addVoiceShortcutViewController.delegate = self
-        present(addVoiceShortcutViewController, animated: true, completion: nil)
-    }
-    
-    func present(_ editVoiceShortcutViewController: INUIEditVoiceShortcutViewController, for addVoiceShortcutButton: INUIAddVoiceShortcutButton) {
-        editVoiceShortcutViewController.delegate = self
-        present(editVoiceShortcutViewController, animated: true, completion: nil)
-    }
-    
-}
-
-extension ShortcutsViewController: INUIAddVoiceShortcutViewControllerDelegate, INUIEditVoiceShortcutViewControllerDelegate {
-    
-    func addVoiceShortcutViewController(_ controller: INUIAddVoiceShortcutViewController, didFinishWith voiceShortcut: INVoiceShortcut?, error: Error?) {
-        controller.dismiss(animated: true, completion: nil)
-    }
-    
-    func addVoiceShortcutViewControllerDidCancel(_ controller: INUIAddVoiceShortcutViewController) {
-        controller.dismiss(animated: true, completion: nil)
-    }
-    
-    func editVoiceShortcutViewController(_ controller: INUIEditVoiceShortcutViewController, didUpdate voiceShortcut: INVoiceShortcut?, error: Error?) {
-        controller.dismiss(animated: true, completion: nil)
-    }
-    
-    func editVoiceShortcutViewController(_ controller: INUIEditVoiceShortcutViewController, didDeleteVoiceShortcutWithIdentifier deletedVoiceShortcutIdentifier: UUID) {
-        controller.dismiss(animated: true, completion: nil)
-    }
-    
-    func editVoiceShortcutViewControllerDidCancel(_ controller: INUIEditVoiceShortcutViewController) {
-        controller.dismiss(animated: true, completion: nil)
-    }
+#Preview {
+    UINavigationController(rootViewController: ShortcutsViewController(showSettings: {}))
 }

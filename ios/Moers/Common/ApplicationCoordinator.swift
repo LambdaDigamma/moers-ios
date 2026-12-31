@@ -65,7 +65,7 @@ class ApplicationCoordinator: NSObject {
     internal func handle(userActivity: NSUserActivity) {
         
         if userActivity.activityType == NSUserActivityTypeBrowsingWeb {
-            self.handleUniversalLinks(from: userActivity)
+            return handleUniversalLinks(from: userActivity)
         }
         
         self.handleStateRestoration(userActivity: userActivity)
@@ -98,7 +98,11 @@ class ApplicationCoordinator: NSObject {
         }
         
         if path.containsPathElement("events", "veranstaltungen") {
-            return openEventsOverview()
+            openEventsOverview()
+            if let id = CityEventEntity.eventID(in: url) {
+                currentEvents.eventViewController.showLinkedEvent(id: id)
+            }
+            return
         }
         
         if path.containsPathElement("settings", "einstellungen") {
@@ -216,7 +220,7 @@ class ApplicationCoordinator: NSObject {
         
     }
     
-    private func openOther(animated: Bool = false) {
+    func openOther(animated: Bool = false) {
         
         tabBarController.selectedIndex = TabIndices.other.rawValue
         
@@ -224,28 +228,28 @@ class ApplicationCoordinator: NSObject {
         
     }
     
-    private func openSettings(animated: Bool = false) {
+    func openSettings(animated: Bool = false) {
         
         openOther(animated: animated)
         currentOther.showSettings()
         
     }
     
-    private func openBuergerfunk(animated: Bool = false) {
+    func openBuergerfunk(animated: Bool = false) {
         
         openOther(animated: animated)
         currentOther.showBuergerfunk()
         
     }
     
-    private func openTransportationOverview(animated: Bool = false) {
+    func openTransportationOverview(animated: Bool = false) {
         
         openOther(animated: animated)
         currentOther.showTransportationOverview()
         
     }
     
-    private func openTransportationSearch(data: TripSearchActivityData? = nil, animated: Bool = false) {
+    func openTransportationSearch(data: TripSearchActivityData? = nil, animated: Bool = false) {
         
         openOther(animated: animated)
         currentOther.showTransportationSearch(data: data)

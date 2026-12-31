@@ -292,19 +292,7 @@ private extension DetailViewController {
             MapPlaceRow(title: address(street: entry.street, number: entry.houseNumber, postcode: entry.postcode, place: entry.place),
                         detail: String(localized: "Germany", bundle: .module), symbol: "mappin")
         ])]
-        let days = [
-            (String(localized: "Monday", bundle: .module), entry.monday),
-            (String(localized: "Tuesday", bundle: .module), entry.tuesday),
-            (String(localized: "Wednesday", bundle: .module), entry.wednesday),
-            (String(localized: "Thursday", bundle: .module), entry.thursday),
-            (String(localized: "Friday", bundle: .module), entry.friday),
-            (String(localized: "Saturday", bundle: .module), entry.saturday),
-            (String(localized: "Sunday", bundle: .module), entry.sunday),
-            (String(localized: "Sunday and Holidays", bundle: .module), entry.other)
-        ].compactMap { day, value -> MapPlaceRow? in
-            guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-            return MapPlaceRow(title: day, detail: value)
-        }
+        let days = entry.publishedOpeningHours.map { MapPlaceRow(title: $0.day, detail: $0.hours) }
         if !days.isEmpty { result.append(MapPlaceSection(title: String(localized: "Opening hours", bundle: .module), rows: days)) }
         var contacts: [MapPlaceRow] = []
         if phoneURL(for: entry) != nil {
@@ -326,12 +314,15 @@ private extension DetailViewController {
         } else {
             information.append(MapPlaceRow(title: String(localized: "Last updated: not known", bundle: .module), detail: nil))
         }
-        if coordinator != nil {
+        if coordinator != nil, !entry.isPublishedLocation {
             information.append(MapPlaceRow(title: String(localized: "Edit information", bundle: .module), detail: nil, symbol: "pencil", action: .edit))
             information.append(MapPlaceRow(title: String(localized: "Show history", bundle: .module), detail: nil, symbol: "clock.arrow.circlepath", action: .history))
         }
         result.append(MapPlaceSection(title: nil, rows: information,
-                                      footer: String(localized: "All data is entered by citizens. No guarantee can be given for correctness and timeliness.", bundle: .module)))
+                                      footer: entry.isPublishedLocation ? nil : String(
+                                          localized: "All data is entered by citizens. No guarantee can be given for correctness and timeliness.",
+                                          bundle: .module
+                                      )))
         return result
     }
 

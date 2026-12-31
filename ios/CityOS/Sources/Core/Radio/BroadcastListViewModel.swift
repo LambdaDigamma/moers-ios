@@ -1,47 +1,61 @@
-//
-//  BroadcastListViewModel.swift
-//  
-//
-//  Created by Lennart Fischer on 24.09.21.
-//
-
-import Foundation
 import Combine
-import Observation
+import Foundation
 
 @MainActor
-@Observable
-public class BroadcastListViewModel: StandardViewModel {
-    
-    public var upcomingBroadcasts: [RadioBroadcast] = []
-    public var broadcasts: [RadioBroadcast] = []
-    public var viewModels: [RadioBroadcastViewModel] = []
-    
+public final class BroadcastListViewModel {
+    public private(set) var broadcasts: [RadioBroadcast] = []
+    public private(set) var currentBroadcast: RadioBroadcast?
+    public private(set) var upcomingBroadcasts: [RadioBroadcast] = []
+    public private(set) var isLoading = false
+    public private(set) var loadFailed = false
+    public var onChange: (() -> Void)?
+
+    public var viewModels: [RadioBroadcastViewModel] { upcomingBroadcasts.map { $0.toViewModel() } }
+
     private let service: RadioServiceProtocol
-    
+    private var subscription: AnyCancellable?
+
     public init(service: RadioServiceProtocol) {
         self.service = service
     }
-    
+
     public func load() {
-        
-        self.service.load()
+        subscription?.cancel()
+        isLoading = true
+        loadFailed = false
+        onChange?()
+        subscription = service.load()
             .receive(on: DispatchQueue.main)
-            .sink { (completion: Subscribers.Completion<Error>) in
-                print(completion)
-            } receiveValue: { [weak self] (broadcasts: [RadioBroadcast]) in
-                self?.apply(broadcasts)
+            .sink { [weak self] completion in
+                guard let self else { return }
+                if case .failure = completion { loadFailed = true }
+                isLoading = false
+                updateTime()
+            } receiveValue: { [weak self] broadcasts in
+                var seen = Set<RadioBroadcast.ID>()
+                self?.broadcasts = broadcasts.filter { seen.insert($0.id).inserted }
+                    .sorted { ($0.startsAt ?? .distantFuture) < ($1.startsAt ?? .distantFuture) }
+                self?.updateTime()
             }
-            .store(in: &cancellables)
-        
     }
 
-    private func apply(_ broadcasts: [RadioBroadcast]) {
-        self.upcomingBroadcasts = Array(broadcasts.prefix(8))
-        self.broadcasts = broadcasts
-        self.viewModels = self.upcomingBroadcasts.map { $0.toViewModel() }
+    /// The API includes the entire current day, including programmes that have ended.
+    public func updateTime(_ now: Date = .now) {
+        currentBroadcast = broadcasts.first { $0.isAiring(at: now) }
+        upcomingBroadcasts = broadcasts.filter { ($0.startsAt ?? .distantFuture) > now }
+        onChange?()
     }
 
-    // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
+    public var nextChange: Date? {
+        [currentBroadcast?.endsAt, upcomingBroadcasts.first?.startsAt].compactMap { $0 }.min()
+    }
+
     nonisolated deinit {}
+}
+
+public extension RadioBroadcast {
+    func isAiring(at date: Date) -> Bool {
+        guard let startsAt, let endsAt else { return false }
+        return startsAt <= date && date < endsAt
+    }
 }

@@ -24,6 +24,10 @@ public class MapContainerViewController: UISplitViewController {
     public let mapViewController: MapViewController
     public let searchViewController: SearchDrawerViewController
     public var locations: [Location] = []
+    public var onEntriesLoaded: (([Entry]) -> Void)?
+    public var onLocationDetail: ((_ location: Location, _ detail: UIViewController, _ userInitiated: Bool) -> Void)?
+    var entriesTask: Task<Void, Never>?
+    var camerasTask: Task<Void, Never>?
     private(set) weak var selectedLocation: Location?
     let panelNavigationController: UINavigationController
     let searchSheet = MapSheetHostController()
@@ -138,7 +142,7 @@ public class MapContainerViewController: UISplitViewController {
         updatePanelPresentation(animated: animated)
     }
 
-    func showLocation(_ location: Location, fromCluster: Bool = false, animated: Bool = true) {
+    func showLocation(_ location: Location, fromCluster: Bool = false, userInitiated: Bool = true, animated: Bool = true) {
         guard selectedLocation !== location || detailSheet.panel == nil else { return }
         if !fromCluster {
             clusterSheet.panel = nil
@@ -152,6 +156,7 @@ public class MapContainerViewController: UISplitViewController {
         selectedLocation = location
         mapViewController.selectLocation(location, animated: animated)
         showOverlay(detail, in: detailSheet, animated: animated)
+        onLocationDetail?(location, detail, userInitiated)
     }
 
     func showCluster(_ locations: [Location], at coordinate: CLLocationCoordinate2D? = nil, animated: Bool = true) {
@@ -283,7 +288,7 @@ public class MapContainerViewController: UISplitViewController {
         // Below 104 pt UIKit floats the sheet behind the tabs. Keep the sheet attached and
         // take the excess out of the bottom inset while the top sheet shows just its title row.
         var minimum: CGFloat = 0
-        if #available(iOS 26, *), hasBottomPhoneTabs, !usesWideLayout { minimum = 104 }
+        if #available(iOS 26, *), hasBottomPhoneControls, !usesWideLayout { minimum = 104 }
         let measured = searchViewController.compactSheetHeight
         let height = max(minimum, measured)
         let active = sheets.last { $0.panel != nil }
@@ -336,7 +341,7 @@ public class MapContainerViewController: UISplitViewController {
 
     public func loadData() {
         locations.removeAll()
-        Task { await loadLocations() }
+        loadLocations()
     }
 
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
@@ -370,9 +375,11 @@ private extension MapContainerViewController {
         return !usesVerticalBar || !host.isCovered
     }
 
-    var hasBottomPhoneTabs: Bool {
+    @available(iOS 26, *)
+    var hasBottomPhoneControls: Bool {
         guard traitCollection.userInterfaceIdiom == .phone, let window = view.window else { return false }
-        if hasSideBar { return false }
+        // A tab accessory stays at the bottom even when the tabs move to the side.
+        if hasSideBar { return !hidesSideTabs && tabBarController?.bottomAccessory != nil }
         return view.safeAreaInsets.bottom > window.safeAreaInsets.bottom
     }
 }

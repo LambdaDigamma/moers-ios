@@ -8,10 +8,7 @@ final class TabBarNavigationUITests: XCTestCase {
     func testTabLabelsSurviveOtherNavigation() async {
         continueAfterFailure = false
 
-        let app = XCUIApplication()
-        app.launchArguments = ["-FASTLANE_SNAPSHOT", "NO", "-UserDidCompleteSetup", "YES"]
-        app.setLanguageTag(.en)
-        app.launch()
+        let app = launchShortcutFixtures(language: .en)
         defer { app.terminate() }
 
         let otherTab = app.buttons[AccessibilityIdentifiers.Menu.other].firstMatch
@@ -24,8 +21,8 @@ final class TabBarNavigationUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 
-        openOtherItem("shortcuts", title: "Siri Shortcuts", in: app)
-        XCTAssertTrue(app.navigationBars["Siri Shortcuts"].waitForExistence(timeout: 10))
+        openOtherItem("shortcuts", title: "Siri & Shortcuts", in: app)
+        XCTAssertTrue(app.navigationBars["Siri & Shortcuts"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
         assertTabLabels(in: app)
 
