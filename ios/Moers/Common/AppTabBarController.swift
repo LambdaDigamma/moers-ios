@@ -9,6 +9,7 @@
 import Core
 import AppScaffold
 import AppUpdateFeature
+import PlaybackKit
 import UIKit
 import BLTNBoard
 import Events
@@ -44,6 +45,8 @@ public class AppTabBarController: AppScaffold.TabBarController {
     private var isSuspendingMapForTabSelection = false
     private weak var pendingTabSelection: UIViewController?
     private lazy var appUpdatePresenter = makeAppUpdatePresenter()
+    private lazy var radioBar = RadioPlayerBar(presenter: self)
+    private var showsRadioBar = false
     
     public var internalTabs: [any AppScaffold.TabRepresentable] {
         [dashboard, news, map, events, other]
@@ -90,8 +93,9 @@ public class AppTabBarController: AppScaffold.TabBarController {
         self.applyTheming()
         self.registerForTraitChanges()
 
+        radioBar.onVisibilityChange = { [weak self] in self?.updateTabAccessory() }
+        updateTabAccessory()
         if !isSnapshotting && !Self.isRunningTests {
-            updateBannerVisibility()
             appUpdatePresenter.start()
             for name in [UIApplication.didBecomeActiveNotification, UIApplication.significantTimeChangeNotification] {
                 NotificationCenter.default.addObserver(self, selector: #selector(loadRubbishData), name: name, object: nil)
@@ -123,15 +127,37 @@ public class AppTabBarController: AppScaffold.TabBarController {
     }
     
     public override var selectedIndex: Int {
-        didSet { updateBannerVisibility() }
+        didSet { updateTabAccessory() }
     }
 
     public override var selectedViewController: UIViewController? {
-        didSet { updateBannerVisibility() }
+        didSet { updateTabAccessory() }
     }
 
-    private func updateBannerVisibility() {
-        appUpdatePresenter.isBannerHidden = selectedViewController === map.rootViewController
+    private func updateTabAccessory() {
+        let onMap = selectedViewController === map.rootViewController
+        let showPlayer = radioBar.hasTrack
+        if showPlayer { appUpdatePresenter.isBannerHidden = true }
+        if showPlayer != showsRadioBar {
+            showsRadioBar = showPlayer
+            if #available(iOS 26, *) {
+                setBottomAccessory(showPlayer ? UITabAccessory(contentView: radioBar) : nil, animated: true)
+            } else if showPlayer {
+                radioBar.translatesAutoresizingMaskIntoConstraints = false
+                view.addSubview(radioBar)
+                NSLayoutConstraint.activate([
+                    radioBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+                    radioBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
+                    radioBar.bottomAnchor.constraint(equalTo: tabBar.topAnchor, constant: -8),
+                    radioBar.heightAnchor.constraint(equalToConstant: 54)
+                ])
+                additionalSafeAreaInsets.bottom = 70
+            } else {
+                radioBar.removeFromSuperview()
+                additionalSafeAreaInsets.bottom = 0
+            }
+        }
+        if !showPlayer { appUpdatePresenter.isBannerHidden = onMap }
     }
 
     // MARK: - App Update -
@@ -200,7 +226,7 @@ public class AppTabBarController: AppScaffold.TabBarController {
     }
 
     public func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        updateBannerVisibility()
+        updateTabAccessory()
         if viewController === map.rootViewController {
             map.mainViewController.resumePanelPresentation()
         }

@@ -231,7 +231,7 @@ class ApplicationCoordinator: NSObject {
         
     }
     
-    private func openBuergerfunk(animated: Bool = false) {
+    func openBuergerfunk(animated: Bool = false) {
         
         openOther(animated: animated)
         currentOther.showBuergerfunk()

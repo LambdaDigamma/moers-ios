@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import UserNotifications
 import OSLog
 import RubbishFeature
 import Core
@@ -33,6 +34,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window!.rootViewController = applicationCoordinator.rootViewController()
         window!.makeKeyAndVisible()
         
+        if connectionOptions.notificationResponse?.opensCommunityRadio == true {
+            applicationCoordinator.openBuergerfunk()
+            return
+        }
+
         if let userActivity = connectionOptions.userActivities.first ?? session.stateRestorationActivity {
             
             if let stateRestorationActivity = session.stateRestorationActivity {
@@ -91,4 +97,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     // ARC-only cleanup avoids isolated-deinit back-deployment on older runtimes.
     nonisolated deinit {}
+}
+
+extension UNNotificationResponse {
+    nonisolated var opensCommunityRadio: Bool {
+        actionIdentifier == UNNotificationDefaultActionIdentifier
+            && notification.request.content.threadIdentifier == RadioService.reminderThreadIdentifier
+    }
 }

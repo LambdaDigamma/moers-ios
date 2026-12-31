@@ -15,6 +15,7 @@ import EFAAPI
 import AppFeedback
 import MapFeature
 import FactoryKit
+import PlaybackKit
 
 public class OtherCoordinator: Coordinator {
     

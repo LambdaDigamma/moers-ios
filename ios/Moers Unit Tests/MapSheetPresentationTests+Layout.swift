@@ -337,6 +337,44 @@ extension MapSheetPresentationTests {
         controller.suspendPanelPresentation()
     }
 
+    func testCompactSearchStaysAboveTheMiniPlayerAndReturnsAfterClosing() async throws {
+        guard #available(iOS 26, *) else { throw XCTSkip("Tab accessories require iOS 26.") }
+        let controller = MapContainerTestController()
+        let window = makeWindow(controller)
+        defer {
+            controller.suspendPanelPresentation()
+            window.isHidden = true
+        }
+        let tabs = try XCTUnwrap(controller.tabBarController)
+        let panel = controller.panelNavigationController
+        let field = controller.searchViewController.searchController.searchBar.searchTextField
+        await waitForCondition {
+            window.layoutIfNeeded()
+            return panel.presentingViewController != nil && !panel.isBeingPresented
+                && panel.transitionCoordinator == nil && field.window === window && field.bounds.width > 0
+        }
+
+        let original = field.convert(field.bounds, to: window)
+        let player = UILabel()
+        player.text = "NRWision"
+        tabs.setBottomAccessory(UITabAccessory(contentView: player), animated: false)
+        await waitForCondition {
+            window.layoutIfNeeded()
+            let frame = player.convert(player.bounds, to: window)
+            let search = field.convert(field.bounds, to: window)
+            return player.window === window && !frame.isEmpty && search.maxY <= frame.minY
+        }
+        XCTAssertFalse(field.convert(field.bounds, to: window).intersects(player.convert(player.bounds, to: window)))
+        XCTAssertTrue(panel.presentingViewController != nil)
+
+        tabs.setBottomAccessory(nil, animated: false)
+        await waitForCondition {
+            window.layoutIfNeeded()
+            return abs(field.convert(field.bounds, to: window).midY - original.midY) <= 1
+        }
+        XCTAssertTrue(field.window === window)
+    }
+
     func testShrinkingSearchKeepsFieldVisibleAboveTabBar() async throws {
         let controller = MapContainerTestController()
         let window = makeWindow(controller)

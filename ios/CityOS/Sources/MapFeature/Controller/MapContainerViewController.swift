@@ -283,7 +283,7 @@ public class MapContainerViewController: UISplitViewController {
         // Below 104 pt UIKit floats the sheet behind the tabs. Keep the sheet attached and
         // take the excess out of the bottom inset while the top sheet shows just its title row.
         var minimum: CGFloat = 0
-        if #available(iOS 26, *), hasBottomPhoneTabs, !usesWideLayout { minimum = 104 }
+        if #available(iOS 26, *), hasBottomPhoneControls, !usesWideLayout { minimum = 104 }
         let measured = searchViewController.compactSheetHeight
         let height = max(minimum, measured)
         let active = sheets.last { $0.panel != nil }
@@ -370,9 +370,11 @@ private extension MapContainerViewController {
         return !usesVerticalBar || !host.isCovered
     }
 
-    var hasBottomPhoneTabs: Bool {
+    @available(iOS 26, *)
+    var hasBottomPhoneControls: Bool {
         guard traitCollection.userInterfaceIdiom == .phone, let window = view.window else { return false }
-        if hasSideBar { return false }
+        // A tab accessory stays at the bottom even when the tabs move to the side.
+        if hasSideBar { return !hidesSideTabs && tabBarController?.bottomAccessory != nil }
         return view.safeAreaInsets.bottom > window.safeAreaInsets.bottom
     }
 }
