@@ -9,7 +9,6 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 
-
 struct FavoritesWidget: Widget {
 
     var body: some WidgetConfiguration {
@@ -26,9 +25,9 @@ struct FavoritesWidget: Widget {
             .systemSmall,
             .systemMedium,
             .systemLarge,
-//            .accessoryInline,
-//            .accessoryRectangular,
-//            .accessoryCircular
+            .accessoryInline,
+            .accessoryRectangular,
+            .accessoryCircular
         ])
     }
  
@@ -58,16 +57,22 @@ struct FavoritesWidget: Widget {
     FavoritesWidget()
 } timeline: {
     FestivalWidgetEntry.previewFavoritesChaos
+    FestivalWidgetEntry.previewFavorites
+    FestivalWidgetEntry.previewFavoritesEmpty
 }
 
 #Preview("Favorites / Accessory Inline", as: .accessoryInline) {
     FavoritesWidget()
 } timeline: {
     FestivalWidgetEntry.previewFavorites
+    FestivalWidgetEntry.previewFavoritesChaos
+    FestivalWidgetEntry.previewFavoritesEmpty
 }
 
 #Preview("Favorites / Accessory Circular", as: .accessoryCircular) {
     FavoritesWidget()
 } timeline: {
     FestivalWidgetEntry.previewFavorites
+    FestivalWidgetEntry.previewFavoritesChaos
+    FestivalWidgetEntry.previewFavoritesEmpty
 }

@@ -69,6 +69,33 @@ extension TabBarNavigationUITests {
         XCTAssertTrue(app.staticTexts["Find parking with Mein Moers"].exists)
     }
 
+    func testInstalledWasteActionsShareTheCollectionDateInTheBackground() async throws {
+        guard #available(iOS 27, *) else { throw XCTSkip("Requires App Intents Testing") }
+        continueAfterFailure = false
+        let app = launchShortcutFixtures(language: .en)
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Menu.other].firstMatch.waitForExistence(timeout: 10))
+        let definitions = try await installedDefinitions()
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 4) || app.state == .runningBackgroundSuspended)
+
+        let paper = definitions.enums["WasteKind"].makeCase("paper")
+        let next = try await definitions.intents["GetNextWasteCollectionIntent"].makeIntent(type: paper).run()
+        let date: Date = try next.value.date
+        let collections = definitions.intents["GetWasteCollectionsIntent"]
+        let matching = try await collections.makeIntent(date: date, type: paper).run()
+        let days: [AnyTransientAppEntity] = try matching.value
+        XCTAssertEqual(days.count, 1)
+        let day = try XCTUnwrap(days.first)
+        XCTAssertEqual(try day.date, date)
+
+        let plastic = definitions.enums["WasteKind"].makeCase("plastic")
+        let other = try await collections.makeIntent(date: date, type: plastic).run()
+        let empty: [AnyTransientAppEntity] = try other.value
+        XCTAssertTrue(empty.isEmpty)
+        XCTAssertNotEqual(app.state, .runningForeground)
+    }
+
     func testInstalledParkingMeterRouteOpensTheConfiguration() async throws {
         guard #available(iOS 27, *) else { throw XCTSkip("Requires App Intents Testing") }
         continueAfterFailure = false

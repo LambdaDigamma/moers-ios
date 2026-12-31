@@ -6,43 +6,25 @@
 //  Copyright © 2026 Lennart Fischer. All rights reserved.
 //
 
-
-import Foundation
 import SwiftUI
-import WidgetKit
 
 struct FestivalCompactStatusLine: View {
-
     let event: FestivalWidgetDisplayEvent
+    let date: Date
 
     var body: some View {
-        
-        HStack(spacing: 6) {
-            
+        HStack(spacing: 5) {
             if event.status == .live {
-                
-                Text("LIVE")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(WidgetColors.live.opacity(0.2), in: Capsule())
-                    .foregroundStyle(WidgetColors.live)
-                
-            } else if let startDate = event.event.startDate {
-                
-                Text(startDate, format: .dateTime.hour().minute())
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(WidgetColors.upcoming)
-                
+                Text("LIVE").bold()
+            } else if let start = event.accessoryStart(relativeTo: date) {
+                Text(start).bold().monospacedDigit().layoutPriority(1)
             }
-
-            Text(event.event.venueName)
-                .font(.caption2)
-                .lineLimit(1)
-                .foregroundStyle(WidgetColors.mutedText)
-            
+            if let venue = event.event.place?.name {
+                Text(venue)
+            }
         }
-        
+        .font(.caption)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
-    
 }

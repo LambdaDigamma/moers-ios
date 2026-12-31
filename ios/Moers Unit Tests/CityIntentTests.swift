@@ -7,6 +7,7 @@ import FuelFeature
 import ParkingFeature
 import RubbishFeature
 import UIKit
+import WidgetKit
 import XCTest
 @testable import Moers
 
@@ -56,6 +57,65 @@ final class CityIntentTests: XCTestCase {
             _ = try await action.perform()
             XCTFail("A missing collection must not return a different waste type")
         } catch CityIntentError.noCollection {}
+    }
+
+    func testWasteCollectionsActionMatchesNextCollectionAndAppliesBothFilters() async throws {
+        let original = Container.shared.rubbishService()
+        defer { Container.shared.rubbishService.register { original } }
+        let service = StaticRubbishService()
+        let streets = try await service.loadRubbishCollectionStreets()
+        service.register(try XCTUnwrap(streets.first))
+        Container.shared.rubbishService.register { service }
+
+        let calendar = RubbishPickupItem.collectionCalendar
+        let today = calendar.startOfDay(for: Date())
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: today))
+        service.pickupItems = [
+            .init(date: tomorrow, type: .plastic),
+            .init(date: today, type: .paper),
+            .init(date: today, type: .organic),
+            .init(date: today, type: .paper),
+            .init(date: today.addingTimeInterval(-1), type: .residual)
+        ]
+
+        let action = GetWasteCollectionsIntent()
+        let all = try await action.perform()
+        let days = try XCTUnwrap(all.value)
+        XCTAssertEqual(days.map(\.date), [today, tomorrow])
+        XCTAssertEqual(days.map(\.types), [[.organic, .paper], [.plastic]])
+        let next = try await GetNextWasteCollectionIntent().perform()
+        XCTAssertEqual(next.value?.date, days.first?.date)
+        XCTAssertEqual(next.value?.types, days.first?.types)
+
+        action.date = today
+        action.type = .paper
+        let matching = try await action.perform()
+        XCTAssertEqual(matching.value?.map(\.types), [[.paper]])
+        action.date = tomorrow
+        let empty = try await action.perform()
+        XCTAssertTrue(try XCTUnwrap(empty.value).isEmpty)
+    }
+
+    func testWasteWidgetOpensSettingsUntilAStreetIsSelected() async throws {
+        let original = Container.shared.rubbishService()
+        defer { Container.shared.rubbishService.register { original } }
+        let service = StaticRubbishService()
+        Container.shared.rubbishService.register { service }
+        let coordinator = ApplicationCoordinator()
+        let activity = NSUserActivity(activityType: "widget")
+        activity.addUserInfoEntries(from: [WidgetCenter.UserInfoKey.kind: WidgetKinds.rubbish.rawValue])
+        coordinator.handle(userActivity: activity)
+        let settings = coordinator.currentOther.navigationController.topViewController
+        if #available(iOS 26, *) {
+            XCTAssertTrue(settings is SettingsViewController)
+        } else {
+            XCTAssertTrue(settings is LegacySettingsViewController)
+        }
+
+        let streets = try await service.loadRubbishCollectionStreets()
+        service.register(try XCTUnwrap(streets.first))
+        coordinator.handle(userActivity: activity)
+        XCTAssertTrue(coordinator.currentDashboard.navigationController.topViewController is RubbishScheduleController)
     }
 
     func testLegacyWasteShortcutAndNewActionOpenTheSameScreen() async throws {

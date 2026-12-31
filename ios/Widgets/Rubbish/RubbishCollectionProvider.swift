@@ -40,7 +40,8 @@ class RubbishCollectionProvider: TimelineProvider {
         let calendar = RubbishPickupItem.collectionCalendar
         let now = Date()
         let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
-        let chooseStreet = String(localized: "Select your street in Mein Moers.")
+        let inline = context.family == .accessoryInline
+        let chooseStreet = inline ? String(localized: "Select street") : String(localized: "Select your street in Mein Moers.")
         Task {
             var entry = RubbishCollectionEntry(date: now, rubbishPickupItems: [])
             var refresh = nextDay
@@ -50,7 +51,9 @@ class RubbishCollectionProvider: TimelineProvider {
                 } catch RubbishLoadingError.noStreetConfigured {
                     entry.notice = chooseStreet
                 } catch {
-                    entry.notice = String(localized: "Collection dates are unavailable.")
+                    entry.notice = inline
+                        ? String(localized: "Dates unavailable")
+                        : String(localized: "Collection dates are unavailable.")
                     refresh = min(nextDay, now.addingTimeInterval(30 * 60))
                 }
             } else {

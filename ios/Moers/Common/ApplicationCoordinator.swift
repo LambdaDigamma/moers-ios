@@ -16,6 +16,8 @@ import OSLog
 import Core
 import EFAUI
 import MapFeature
+import RubbishFeature
+import WidgetKit
 
 @MainActor
 class ApplicationCoordinator: NSObject {
@@ -63,6 +65,12 @@ class ApplicationCoordinator: NSObject {
     // MARK: - Navigation -
     
     internal func handle(userActivity: NSUserActivity) {
+        if userActivity.userInfo?[WidgetCenter.UserInfoKey.kind] as? String == WidgetKinds.rubbish.rawValue
+            || userActivity.activityType == WidgetKinds.rubbish.rawValue {
+            let service = Container.shared.rubbishService()
+            guard service.isEnabled, service.rubbishStreet != nil else { return openSettings() }
+            return openRubbishScheduleDetails()
+        }
         
         if userActivity.activityType == NSUserActivityTypeBrowsingWeb {
             return handleUniversalLinks(from: userActivity)
@@ -121,7 +129,7 @@ class ApplicationCoordinator: NSObject {
         switch userActivity.activityType {
             case UserActivities.IDs.dashboard:
                 openDashboard()
-            case UserActivities.IDs.rubbishSchedule, WidgetKinds.rubbish.rawValue:
+            case UserActivities.IDs.rubbishSchedule:
                 openRubbishScheduleDetails()
             case UserActivities.IDs.fuelStations:
                 openFuelStationList()

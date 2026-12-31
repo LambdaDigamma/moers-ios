@@ -12,54 +12,48 @@ import RubbishFeature
 
 struct RubbishCollectionWrapperView: View {
     
-    @Environment(\.widgetFamily) var widgetFamily
-    
-    public let items: [RubbishPickupItem]
-    let notice: String?
-    
-    public init(items: [RubbishPickupItem], notice: String? = nil) {
-        self.items = items
-        self.notice = notice
-    }
-    
-    public var body: some View {
-        
-        ZStack {
-            
-//            if ![WidgetFamily.accessoryInline, .accessoryRectangular].contains(widgetFamily) {
-//                Color(UIColor.systemBackground)
-//            } else {
-////                AccessoryWidgetBackground()
-////                    .clipShape(RoundedRectangle(cornerRadius: 10))
-//            }
-            
-            if let notice {
+    @Environment(\.widgetFamily) private var widgetFamily
+    let entry: RubbishCollectionEntry
+
+    var body: some View {
+        switch widgetFamily {
+        case .accessoryInline, .accessoryRectangular:
+            accessory
+        default:
+            if let notice = entry.notice {
                 Text(notice)
                     .font(.callout)
                     .multilineTextAlignment(.center)
                     .padding(8)
             } else if widgetFamily == .systemSmall {
                 small()
-            } else if widgetFamily == .systemMedium {
+            } else {
                 medium()
             }
-            
-//            if #available(iOSApplicationExtension 16.0, *) {
-//                if widgetFamily == .accessoryRectangular {
-//                    RubbishAccessoryRectangle(items: items)
-//                } else if widgetFamily == .accessoryInline {
-//                    RubbishAccessoryInline(items: items)
-//                }
-//            }
-            
         }
-        
     }
-    
+
+    @ViewBuilder
+    private var accessory: some View {
+        if let notice = entry.notice {
+            Label(notice, systemImage: "trash")
+        } else if let next = RubbishCollectionDay.upcoming(in: entry.rubbishPickupItems, from: entry.date).first {
+            let day = title(for: next.date)
+            let bins = next.types.map(\.shortName).joined(separator: ", ")
+            if widgetFamily == .accessoryInline {
+                RubbishAccessoryInline(day: day, bins: bins)
+            } else {
+                RubbishAccessoryRectangle(day: day, bins: bins)
+            }
+        } else {
+            Label("No upcoming pickups", systemImage: "trash")
+        }
+    }
+
     @ViewBuilder
     private func small() -> some View {
         
-        let tomorrow = Self.calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        let tomorrow = Self.calendar.date(byAdding: .day, value: 1, to: entry.date) ?? entry.date
         let tomorrowItems = items(for: tomorrow)
         
         RubbishDayPanel(date: title(for: tomorrow), items: tomorrowItems)
@@ -90,12 +84,12 @@ struct RubbishCollectionWrapperView: View {
     }
     
     private var days: [Date] {
-        let today = Self.calendar.startOfDay(for: Date())
+        let today = Self.calendar.startOfDay(for: entry.date)
         return (0...2).compactMap { Self.calendar.date(byAdding: .day, value: $0, to: today) }
     }
     
     private func items(for day: Date) -> [RubbishPickupItem] {
-        return items.filter({ Self.calendar.isDate($0.date, inSameDayAs: day )})
+        return entry.rubbishPickupItems.filter({ Self.calendar.isDate($0.date, inSameDayAs: day )})
     }
     
     private func title(for day: Date) -> String {
@@ -119,21 +113,14 @@ internal extension RubbishCollectionWrapperView {
     
 }
 
-struct RubbishCollectionWrapperView_Previews: PreviewProvider {
-    static var previews: some View {
-        RubbishCollectionWrapperView(items: [], notice: String(localized: "Select your street in Mein Moers."))
-            .previewContext(WidgetPreviewContext(family: .systemSmall))
-        
-//        RubbishCollectionWrapperView(items: RubbishPickupItem.placeholder)
-//            .previewContext(WidgetPreviewContext(family: .accessoryRectangular))
-        
-        RubbishCollectionWrapperView(items: RubbishPickupItem.placeholder)
-            .previewContext(WidgetPreviewContext(family: .systemMedium))
-        
-        RubbishCollectionWrapperView(items: RubbishPickupItem.placeholder)
-            .previewContext(WidgetPreviewContext(family: .systemMedium))
-            .preferredColorScheme(.dark)
-            .environment(\.colorScheme, .dark)
-        
-    }
+#Preview("Tomorrow", as: .systemSmall) {
+    RubbishWidget()
+} timeline: {
+    RubbishCollectionEntry(date: .now, rubbishPickupItems: RubbishPickupItem.placeholder)
+}
+
+#Preview("Three days", as: .systemMedium) {
+    RubbishWidget()
+} timeline: {
+    RubbishCollectionEntry(date: .now, rubbishPickupItems: RubbishPickupItem.placeholder)
 }

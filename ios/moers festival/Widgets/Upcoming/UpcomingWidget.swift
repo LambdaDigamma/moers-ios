@@ -118,18 +118,26 @@ struct UpcomingWidgetProvider: AppIntentTimelineProvider {
     UpcomingWidget()
 } timeline: {
     FestivalWidgetEntry.previewUpcomingFilteredChaos
+    FestivalWidgetEntry.previewUpcomingDenseLarge
+    FestivalWidgetEntry.previewUpcomingEmpty
 }
 
 #Preview("Upcoming / Accessory Inline", as: .accessoryInline) {
     UpcomingWidget()
 } timeline: {
     FestivalWidgetEntry.previewUpcoming
+    FestivalWidgetEntry.previewUpcomingDenseLarge
+    FestivalWidgetEntry.previewUpcomingFilteredChaos
+    FestivalWidgetEntry.previewUpcomingEmpty
 }
 
 #Preview("Upcoming / Accessory Circular", as: .accessoryCircular) {
     UpcomingWidget()
 } timeline: {
     FestivalWidgetEntry.previewUpcoming
+    FestivalWidgetEntry.previewUpcomingDenseLarge
+    FestivalWidgetEntry.previewUpcomingFilteredChaos
+    FestivalWidgetEntry.previewUpcomingEmpty
 }
 
 struct UpcomingWidget: Widget {
@@ -148,9 +156,9 @@ struct UpcomingWidget: Widget {
             .systemSmall,
             .systemMedium,
             .systemLarge,
-//            .accessoryInline,
-//            .accessoryRectangular,
-//            .accessoryCircular
+            .accessoryInline,
+            .accessoryRectangular,
+            .accessoryCircular
         ])
     }
 

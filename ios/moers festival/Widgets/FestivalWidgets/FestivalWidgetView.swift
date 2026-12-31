@@ -10,7 +10,6 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
-
 struct FestivalWidgetView: View {
 
     let entry: FestivalWidgetEntry
@@ -199,93 +198,69 @@ struct FestivalWidgetView: View {
 
     private var accessoryInline: some View {
         Group {
-            if let firstEvent = entry.allEvents.first {
-                Link(destination: WidgetConstants.eventURL(for: firstEvent.event.id)) {
-                    if firstEvent.status == .live {
-                        Text("Live now: \(firstEvent.event.name)")
-                    } else if let startDate = firstEvent.event.startDate {
-                        Text("Next \(startDate, format: .dateTime.hour().minute()) \(firstEvent.event.name)")
-                    } else {
-                        Text(firstEvent.event.name)
-                    }
-                }
-            } else {
-                Text(entry.kind == .upcoming ? String(localized: "No upcoming events") : String(localized: "No favorite events"))
-            }
-        }
-        .containerBackground(for: .widget) {
-            Color.clear
-        }
-    }
-
-    private var accessoryRectangular: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let firstEvent = entry.allEvents.first {
-                Link(destination: WidgetConstants.eventURL(for: firstEvent.event.id)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        FestivalCompactStatusLine(event: firstEvent)
-                        Text(firstEvent.event.name)
-                            .font(.footnote.weight(.semibold))
-                            .lineLimit(2)
-                        Text(firstEvent.event.venueName)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+            if let first = entry.allEvents.first {
+                if first.status == .live {
+                    Text("Live: \(first.event.name)")
+                } else if let start = first.accessoryStart(relativeTo: entry.date) {
+                    Text("\(start) · \(first.event.name)")
+                } else {
+                    Text(first.event.name)
                 }
             } else {
                 Text(entry.emptyMessage)
-                    .font(.caption)
-                    .foregroundStyle(WidgetColors.mutedText)
-                    .lineLimit(3)
             }
         }
-        .containerBackground(for: .widget) {
-            Color.clear
+        .containerBackground(.clear, for: .widget)
+        .widgetURL(entry.primaryURL)
+    }
+
+    private var accessoryRectangular: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let first = entry.allEvents.first {
+                FestivalCompactStatusLine(event: first, date: entry.date)
+                Text(first.event.name)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            } else {
+                Text(entry.emptyMessage)
+                    .font(.caption)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .containerBackground(.clear, for: .widget)
         .widgetURL(entry.primaryURL)
     }
 
     private var accessoryCircular: some View {
-        VStack(spacing: 2) {
-            if let firstEvent = entry.allEvents.first {
-                if firstEvent.status == .live {
-                    Text("LIVE")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(WidgetColors.live)
-                    Circle()
-                        .fill(WidgetColors.live)
-                        .frame(width: 10, height: 10)
-                    Text("\(entry.allEvents.count)")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(WidgetColors.primaryText)
-                } else if let startDate = firstEvent.event.startDate {
-                    Image(systemName: entry.kind == .favorites ? "heart.fill" : "calendar")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(WidgetColors.mutedText)
-                    Text(startDate, format: .dateTime.hour())
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(WidgetColors.primaryText)
-                    Text(startDate, format: .dateTime.minute())
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(WidgetColors.primaryText)
-                    Text(String(firstEvent.event.venueName.prefix(1)))
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(WidgetColors.mutedText)
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 1) {
+                if let first = entry.allEvents.first {
+                    if first.status == .live {
+                        Text("LIVE").font(.caption2.bold())
+                        Text(entry.liveEvents.count, format: .number).font(.headline)
+                    } else {
+                        Image(systemName: entry.kind == .favorites ? "heart.fill" : "calendar")
+                        if let start = first.accessoryStart(relativeTo: entry.date, compact: true) {
+                            Text(start)
+                                .font(.caption.bold().monospacedDigit())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                        }
+                    }
+                } else {
+                    Image(systemName: entry.kind == .favorites ? "heart.slash" : "calendar.badge.exclamationmark")
                 }
-            } else {
-                Image(systemName: entry.kind == .favorites ? "heart" : "calendar")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(WidgetColors.primaryText)
-                Text("0")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(WidgetColors.mutedText)
             }
+            .padding(4)
         }
-        .containerBackground(for: .widget) {
-            Color.clear
-        }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text(entry.allEvents.first?.event.name ?? entry.emptyMessage))
+        .containerBackground(.clear, for: .widget)
         .widgetURL(entry.primaryURL)
     }
-
 }

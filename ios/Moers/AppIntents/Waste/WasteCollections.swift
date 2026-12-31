@@ -21,18 +21,12 @@ enum WasteCollections {
     nonisolated static func group(
         _ items: [RubbishPickupItem], type: WasteKind?, day: Date?, now: Date
     ) -> [WasteCollectionEntity] {
-        let calendar = RubbishPickupItem.collectionCalendar
-        let today = calendar.startOfDay(for: now)
-        let requested = day.map { calendar.startOfDay(for: $0) }
-        var dates: [Date: Set<WasteKind>] = [:]
-        for item in items {
-            let date = calendar.startOfDay(for: item.date)
-            let kind = WasteKind(item.type)
-            guard date >= today, requested == nil || date == requested, type == nil || kind == type else { continue }
-            dates[date, default: []].insert(kind)
-        }
-        return dates.keys.sorted().map { date in
-            WasteCollectionEntity(date: date, types: WasteKind.allCases.filter { dates[date]?.contains($0) == true })
+        let requested = day.map { RubbishPickupItem.collectionCalendar.startOfDay(for: $0) }
+        return RubbishCollectionDay.upcoming(in: items, from: now).compactMap { collection in
+            guard requested == nil || requested == collection.date else { return nil }
+            let kinds = collection.types.map(WasteKind.init).filter { type == nil || type == $0 }
+            guard !kinds.isEmpty else { return nil }
+            return WasteCollectionEntity(date: collection.date, types: kinds)
         }
     }
 }

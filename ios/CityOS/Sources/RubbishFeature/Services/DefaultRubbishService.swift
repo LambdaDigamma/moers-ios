@@ -208,7 +208,10 @@ public class DefaultRubbishService: RubbishService {
         self.yellowBag = nil
         self.greenWaste = nil
         self.sweeperDay = nil
-        
+
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKinds.rubbish.rawValue)
+        #endif
     }
     
     public func invalidateRubbishReminderNotifications() {
