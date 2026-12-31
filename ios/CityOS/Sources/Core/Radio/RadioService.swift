@@ -68,13 +68,11 @@ public class RadioService: RadioServiceProtocol {
     
     private let logger: Logger = Logger(.coreApi)
     private let notificationThreshold: TimeInterval = 5 * 60 // 5 min
-    private let radioThreadIdentifier = "threadRadio"
-    private let notificationCenter: UNUserNotificationCenter = .current()
-    
-    private var cancellables = Set<AnyCancellable>()
+    nonisolated public static let reminderThreadIdentifier = "threadRadio"
+    private var notificationCenter: UNUserNotificationCenter { .current() }
     
     public init() {
-        self.url = URL(string: "https://stream.lokalradio.nrw/444zcn3")!
+        self.url = URL(string: "https://stream.lokalradio.nrw/444zcmj")!
     }
     
     public init(url: URL) {
@@ -85,72 +83,71 @@ public class RadioService: RadioServiceProtocol {
         
         let request = URLRequest(url: URL(string: "https://moers.app/api/v1/radio-broadcasts")!)
         let session = URLSession.shared
-        let decoder = JSONDecoder()
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z"
-        formatter.timeZone = TimeZone(abbreviation: "UTC")
-        
-        decoder.keyDecodingStrategy = .useDefaultKeys
-        decoder.dateDecodingStrategy = .formatted(formatter)
-        
         return session
             .dataTaskPublisher(for: request)
-            .map { $0.data }
-            .decode(type: MessageDataResponse<[RadioBroadcast]>.self, decoder: decoder)
-            .map(\.data)
+            .tryMap { response in
+                guard let http = response.response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    throw URLError(.badServerResponse)
+                }
+                return try Self.decodeSchedule(response.data)
+            }
             .receive(on: DispatchQueue.main)
             .eraseToAnyPublisher()
             
     }
     
+    nonisolated static func decodeSchedule(_ data: Data) throws -> [RadioBroadcast] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { value in
+            let string = try value.singleValueContainer().decode(String.self)
+            if let date = try? Date(string, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) {
+                return date
+            }
+            return try Date(string, strategy: .iso8601)
+        }
+        return try decoder.decode(MessageDataResponse<[RadioBroadcast]>.self, from: data).data
+    }
+
     // MARK: - Reminder
     
     #if canImport(UserNotifications) && !os(tvOS)
     
-    public func toggleReminder(for broadcast: RadioBroadcast) async -> Bool {
+    public func hasReminder(for broadcast: RadioBroadcast) async -> Bool {
+        let identifier = reminderIdentifier(for: broadcast.id)
+        return await notificationCenter.pendingNotificationRequests().contains { $0.identifier == identifier }
+    }
 
-        let requests = await notificationCenter.pendingNotificationRequests()
-        
-        let broadcastIdentifier = self.reminderIdentifier(for: broadcast.id)
-        
-        if requests.contains(where: { $0.identifier == broadcastIdentifier }) {
-            self.notificationCenter.removePendingNotificationRequests(withIdentifiers: [broadcastIdentifier])
+    public func toggleReminder(for broadcast: RadioBroadcast) async throws -> Bool {
+        let identifier = reminderIdentifier(for: broadcast.id)
+        if await hasReminder(for: broadcast) {
+            notificationCenter.removePendingNotificationRequests(withIdentifiers: [identifier])
             return false
-        } else {
-            self.scheduleReminder(for: broadcast)
-            return true
         }
-        
-    }
-    
-    public func scheduleReminder(for broadcast: RadioBroadcast) {
-        
-        guard let startsAt = broadcast.startsAt else { return }
-        
-        let content = notificationContent(for: broadcast)
-        
-        let calendar = Calendar.autoupdatingCurrent
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute],
-                                from: startsAt.addingTimeInterval(-notificationThreshold))
-        
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        
-        let request = UNNotificationRequest(
-            identifier: reminderIdentifier(for: broadcast.id),
-            content: content,
-            trigger: trigger
-        )
-        
-        UNUserNotificationCenter.current().add(request) { [weak self] (error: Error?) in
-            if let error = error {
-                self?.logger.error("Adding radio broadcast reminder failed: \(error.localizedDescription)")
-            } else {
-                self?.logger.info("Adding radio broadcast reminder was successful.")
-            }
+        guard try await notificationCenter.requestAuthorization(options: [.alert, .sound]) else {
+            throw ReminderError.denied
         }
-        
+        guard let trigger = reminderTrigger(for: broadcast, now: .now) else {
+            throw ReminderError.tooLate
+        }
+        let request = UNNotificationRequest(identifier: identifier, content: notificationContent(for: broadcast), trigger: trigger)
+        try await notificationCenter.add(request)
+        return true
     }
-    
+
+    public enum ReminderError: Error {
+        case denied, tooLate
+    }
+
+    public func reminderTrigger(for broadcast: RadioBroadcast, now: Date) -> UNCalendarNotificationTrigger? {
+        guard let start = broadcast.startsAt else { return nil }
+        let fireDate = start.addingTimeInterval(-notificationThreshold)
+        guard fireDate > now else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let components = calendar.dateComponents([.timeZone, .year, .month, .day, .hour, .minute, .second], from: fireDate)
+        return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+    }
+
     public func sendTestNotification(for broadcast: RadioBroadcast, in timeInterval: TimeInterval = 10) {
         
         let content = notificationContent(for: broadcast)
@@ -183,8 +180,8 @@ public class RadioService: RadioServiceProtocol {
         let content = UNMutableNotificationContent()
         content.title = broadcast.title
         content.body = AppStrings.Buergerfunk.notificationBody(title: broadcast.title)
-        content.sound = .defaultCritical
-        content.threadIdentifier = radioThreadIdentifier
+        content.sound = .default
+        content.threadIdentifier = Self.reminderThreadIdentifier
         
         return content
         

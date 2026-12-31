@@ -142,16 +142,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     // MARK: - Notifications
     
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
-        
-        completionHandler()
-        
+        let scene = response.opensCommunityRadio ? response.targetScene : nil
+        // UIKit updates the scene snapshot in the completion handler. Both steps must run on main.
+        DispatchQueue.main.async {
+            (scene?.delegate as? SceneDelegate)?.applicationCoordinator?.openBuergerfunk()
+            completionHandler()
+        }
     }
-    
+
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) {
         if let messageID = userInfo[gcmMessageIDKey] {
             print("Message ID: \(messageID)")
