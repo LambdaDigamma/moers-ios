@@ -1,4 +1,4 @@
-import type { citySeriesCopy } from "../i18n/translations";
+import type { CityTopic } from "../city-devices";
 import type { CityColors } from "./city-palettes";
 
 const artwork = {
@@ -48,7 +48,7 @@ export const CityPin = ({
   colors,
   scale = 1,
 }: {
-  topic: keyof typeof citySeriesCopy;
+  topic: CityTopic;
   x: number;
   y: number;
   bright: boolean;

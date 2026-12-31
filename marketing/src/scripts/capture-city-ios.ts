@@ -1,9 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { cityCapturePath, cityStoreDevices, cityDevices, topicsForDevice, type CityDevice } from "../city-devices";
+import { cityCapturePath, cityStoreDevices, cityDevices, cityTopics, type CityDevice } from "../city-devices";
 import { assertNativeCapture } from "./city-captures";
+import { cityArguments } from "./city-locale";
 
+const { args, locale } = cityArguments(process.argv.slice(2));
+const [language, region] = locale.split("-");
 const marketing = path.resolve(__dirname, "../..");
 const root = path.dirname(marketing);
 const simctl = (...args: string[]) =>
@@ -46,15 +49,17 @@ const xcode = (...args: string[]) =>
     "-configuration", "Debug (Production)", "-disableAutomaticPackageResolution",
     "-parallel-testing-enabled", "NO", "-only-testing:MoersUITests/CityStoreScreenshots",
     "-quiet", ...args,
-  ], { cwd: root, stdio: "inherit" });
+  ], {
+    cwd: root, stdio: "inherit",
+    env: { ...process.env, TEST_RUNNER_CITY_SCREENSHOT_LOCALE: locale },
+  });
 
-const args = process.argv.slice(2);
 const preview = args.includes("--preview");
 const requested = args.filter((arg) => !["--skip-build", "--preview", "--include-medium"].includes(arg));
 const selection = requested.includes("iphone") ? [...args, "--include-medium"] : args;
-const ios = cityStoreDevices(selection).filter((key) => key !== "android" && key !== "duo-inner");
+const ios = cityStoreDevices(selection).filter((key) => key !== "android");
 if (requested.some((arg) => !ios.some((key) => key === arg))) {
-  throw new Error(`Select from ${ios.join(", ")}. duo-outer captures both displays.`);
+  throw new Error(`Select from ${ios.join(", ")}.`);
 }
 if (!args.includes("--skip-build")) {
   const first = ios.find((key) => requested.includes(key)) ?? ios[0];
@@ -72,8 +77,8 @@ for (const key of ios) {
       // iPadOS otherwise displays the Mac's date next to the fixed clock.
       // The simulator applies the Date & Time setting at the next boot.
       simctl("spawn", id, "defaults", "write", "NSGlobalDomain", "StatusBarHidesDate", "-bool", "true");
-      simctl("spawn", id, "defaults", "write", "NSGlobalDomain", "AppleLanguages", "-array", "de-DE");
-      simctl("spawn", id, "defaults", "write", "NSGlobalDomain", "AppleLocale", "-string", "de_DE");
+      simctl("spawn", id, "defaults", "write", "NSGlobalDomain", "AppleLanguages", "-array", locale);
+      simctl("spawn", id, "defaults", "write", "NSGlobalDomain", "AppleLocale", "-string", locale.replace("-", "_"));
       simctl("shutdown", id);
       simctl("bootstatus", id, "-b");
     }
@@ -83,15 +88,12 @@ for (const key of ios) {
       "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4",
       "--batteryState", "charged", "--batteryLevel", "100");
     const start = Date.now();
-    xcode("-destination", `id=${id}`, "test-without-building");
-    const displays: CityDevice[] = key === "duo-outer" ? ["duo-outer", "duo-inner"] : [key];
-    for (const display of displays) {
-      for (const topic of topicsForDevice(display)) {
-        const source = path.join(marketing, "out/city-native", display, topic + ".png");
-        if (statSync(source).mtimeMs < start) throw new Error(`Stale screenshot: ${source}`);
-        assertNativeCapture(source, display);
-        copies.push([source, path.join(marketing, "public/mein-moers", cityCapturePath(display, topic))]);
-      }
+    xcode("-destination", `id=${id}`, "-testLanguage", language, "-testRegion", region, "test-without-building");
+    for (const topic of cityTopics) {
+      const source = path.join(marketing, "out/city-native", locale, key, topic + ".png");
+      if (statSync(source).mtimeMs < start) throw new Error(`Stale screenshot: ${source}`);
+      assertNativeCapture(source, key);
+      copies.push([source, path.join(marketing, "public/mein-moers", cityCapturePath(key, topic, locale))]);
     }
   } finally {
     if (!wasBooted) simctl("shutdown", id);
@@ -105,4 +107,4 @@ if (!preview) {
     copyFileSync(source, destination);
   }
 }
-console.log(`Verified${preview ? "" : " and copied"} ${copies.length} native iOS screenshots.`);
+console.log(`Verified${preview ? "" : " and copied"} ${copies.length} native iOS screenshots for ${locale}.`);

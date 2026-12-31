@@ -28,10 +28,4 @@ export const cityFrames = {
     height: 2194,
     radius: 170,
   },
-  "duo-inner": {
-    file: "iPhone Duo/iPhone Duo - Star White - Inner Open Landscape.png",
-    width: 3093,
-    height: 2247,
-    radius: 145,
-  },
 } satisfies Record<CityAppleDevice, { file: string; width: number; height: number; radius: number }>;

@@ -1,9 +1,8 @@
 import { loadFont } from "@remotion/fonts";
 import { AbsoluteFill, staticFile } from "remotion";
-import { citySeriesCopy } from "../i18n/translations";
-import { cityFrames } from "../city-frames";
+import { citySeriesCopy, type Locale } from "../i18n/translations";
 import { CityDeviceFrame } from "./CityDeviceFrame";
-import { cityCapturePath, cityTopics, topicsForDevice, type CityDevice } from "../city-devices";
+import { cityCapturePath, type CityDevice, type CityTopic } from "../city-devices";
 import { PixelFrame } from "./PixelFrame";
 import { useScreenshotContext } from "./ScreenshotContext";
 import { CityPanorama, panelWidth } from "./CityPanorama";
@@ -24,9 +23,10 @@ if (typeof window !== "undefined") {
 
 type Frame = { width: number; top: number };
 
-// Coordinates use a 1080-unit panel on both platforms.
+// Each panel is 1080 design units wide. A larger frame can bleed past the
+// bottom edge where the last list rows or empty space are secondary.
 type Slide = {
-  topic: keyof typeof citySeriesCopy;
+  topic: CityTopic;
   angle: number;
   font: number;
   pinX: number;
@@ -36,104 +36,96 @@ type Slide = {
   label?: string;
   iphone: Frame;
   android: Frame;
+  "duo-outer": Frame;
+  "ipad-13": Frame;
 };
 
 const citySlides: Slide[] = [
   {
     topic: "home",
-    angle: 0,
+    angle: -3,
     font: 120,
     pinX: 904,
     pinY: 393,
     label: "Altmarkt",
-    iphone: { width: 858, top: 519 },
-    android: { width: 858, top: 519 },
+    iphone: { width: 844, top: 530 },
+    android: { width: 864, top: 534 },
+    "duo-outer": { width: 778, top: 440 },
+    "ipad-13": { width: 990, top: 438 },
   },
   {
     topic: "events",
-    angle: 3.5,
+    angle: 4,
     font: 129,
     pinX: 153,
     pinY: 351,
-    iphone: { width: 870, top: 488 },
-    android: { width: 870, top: 488 },
+    iphone: { width: 991, top: 593 },
+    android: { width: 910, top: 489 },
+    "duo-outer": { width: 957, top: 359 },
+    "ipad-13": { width: 945, top: 359 },
   },
   {
     topic: "parking",
-    angle: 0,
+    angle: -3.5,
     font: 127,
     pinX: 911,
     pinY: 426,
     label: "Bahnhof Moers",
-    iphone: { width: 842, top: 515 },
-    android: { width: 634, top: 515 },
+    iphone: { width: 841, top: 532 },
+    android: { width: 634, top: 535 },
+    "duo-outer": { width: 773, top: 441 },
+    "ipad-13": { width: 981, top: 441 },
     center: true,
   },
   {
     topic: "rubbish",
-    angle: -2.5,
+    angle: 3.5,
     font: 110,
     pinX: 164,
     pinY: 185,
-    iphone: { width: 866, top: 82 },
-    android: { width: 654, top: 82 },
+    iphone: { width: 870, top: 63 },
+    android: { width: 654, top: 64 },
+    "duo-outer": { width: 792, top: 47 },
+    "ipad-13": { width: 750, top: 47 },
     center: true,
     bottom: true,
   },
   {
     topic: "news",
-    angle: -1.5,
+    angle: -4,
     font: 129,
     pinX: 910,
     pinY: 348,
-    iphone: { width: 910, top: 449 },
-    android: { width: 880, top: 500 },
+    iphone: { width: 991, top: 589 },
+    android: { width: 896, top: 485 },
+    "duo-outer": { width: 971, top: 358 },
+    "ipad-13": { width: 982, top: 358 },
   },
   {
     topic: "fuel",
-    angle: 1.5,
+    angle: 2.5,
     font: 120,
     pinX: 180,
     pinY: 405,
-    iphone: { width: 856, top: 481 },
-    android: { width: 650, top: 481 },
+    iphone: { width: 863, top: 486 },
+    android: { width: 650, top: 486 },
+    "duo-outer": { width: 815, top: 385 },
+    "ipad-13": { width: 780, top: 370 },
   },
 ];
 const shadow =
   "drop-shadow(0 9px 9px #0a0a131f) drop-shadow(0 32px 36px #0a0a133d)";
 
-// Reserve the headline and pin area, then fit the complete device in the
-// remaining space using the original PNG aspect ratio.
-function frameFor(slide: Slide, device: CityDevice, height: number): Frame {
-  if (device === "android") return slide.android;
-  const frame = cityFrames[device];
-  const wide = device === "duo-inner";
-  const tablet = device === "ipad-13" || device === "duo-outer";
-  let top = slide.iphone.top;
-  let bottom = slide.bottom ? 464 : 68;
-  if (wide) {
-    top = slide.bottom ? 24 : 216;
-    bottom = slide.bottom ? 216 : 24;
-  } else if (tablet) {
-    top = slide.bottom ? 42 : slide.label ? 425 : 337;
-    bottom = slide.bottom ? 375 : 42;
-  }
-  const available = (height - top - bottom) * frame.width / frame.height;
-  return { width: Math.floor(Math.min(available, wide || tablet ? 980 : slide.iphone.width)), top };
-}
-
 export const CitySeries = ({
   device,
   palette = defaultCityPalette,
-}: { device: CityDevice; palette?: CityPalette }) => {
+  locale = "de-DE",
+}: { device: CityDevice; palette?: CityPalette; locale?: Locale }) => {
   const { screenshotSize } = useScreenshotContext();
   const scale = screenshotSize.width / panelWidth;
   const height = Math.ceil(screenshotSize.height / scale);
-  const topics = topicsForDevice(device);
-  const start = cityTopics.indexOf(topics[0]);
-  const wide = device === "duo-inner";
   const tablet = device === "ipad-13" || device === "duo-outer";
-  const headingScale = wide ? 0.62 : tablet ? 0.81 : 1;
+  const headingScale = tablet ? 0.81 : 1;
   const colors = cityColors[palette];
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
@@ -141,7 +133,6 @@ export const CitySeries = ({
         style={{
           position: "absolute",
           width: panelWidth * citySlides.length,
-          left: -start * screenshotSize.width,
           height,
           transformOrigin: "top left",
           transform: `scale(${scale})`,
@@ -150,13 +141,11 @@ export const CitySeries = ({
       >
         <CityPanorama height={height} colors={colors} />
         {citySlides.map((slide, index) => {
-          const { topic, angle, font, center, bottom, label } = slide;
-          if (!topics.includes(topic)) return null;
+          const { topic, angle, font, center, bottom, label, pinX } = slide;
           const dark = colors.dark === (center ? "center" : "sides");
-          const pinX = wide && topic === "fuel" ? 140 : slide.pinX;
-          const pinY = bottom ? height - slide.pinY * headingScale : wide ? 178 : slide.pinY * headingScale;
-          const src = `mein-moers/${cityCapturePath(device, topic)}`;
-          const { width: phoneWidth, top } = frameFor(slide, device, height);
+          const pinY = bottom ? height - slide.pinY * headingScale : slide.pinY * headingScale;
+          const src = `mein-moers/${cityCapturePath(device, topic, locale)}`;
+          const { width: phoneWidth, top } = slide[device === "iphone-17-pro-max" ? "iphone" : device];
           return (
             <div
               key={topic}
@@ -183,6 +172,7 @@ export const CitySeries = ({
                     left: (panelWidth - phoneWidth) / 2,
                     top,
                     width: phoneWidth,
+                    transform: `rotate(${angle}deg)`,
                   }}
                 >
                   <CityDeviceFrame device={device} src={src} />
@@ -193,7 +183,7 @@ export const CitySeries = ({
                   position: "absolute",
                   left: 78,
                   right: 78,
-                  top: bottom ? height - (wide ? 191 : 414 * headingScale) : (wide ? 25 : 105 * headingScale),
+                  top: bottom ? height - 414 * headingScale : 105 * headingScale,
                   textAlign: pinX < panelWidth / 2 ? "right" : "left",
                   fontSize: font * headingScale,
                   fontWeight: 690,
@@ -202,7 +192,7 @@ export const CitySeries = ({
                   color: dark ? "white" : colors.ink,
                 }}
               >
-                {citySeriesCopy[topic].split("\n").map((line, i) => (
+                {citySeriesCopy[locale][topic].split("\n").map((line, i) => (
                   <div
                     key={line}
                     style={{
@@ -242,7 +232,7 @@ export const CitySeries = ({
                     color: dark ? "white" : colors.ink,
                   }}
                 >
-                  {label}
+                  {locale === "en-US" && topic === "parking" ? "Moers Station" : label}
                 </div>
               )}
             </div>

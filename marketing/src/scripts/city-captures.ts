@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { cityCapturePath, cityDeviceKeys, cityDevices, topicsForDevice, type CityDevice } from "../city-devices";
+import { cityCapturePath, cityDeviceKeys, cityDevices, cityTopics, type CityDevice } from "../city-devices";
+import type { Locale } from "../i18n/translations";
 
 export function assertPngSize(file: string, width: number, height: number, opaque = false) {
   const data = readFileSync(file);
@@ -18,22 +18,14 @@ export function assertPngSize(file: string, width: number, height: number, opaqu
 }
 
 export function assertNativeCapture(file: string, key: CityDevice) {
-  // XCUIScreen on iOS 27.3 stores the open Duo raster rotated with EXIF 6,
-  // rounded to even dimensions. Remotion applies the orientation of the source.
-  if (key === "duo-inner") {
-    const orientation = execFileSync("magick", ["identify", "-format", "%[orientation]", file], {
-      encoding: "utf8",
-    });
-    if (orientation === "RightTop") return assertPngSize(file, 2006, 2852);
-  }
   const size = key === "android" ? { width: 1280, height: 2856 } : cityDevices[key].size;
   assertPngSize(file, size.width, size.height);
 }
 
-export function checkCityCaptures(directory: string, devices = cityDeviceKeys) {
+export function checkCityCaptures(directory: string, devices = cityDeviceKeys, locale: Locale = "de-DE") {
   for (const key of devices) {
-    for (const topic of topicsForDevice(key)) {
-      assertNativeCapture(path.join(directory, cityCapturePath(key, topic)), key);
+    for (const topic of cityTopics) {
+      assertNativeCapture(path.join(directory, cityCapturePath(key, topic, locale)), key);
     }
   }
 }

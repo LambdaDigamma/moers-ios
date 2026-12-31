@@ -1,8 +1,8 @@
+import type { Locale } from "./i18n/translations";
 import {
   iPadPro13M4,
   iPhone17Pro,
   iPhone17ProMaxNative,
-  iPhoneDuoInner,
   iPhoneDuoOuter,
   type ScreenshotSize,
 } from "./apple-screenshot-sizes";
@@ -10,7 +10,7 @@ import {
 export const cityTopics = ["home", "events", "parking", "rubbish", "news", "fuel"] as const;
 export type CityTopic = (typeof cityTopics)[number];
 
-// The two Duo displays form one ordered set in App Store Connect.
+// Each device has one continuous six-panel panorama.
 export const cityDevices = {
   iphone: { model: iPhone17Pro.name, size: iPhone17Pro.portrait, slot: "APP_IPHONE_61" },
   android: {
@@ -25,7 +25,6 @@ export const cityDevices = {
   },
   "ipad-13": { model: "iPad Pro 13-inch (M4)", size: iPadPro13M4.portrait, slot: "APP_IPAD_PRO_3GEN_129" },
   "duo-outer": { model: "iPhone Duo", size: iPhoneDuoOuter.portrait, slot: "APP_IPHONE_DUO" },
-  "duo-inner": { model: "iPhone Duo", size: iPhoneDuoInner.landscape, slot: "APP_IPHONE_DUO" },
 } satisfies Record<string, { model: string; size: ScreenshotSize; slot: string }>;
 
 export type CityDevice = keyof typeof cityDevices;
@@ -42,13 +41,8 @@ export function cityStoreDevices(args: string[] = []) {
   });
 }
 
-export function topicsForDevice(key: CityDevice): readonly CityTopic[] {
-  if (key === "duo-outer") return cityTopics.slice(0, 3);
-  if (key === "duo-inner") return cityTopics.slice(3);
-  return cityTopics;
-}
-
-export function cityCapturePath(key: CityDevice, topic: CityTopic) {
+export function cityCapturePath(key: CityDevice, topic: CityTopic, locale: Locale = "de-DE") {
+  if (locale === "en-US") return `${locale}/${key}/${topic}.png`;
   // The initial two home screens are shared with the design explorations.
   if (topic === "home" && (key === "iphone" || key === "android")) return `${key}.png`;
   return `${key}/${topic}.png`;

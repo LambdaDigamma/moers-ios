@@ -32,10 +32,20 @@ export const cityHeadlines = {
 } as const;
 
 export const citySeriesCopy = {
-  home: "Mein Moers.\nImmer dabei.",
-  events: "Was ist los\nin Moers?",
-  parking: "Parkplätze\nim Blick.",
-  rubbish: "Welche Tonne\nist dran?",
-  news: "Was Moers\nbewegt.",
-  fuel: "Spritpreise\nvergleichen.",
+  "de-DE": {
+    home: "Mein Moers.\nImmer dabei.",
+    events: "Was ist los\nin Moers?",
+    parking: "Parkplätze\nim Blick.",
+    rubbish: "Welche Tonne\nist dran?",
+    news: "Was Moers\nbewegt.",
+    fuel: "Spritpreise\nvergleichen.",
+  },
+  "en-US": {
+    home: "Mein Moers.\nIn your pocket.",
+    events: "What’s on\nin Moers?",
+    parking: "Find a place\nto park.",
+    rubbish: "Which bin\ngoes out?",
+    news: "News from\nMoers.",
+    fuel: "Compare\nfuel prices.",
+  },
 } as const;

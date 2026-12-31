@@ -1,6 +1,6 @@
 import "./index.css";
 import { CitySeries } from "./components/CitySeries";
-import { cityDeviceKeys, cityDevices, topicsForDevice } from "./city-devices";
+import { cityDeviceKeys, cityDevices, cityTopics } from "./city-devices";
 import { cityPaletteSchema, defaultCityPalette } from "./components/city-palettes";
 import { CityAndroid, CityIPhone, cityDesigns } from "./components/CityDashboard";
 import { FestivalAndroid } from "./components/FestivalAndroid";
@@ -181,9 +181,9 @@ export const cityFastlaneCollections = cityDeviceKeys.map((device) => ({
   name: `mein-moers-serie-${device}`,
   canvas: (props: AnyProps) => <CitySeries {...props} device={device} />,
   screenshotSize: cityDevices[device].size,
-  numberOfScreens: topicsForDevice(device).length,
+  numberOfScreens: cityTopics.length,
   spacing: 0,
-  schema: z.object({ locale: z.literal("de-DE"), palette: cityPaletteSchema }),
+  schema: z.object({ locale: z.enum(["de-DE", "en-US"]), palette: cityPaletteSchema }),
   defaultProps: { locale: "de-DE", palette: defaultCityPalette },
 }));
 

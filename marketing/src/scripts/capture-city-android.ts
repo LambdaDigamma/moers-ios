@@ -1,11 +1,13 @@
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { cityCapturePath, cityDevices, cityTopics, type CityTopic } from "../city-devices";
 import { assertNativeCapture } from "./city-captures";
+import { cityArguments } from "./city-locale";
 
+const { locale } = cityArguments(process.argv.slice(2));
 const marketing = path.resolve(__dirname, "../..");
 const root = path.dirname(marketing);
 const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || path.join(homedir(), "Library/Android/sdk");
@@ -13,10 +15,15 @@ const adb = path.join(sdk, "platform-tools/adb");
 const emulator = path.join(sdk, "emulator/emulator");
 const avd = cityDevices.android.model;
 const app = "com.lambdadigamma.moers";
-const out = path.join(marketing, "out/city-native/android");
+const out = path.join(marketing, "out/city-native", locale, "android");
+const fixture = JSON.parse(readFileSync(path.join(marketing, "fixtures/city", locale + ".json"), "utf8")) as {
+  events: { name: string }[];
+  news: { title: string }[];
+};
 const expected: Record<CityTopic, string> = {
-  home: "Moers", events: "Jazz am Freitag", parking: "Kautzstr.",
-  rubbish: "Papiertonne", news: "Wochenmarkt", fuel: "Markant",
+  home: "Moers", events: fixture.events[0].name, parking: "Kautzstr.",
+  rubbish: locale === "en-US" ? "Paper" : "Papiertonne",
+  news: fixture.news[0].title, fuel: "Markant",
 };
 
 function connected() {
@@ -75,6 +82,10 @@ async function capture() {
     shell("wm", "dismiss-keyguard");
     const apk = path.join(root, "android/city/build/outputs/apk/debug/moers-android-debug.apk");
     command("install", "-r", apk);
+    shell("cmd", "locale", "set-app-locales", app, "--locales", locale);
+    if (!shell("cmd", "locale", "get-app-locales", app).includes(locale)) {
+      throw new Error(`Could not set the app language to ${locale}.`);
+    }
     shell("cmd", "uimode", "night", "no");
     shell("settings", "put", "system", "font_scale", "1.0");
     shell("settings", "put", "system", "time_12_24", "12");
@@ -113,13 +124,18 @@ async function capture() {
     }
     if (!process.argv.includes("--preview")) {
       for (const topic of cityTopics) {
-        const name = cityCapturePath("android", topic);
-        copyFileSync(path.join(out, topic + ".png"), path.join(marketing, "public/mein-moers", name));
+        const destination = path.join(marketing, "public/mein-moers", cityCapturePath("android", topic, locale));
+        mkdirSync(path.dirname(destination), { recursive: true });
+        copyFileSync(path.join(out, topic + ".png"), destination);
       }
     }
   } finally {
     if (serial && instance.exitCode === null) {
-      try { command("emu", "kill"); } catch { instance.kill(); }
+      try {
+        command("emu", "kill");
+        // The next locale can reuse this serial. Let adb remove it from the device list first.
+        command("wait-for-disconnect");
+      } catch { instance.kill(); }
     } else if (instance.exitCode === null) {
       instance.kill();
     }

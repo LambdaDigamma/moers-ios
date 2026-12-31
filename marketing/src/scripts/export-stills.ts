@@ -16,6 +16,7 @@ import { copyCityScreenshots } from "./city-fastlane";
 import { checkCityCaptures } from "./city-captures";
 import { prepareCityDuoFrames } from "./city-frames";
 import { cityStoreDevices } from "../city-devices";
+import { cityArchiveName, cityArguments } from "./city-locale";
 import { cityPaletteSchema, defaultCityPalette } from "../components/city-palettes";
 import { copyFestivalScreenshots } from "./festival-fastlane";
 import {
@@ -29,14 +30,11 @@ import {
 
 // ── CLI args ──────────────────────────────────────────────────────────────────
 
-const args = process.argv.slice(2);
-let locale: "de-DE" | "en-US" = "de-DE";
+const { args, locale } = cityArguments(process.argv.slice(2));
 let outDir = "./out/screenshots";
 
 for (let i = 0; i < args.length; i++) {
-  if ((args[i] === "--locale" || args[i] === "-l") && args[i + 1]) {
-    locale = args[++i] as "de-DE" | "en-US";
-  } else if ((args[i] === "--out" || args[i] === "-o") && args[i + 1]) {
+  if ((args[i] === "--out" || args[i] === "-o") && args[i + 1]) {
     outDir = args[++i];
   }
 }
@@ -45,6 +43,7 @@ for (let i = 0; i < args.length; i++) {
 
 const citySeries = args.includes("--city-series");
 const cityFastlane = args.includes("--city-fastlane");
+const preview = args.includes("--out") || args.includes("-o");
 const paletteIndex = args.indexOf("--palette");
 if (cityFastlane && (!citySeries || paletteIndex !== -1)) {
   throw new Error("Use export:city:fastlane without a palette for the neutral store set.");
@@ -58,14 +57,15 @@ const renderProps = citySeries
     }
   : { locale };
 const cityDrafts = args.includes("--city");
-const preview = args.includes("--out") || args.includes("-o");
-if ((cityDrafts || citySeries) && locale !== "de-DE") {
-  throw new Error("Mein Moers captures are available in de-DE only.");
+if (cityDrafts && locale !== "de-DE") {
+  throw new Error("The original Mein Moers home screen drafts are available in de-DE only.");
 }
 const storeDevices = cityStoreDevices(args);
 const selectedCity = cityFastlane
   ? cityFastlaneCollections.filter(({ device }) => storeDevices.includes(device))
-  : citySeriesCollections;
+  : locale === "en-US"
+    ? cityFastlaneCollections.filter(({ device }) => device === "iphone-17-pro-max" || device === "android")
+    : citySeriesCollections;
 const collections = citySeries
   ? selectedCity
   : cityDrafts
@@ -73,7 +73,7 @@ const collections = citySeries
     : args.includes("--android") ? [androidCollection] : screenshotCollections;
 if (citySeries) {
   if (cityFastlane) prepareCityDuoFrames();
-  checkCityCaptures(path.resolve(__dirname, "../../public/mein-moers"), selectedCity.map((c) => c.device));
+  checkCityCaptures(path.resolve(__dirname, "../../public/mein-moers"), selectedCity.map((c) => c.device), locale);
 }
 const localeOutDir = path.join(outDir, locale);
 const panoramas: string[] = [];
@@ -153,15 +153,16 @@ for (const collection of collections) {
 if (citySeries) {
   writeCitySeriesFiles(
     preview ? outDir : path.dirname(outDir), localeOutDir, panoramas, singles,
-    cityFastlane ? "mein-moers-fastlane" : "mein-moers-serie",
+    cityArchiveName(cityFastlane ? "mein-moers-fastlane" : "mein-moers-serie", locale),
   );
   if (cityFastlane && !preview) {
     copyCityScreenshots(
       localeOutDir,
       path.resolve(__dirname, "../../.."),
       selectedCity,
+      locale,
     );
-    console.log("Updated Mein Moers Fastlane screenshots for de-DE.");
+    console.log(`Updated Mein Moers Fastlane screenshots for ${locale}.`);
   }
 }
 

@@ -5,14 +5,7 @@ import type { CityColors } from "./city-palettes";
 export const panelWidth = 1080;
 
 // Route the dots through each pin without crossing the shorter headlines.
-// The open Duo uses the last three panels in landscape.
 function trail(height: number) {
-  if (height < 900) {
-    return `M3210 450 Q3310 570 3404 645
-      C3540 747 4000 760 4230 735 Q4300 716 4310 643
-      C4340 506 4520 460 4690 417 S5100 435 5230 178
-      C5350 138 5430 222 5540 178 Q5660 132 5780 349 T6600 665`;
-  }
   if (height < 1700) {
     const turn = height - 150;
     return `M-12 706 C208 476 438 672 655 436 Q757 318 904 318

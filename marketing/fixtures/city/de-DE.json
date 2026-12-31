@@ -3,108 +3,108 @@
   "now": "2027-09-24T09:41:00+02:00",
   "events": [
     {
-      "name": "Jazz am Freitag",
+      "name": "Abendtour zum Geleucht",
+      "category": "Wanderung",
+      "venue": "Halde Rheinpreußen",
+      "photo": "geleucht-abend",
+      "start": "2027-09-24T19:00:00+02:00",
+      "end": "2027-09-24T21:00:00+02:00"
+    },
+    {
+      "name": "Offene Bühne und Jam-Session",
       "category": "Konzert",
       "venue": "Bollwerk 107",
-      "photo": "jazz",
-      "start": "2027-09-24T19:30:00+02:00",
-      "end": "2027-09-24T21:30:00+02:00"
-    },
-    {
-      "name": "Nachtwächtertour durch die Altstadt",
-      "category": "Stadtführung",
-      "venue": "Altmarkt",
-      "photo": "lantern",
+      "photo": "session",
       "start": "2027-09-24T20:00:00+02:00",
-      "end": "2027-09-24T21:30:00+02:00"
+      "end": "2027-09-24T23:00:00+02:00"
     },
     {
-      "name": "Wochenmarkt in Moers",
-      "category": "Markt",
-      "venue": "Neumarkt",
+      "name": "Die Moerser Altstadt um 1900",
+      "category": "Historischer Rundgang",
+      "venue": "Altmarkt",
+      "photo": "fieselstrasse-1909",
+      "start": "2027-09-25T10:00:00+02:00",
+      "end": "2027-09-25T11:30:00+02:00"
+    },
+    {
+      "name": "Töpfern wie im Mittelalter",
+      "category": "Kinderwerkstatt",
+      "venue": "Grafschafter Musenhof",
       "photo": null,
-      "start": "2027-09-25T07:00:00+02:00",
-      "end": "2027-09-25T13:00:00+02:00"
+      "start": "2027-09-25T15:00:00+02:00",
+      "end": "2027-09-25T17:00:00+02:00"
     },
     {
-      "name": "Bilderbuchkino für Familien",
-      "category": "Lesung",
-      "venue": "Bibliothek Moers",
-      "photo": "library",
-      "start": "2027-09-25T11:00:00+02:00",
-      "end": "2027-09-25T12:00:00+02:00"
+      "name": "Moerser City-Trödel",
+      "category": "Trödelmarkt",
+      "venue": "Steinstraße",
+      "photo": null,
+      "start": "2027-09-26T11:00:00+02:00",
+      "end": "2027-09-26T17:00:00+02:00"
     },
     {
-      "name": "Auf den Spuren der Grafen",
-      "category": "Führung",
-      "venue": "Grafschafter Museum",
+      "name": "Radtour zum Zechenpark",
+      "category": "Radtour",
+      "venue": "Kastellplatz",
       "photo": null,
       "start": "2027-09-26T14:00:00+02:00",
-      "end": "2027-09-26T15:30:00+02:00"
-    },
-    {
-      "name": "Radtour zum Geleucht",
-      "category": "Radtour",
-      "venue": "Schlosspark",
-      "photo": null,
-      "start": "2027-09-26T16:00:00+02:00",
-      "end": "2027-09-26T18:00:00+02:00"
+      "end": "2027-09-26T17:00:00+02:00"
     }
   ],
   "news": [
     {
-      "title": "Was jetzt auf dem Moerser Wochenmarkt Saison hat",
-      "summary": "Auf dem Neumarkt gibt es frische Äpfel vom Niederrhein. Die Obstbauern verraten, welche Sorten sich für Apfelkuchen eignen.",
-      "photo": "market",
+      "title": "Von Moers zur Wildblumenwiese",
+      "summary": "Die Radtour startet am Moerser Kastellplatz und führt zum Zechenpark in Kamp-Lintfort.",
+      "photo": "zechenpark",
       "minutesAgo": 34
     },
     {
-      "title": "Die Bibliothek Moers empfiehlt fünf Bücher vom Niederrhein",
-      "summary": "Fünf Geschichten aus der Region für die ersten Herbstabende.",
-      "photo": "library",
-      "minutesAgo": 125
+      "title": "Gänse über dem Niederrhein",
+      "summary": "Im Herbst kommen die ersten Wintergäste. Von den Beobachtungshütten auf der Bislicher Insel bei Xanten lassen sich die Gänse mit dem Fernglas gut sehen.",
+      "photo": "wildgaense",
+      "minutesAgo": 96
     },
     {
-      "title": "So klingt der Freitagabend im Bollwerk 107",
-      "summary": "Ein Blick hinter die Kulissen der Moerser Jazzszene.",
-      "photo": "jazz",
-      "minutesAgo": 220
+      "title": "Töpfern im Grafschafter Musenhof",
+      "summary": "Mit dem Daumen eine Mulde in den Ton drücken, dann den Rand hochziehen. Am Samstag können Kinder das in der Töpferei am Schloss ausprobieren.",
+      "photo": "toepferscheibe",
+      "minutesAgo": 142
     },
     {
-      "title": "Mit dem Rad vom Schlosspark zum Geleucht",
-      "summary": "Vom Wasser am Schloss führt die Tour über Meerbeck zur Halde Rheinpreußen.",
-      "photo": "bike",
-      "minutesAgo": 265
+      "title": "Am Moerser Stadtgraben 1909",
+      "summary": "Ein Gartenhaus am Wasser, sein Spiegelbild im Graben. Erwin Quedenfeldt hat diesen Blick auf den Moerser Stadtgraben 1909 festgehalten.",
+      "photo": "stadtgraben-1909",
+      "minutesAgo": 910
     },
     {
-      "title": "Mit dem Nachtwächter durch die Moerser Altstadt",
-      "summary": "Die Abendführung beginnt am Altmarkt und führt durch die kleinen Gassen rund um die Haagstraße.",
-      "photo": "lantern",
-      "minutesAgo": 300
+      "title": "Tomaten vom Neumarkt einkochen",
+      "summary": "Freitags ist Wochenmarkt auf dem Neumarkt. Aus weichen, vollreifen Tomaten vom Stand lässt sich eine Sauce kochen, die auch im Januar nach Sommer schmeckt.",
+      "photo": "markttomaten",
+      "minutesAgo": 999
     },
     {
-      "title": "An der Töpferscheibe in der vhs Moers",
-      "summary": "Im Keramikkurs entstehen aus Ton die ersten eigenen Schalen.",
-      "photo": "pottery",
-      "minutesAgo": 340
+      "title": "20 Jahre Geleucht über Meerbeck",
+      "summary": "Seit 2007 steht Otto Pienes rote Grubenlampe über Meerbeck. Eine Aufnahme aus dem ersten Sommer zeigt, wie die Landmarke damals aussah.",
+      "photo": "geleucht-2007",
+      "minutesAgo": 1140
     },
     {
-      "title": "Hinter den Kulissen des Schlosstheaters",
-      "summary": "Das Bühnenteam zeigt, wie Licht und Ton den Probenraum verwandeln.",
-      "photo": "stage",
-      "minutesAgo": 390
+      "title": "Am Sonntag ist City-Trödel in Moers",
+      "summary": "Zwischen Steinstraße und Kastellplatz gibt es von 11 bis 17 Uhr alte Platten, Bücher und Geschirr.",
+      "photo": "city-troedel",
+      "minutesAgo": 1226
     },
     {
-      "title": "Sonntag ist Heimspiel in Meerbeck",
-      "summary": "Auf dem Sportplatz an der Römerstraße treffen sich die Jugendmannschaften zum Stadtderby.",
-      "photo": "sport",
-      "minutesAgo": 430
+      "title": "Mit der Drehleiter zur Übung",
+      "summary": "Ein offenes Gerätefach, eine Jacke an der Seite und die Leiter noch auf dem Dach. So sah der Übungsplatz der Moerser Feuerwehr im Juni 2009 aus.",
+      "photo": "drehleiter",
+      "minutesAgo": 1297
     },
     {
-      "title": "Alte Apfelsorten von Moerser Streuobstwiesen",
-      "summary": "Bei der Ernte in Kapellen lernen Familien die heimischen Apfelsorten kennen.",
-      "photo": "orchard",
-      "minutesAgo": 480
+      "title": "Moerser Kirmes 2009 von oben",
+      "summary": "Wo stand damals die Achterbahn? Auf dem Panorama vom Friedrich-Ebert-Platz lassen sich zwischen den Buden auch der Autoscooter und das Kettenkarussell entdecken.",
+      "photo": "kirmes-2009",
+      "minutesAgo": 1464
     }
   ],
   "parking": [

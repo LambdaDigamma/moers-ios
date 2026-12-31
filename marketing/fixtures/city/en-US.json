@@ -1,0 +1,257 @@
+{
+  "city": "Moers",
+  "now": "2027-09-24T09:41:00+02:00",
+  "events": [
+    {
+      "name": "Evening walk to Das Geleucht",
+      "category": "Guided walk",
+      "venue": "Halde Rheinpreußen",
+      "photo": "geleucht-abend",
+      "start": "2027-09-24T19:00:00+02:00",
+      "end": "2027-09-24T21:00:00+02:00"
+    },
+    {
+      "name": "Open mic and jam session",
+      "category": "Live music",
+      "venue": "Bollwerk 107",
+      "photo": "session",
+      "start": "2027-09-24T20:00:00+02:00",
+      "end": "2027-09-24T23:00:00+02:00"
+    },
+    {
+      "name": "Old Moers around 1900",
+      "category": "History walk",
+      "venue": "Altmarkt",
+      "photo": "fieselstrasse-1909",
+      "start": "2027-09-25T10:00:00+02:00",
+      "end": "2027-09-25T11:30:00+02:00"
+    },
+    {
+      "name": "Medieval pottery workshop",
+      "category": "Children’s workshop",
+      "venue": "Grafschafter Musenhof",
+      "photo": null,
+      "start": "2027-09-25T15:00:00+02:00",
+      "end": "2027-09-25T17:00:00+02:00"
+    },
+    {
+      "name": "Moers flea market",
+      "category": "Flea market",
+      "venue": "Steinstraße",
+      "photo": null,
+      "start": "2027-09-26T11:00:00+02:00",
+      "end": "2027-09-26T17:00:00+02:00"
+    },
+    {
+      "name": "Bike ride to Zechenpark",
+      "category": "Cycling",
+      "venue": "Kastellplatz",
+      "photo": null,
+      "start": "2027-09-26T14:00:00+02:00",
+      "end": "2027-09-26T17:00:00+02:00"
+    }
+  ],
+  "news": [
+    {
+      "title": "A ride to the wildflower meadow",
+      "summary": "Cycle from Kastellplatz in Moers to the wildflower meadow at Zechenpark in Kamp-Lintfort.",
+      "photo": "zechenpark",
+      "minutesAgo": 34
+    },
+    {
+      "title": "Wild geese over the Lower Rhine",
+      "summary": "The first winter visitors arrive in autumn. Bring binoculars to watch the geese from the bird hides on Bislicher Insel near Xanten.",
+      "photo": "wildgaense",
+      "minutesAgo": 96
+    },
+    {
+      "title": "Pottery at the Grafschafter Musenhof",
+      "summary": "Press a thumb into the clay, then draw up the sides. On Saturday, children can try making their own cups at the pottery workshop by the castle.",
+      "photo": "toepferscheibe",
+      "minutesAgo": 142
+    },
+    {
+      "title": "The Moers moat in 1909",
+      "summary": "A garden house and its reflection in the water. In 1909, photographer Erwin Quedenfeldt captured this view of the old moat in Moers.",
+      "photo": "stadtgraben-1909",
+      "minutesAgo": 910
+    },
+    {
+      "title": "Preserving tomatoes from Neumarkt",
+      "summary": "Friday is market day at Neumarkt. Soft, ripe tomatoes from the stalls make a sauce that still tastes like summer in January.",
+      "photo": "markttomaten",
+      "minutesAgo": 999
+    },
+    {
+      "title": "20 years of Das Geleucht over Meerbeck",
+      "summary": "Otto Piene’s red miner’s lamp has stood on the Rheinpreußen spoil heap since 2007. This photograph shows the landmark in its first summer.",
+      "photo": "geleucht-2007",
+      "minutesAgo": 1140
+    },
+    {
+      "title": "Moers flea market returns on Sunday",
+      "summary": "Browse for records, books and china from 11 a.m. to 5 p.m. between Steinstraße and Kastellplatz.",
+      "photo": "city-troedel",
+      "minutesAgo": 1226
+    },
+    {
+      "title": "A ladder drill in Moers",
+      "summary": "An open equipment compartment, a jacket hanging on the side and the ladder still down. A look back at a Moers fire brigade drill in June 2009.",
+      "photo": "drehleiter",
+      "minutesAgo": 1297
+    },
+    {
+      "title": "The 2009 Moers fair from above",
+      "summary": "Can you find the roller coaster? Look closely at this panorama of Friedrich-Ebert-Platz and you can also spot the bumper cars and the flying chairs.",
+      "photo": "kirmes-2009",
+      "minutesAgo": 1464
+    }
+  ],
+  "parking": [
+    {
+      "name": "Kautzstr.",
+      "capacity": 62,
+      "free": 18,
+      "latitude": 51.452,
+      "longitude": 6.627,
+      "secondsAgo": 65
+    },
+    {
+      "name": "Bankstr.",
+      "capacity": 139,
+      "free": 57,
+      "latitude": 51.45,
+      "longitude": 6.632,
+      "secondsAgo": 83
+    },
+    {
+      "name": "Kastell",
+      "capacity": 200,
+      "free": 126,
+      "latitude": 51.448,
+      "longitude": 6.624,
+      "secondsAgo": 147
+    },
+    {
+      "name": "Mühlenstr.",
+      "capacity": 709,
+      "free": 239,
+      "latitude": 51.453,
+      "longitude": 6.621,
+      "secondsAgo": 94
+    },
+    {
+      "name": "Altstadt",
+      "capacity": 104,
+      "free": 42,
+      "secondsAgo": 128
+    },
+    {
+      "name": "Neumarkt",
+      "capacity": 98,
+      "free": 21,
+      "secondsAgo": 73
+    },
+    {
+      "name": "Wallzentrum",
+      "capacity": 122,
+      "free": 65,
+      "secondsAgo": 125
+    },
+    {
+      "name": "Bahnhof",
+      "capacity": 90,
+      "free": 38,
+      "secondsAgo": 94
+    }
+  ],
+  "stations": [
+    {
+      "brand": "Markant",
+      "street": "Hülsdonker Straße",
+      "price": 1.589
+    },
+    {
+      "brand": "SB",
+      "street": "Klever Straße",
+      "price": 1.609
+    },
+    {
+      "brand": "JET",
+      "street": "Klever Straße",
+      "price": 1.619
+    },
+    {
+      "brand": "Aral",
+      "street": "Krefelder Straße",
+      "price": 1.629
+    },
+    {
+      "brand": "Shell",
+      "street": "Römerstraße",
+      "price": 1.649
+    },
+    {
+      "brand": "Aral",
+      "street": "Römerstraße",
+      "price": 1.659
+    },
+    {
+      "brand": "Shell",
+      "street": "Dr.-Berns-Straße",
+      "price": 1.679
+    },
+    {
+      "brand": "CLASSIC",
+      "street": "Breslauer Straße",
+      "price": 1.689
+    },
+    {
+      "brand": "Kuster Energy",
+      "street": "Moers",
+      "price": 1.699
+    }
+  ],
+  "pickups": [
+    {
+      "date": "2027-09-27T12:00:00+02:00",
+      "type": "paper"
+    },
+    {
+      "date": "2027-09-29T12:00:00+02:00",
+      "type": "organic"
+    },
+    {
+      "date": "2027-09-30T12:00:00+02:00",
+      "type": "plastic"
+    },
+    {
+      "date": "2027-10-04T12:00:00+02:00",
+      "type": "residual"
+    },
+    {
+      "date": "2027-10-06T12:00:00+02:00",
+      "type": "organic"
+    },
+    {
+      "date": "2027-10-14T12:00:00+02:00",
+      "type": "plastic"
+    },
+    {
+      "date": "2027-10-18T12:00:00+02:00",
+      "type": "residual"
+    },
+    {
+      "date": "2027-10-20T12:00:00+02:00",
+      "type": "organic"
+    },
+    {
+      "date": "2027-10-25T12:00:00+02:00",
+      "type": "paper"
+    },
+    {
+      "date": "2027-10-28T12:00:00+02:00",
+      "type": "plastic"
+    }
+  ]
+}

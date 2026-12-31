@@ -1,48 +1,46 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { cityDevices, cityStoreDevices, cityTopics, topicsForDevice, type CityDevice, type CityTopic } from "../city-devices";
+import { cityDevices, cityStoreDevices, cityTopics, type CityDevice, type CityTopic } from "../city-devices";
 import { assertPngSize } from "./city-captures";
+import type { Locale } from "../i18n/translations";
 
-export function cityStoreName(key: CityDevice, topic: CityTopic) {
+export function cityStoreName(key: CityDevice, topic: CityTopic, locale: Locale = "de-DE") {
   const index = cityTopics.indexOf(topic);
-  if (key === "android") return `${index + 1}_de-DE.png`;
-  const display = key.startsWith("duo-") ? key.slice(4) + "-" : "";
+  if (key === "android") return `${index + 1}_${locale}.png`;
+  const display = key === "duo-outer" ? "outer-" : "";
   return `${cityDevices[key].model}-${index}-${display}${topic}.png`;
 }
 
-// Group both Duo orientations into one ordered App Store Connect set.
+// One ordered six-screenshot set per App Store Connect display type.
 export function cityAppleSets(args: string[]) {
   const slots = new Map<string, { name: string; width: number; height: number }[]>();
   for (const key of cityStoreDevices(args)) {
     if (key === "android") continue;
     const { size, slot } = cityDevices[key];
-    const files = slots.get(slot) ?? [];
-    for (const topic of topicsForDevice(key)) {
-      files.push({ name: cityStoreName(key, topic), width: size.width, height: size.height });
-    }
-    slots.set(slot, files);
+    slots.set(slot, cityTopics.map((topic) => ({ name: cityStoreName(key, topic), width: size.width, height: size.height })));
   }
   return slots;
 }
 
-export function cityStoreFile(repo: string, key: CityDevice, topic: CityTopic) {
+export function cityStoreFile(repo: string, key: CityDevice, topic: CityTopic, locale: Locale = "de-DE") {
   const directory = key === "android"
-    ? "android/city/fastlane/metadata/android/de-DE/images/phoneScreenshots"
-    : "ios/fastlane/snapshots/de-DE";
-  return path.join(repo, directory, cityStoreName(key, topic));
+    ? `android/city/fastlane/metadata/android/${locale}/images/phoneScreenshots`
+    : `ios/fastlane/snapshots/${locale}`;
+  return path.join(repo, directory, cityStoreName(key, topic, locale));
 }
 
 export function copyCityScreenshots(
   source: string,
   repo: string,
   collections: { name: string; device: CityDevice }[],
+  locale: Locale = "de-DE",
 ) {
   const files = collections.flatMap(({ name, device }) => {
     const { width, height } = cityDevices[device].size;
-    return topicsForDevice(device).map((topic, index) => {
+    return cityTopics.map((topic, index) => {
       const file = path.join(source, name, String(index + 1).padStart(2, "0") + ".png");
       assertPngSize(file, width, height, true);
-      return { file, destination: cityStoreFile(repo, device, topic) };
+      return { file, destination: cityStoreFile(repo, device, topic, locale) };
     });
   });
   // Verify every rendered panel before touching either store directory.
@@ -50,5 +48,5 @@ export function copyCityScreenshots(
     mkdirSync(path.dirname(destination), { recursive: true });
     copyFileSync(file, destination);
   }
-  console.log(`Verified and copied ${files.length} German Fastlane screenshots.`);
+  console.log(`Verified and copied ${files.length} Fastlane screenshots for ${locale}.`);
 }

@@ -3,15 +3,17 @@ import { copyFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import path from "node:path";
 import { assertPngSize } from "./city-captures";
 import { cityAppleSets } from "./city-fastlane";
+import { cityArguments } from "./city-locale";
 
 // Keep exports for other apps, locales and retired sizes out of each ASC set.
 const marketing = path.resolve(__dirname, "../..");
-const source = path.resolve(marketing, "../ios/fastlane/snapshots/de-DE");
-const slots = cityAppleSets(process.argv.slice(2));
+const { args, locale } = cityArguments(process.argv.slice(2));
+const source = path.resolve(marketing, "../ios/fastlane/snapshots", locale);
+const slots = cityAppleSets(args);
 const root = path.join(marketing, "out/city-upload");
 mkdirSync(root, { recursive: true });
 // Never reuse a previous upload folder. It may still include retired sets.
-const target = path.join(mkdtempSync(path.join(root, "run-")), "de-DE");
+const target = path.join(mkdtempSync(path.join(root, "run-")), locale);
 
 for (const [slot, files] of slots) {
   const directory = path.join(target, slot);
