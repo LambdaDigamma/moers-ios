@@ -33,74 +33,34 @@ nonisolated public struct Trip: Codable {
 
 nonisolated public class DefaultTripService {
     
-    private let path: URL
-    private let disk: DiskStorage
     private let storage: CodableStorage
     private let notificationCenter: NotificationCenter
     
     private let tripKey = "currentTrip"
-    private let rawTripKey = "currentTripRaw"
-    
-    public init(notificationCenter: NotificationCenter = .default) {
-        
-        self.path = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        self.disk = DiskStorage(path: path)
-        self.storage = CodableStorage(storage: disk)
+
+    public init(notificationCenter: NotificationCenter = .default, directory: URL = .documentsDirectory) {
+        self.storage = CodableStorage(storage: DiskStorage(path: directory))
         self.notificationCenter = notificationCenter
-        
+    }
+
+    public func update(_ trip: CachedEFATrip?) throws {
+        try storage.save(trip, for: tripKey)
+        notificationCenter.post(name: trip == nil ? .deactivatedTrip : .activatedTrip, object: nil)
     }
     
     public func activate(trip: CachedEFATrip) {
-        
-        self.currentTrip = trip
-        self.notificationCenter.post(Notification(name: .activatedTrip))
-        
+        try? update(trip)
     }
     
     public func resetTrip() {
-        self.currentTrip = nil
-        self.notificationCenter.post(Notification(name: .deactivatedTrip))
+        try? update(nil)
     }
     
     // MARK: - Storing -
     
     public var currentTrip: CachedEFATrip? {
-        get {
-            return self.load()
-        }
-        set {
-            self.save(trip: newValue)
-        }
-    }
-    
-    private func load() -> CachedEFATrip? {
-        
-        do {
-            return try storage.fetch(for: tripKey)
-        } catch {
-            return nil
-        }
-        
-    }
-    
-    private func save(trip: CachedEFATrip?) {
-        
-        do {
-            try storage.save(trip, for: tripKey)
-        } catch {
-            print(error)
-        }
-        
-    }
-    
-    private func saveRaw(data: Data) {
-        
-        do {
-            try self.disk.save(value: data, for: rawTripKey)
-        } catch {
-            print(error)
-        }
-        
+        get { try? storage.fetch(for: tripKey) }
+        set { try? storage.save(newValue, for: tripKey) }
     }
     
 }

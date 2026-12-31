@@ -27,7 +27,7 @@ nonisolated public enum DateError: Int, Codable, LocalizedError {
             case .dayOutOfRange:
                 return String(localized: "The provided day is out of range.", bundle: .module)
             case .dateOutsideOfSchedulePeriod:
-                return String(localized: "The provided date is out of the schedule period.", bundle: .module)
+                return String(localized: "No timetable is available for this date. Choose another date.", bundle: .module)
         }
         
     }

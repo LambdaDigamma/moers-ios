@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated public struct CachedEFATrip: Codable {
+nonisolated public struct CachedEFATrip: Codable, Sendable {
     
     public var request: CachedEfaTripRequest
     public var response: CachedEfaTripResponse
@@ -22,7 +22,7 @@ nonisolated public struct CachedEFATrip: Codable {
     
 }
 
-nonisolated public struct CachedEfaTripRequest: Codable {
+nonisolated public struct CachedEfaTripRequest: Codable, Sendable {
     
     public var tripDate: CachedTripDate
     public var origin: CachedEFAStation
@@ -43,14 +43,21 @@ nonisolated public struct CachedEfaTripRequest: Codable {
     
 }
 
-nonisolated public struct CachedEfaTripResponse: Codable {
+nonisolated public struct CachedEfaTripResponse: Codable, Sendable {
     
     public var lines: [CachedPartialLine] = []
+    /// Older saved journeys contain only the line summary.
+    public var route: ITDRoute?
+    public var updatedAt: Date?
     
     public init(
-        lines: [CachedPartialLine] = []
+        lines: [CachedPartialLine] = [],
+        route: ITDRoute? = nil,
+        updatedAt: Date? = nil
     ) {
         self.lines = lines
+        self.route = route
+        self.updatedAt = updatedAt
     }
     
 }

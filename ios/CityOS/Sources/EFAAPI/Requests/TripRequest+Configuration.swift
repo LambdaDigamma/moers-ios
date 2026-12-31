@@ -121,8 +121,7 @@ extension TripRequest {
         /// vehicles are taken into account.
         public var lowPlatformVhcl: Bool = false
         
-        /// Only journeys with transfers that do not take place
-        /// via escalators will be reported.
+        /// Exclude transfers that require an elevator.
         public var noElevators: Bool = false
         
         /// Only journeys with transfers that do not take place
@@ -144,6 +143,37 @@ extension TripRequest {
         
         /// Specifies the criteria for optimizing the trip information.
         public var routeType: RouteType = .leastTime
+
+        public var changeSpeed: ChangeSpeed = .normal
+
+        /// An empty set leaves EFA's mode selection unrestricted.
+        public var includedMeans: Set<TransportType> = []
+
+        var queryItems: [URLQueryItem] {
+            var items = [
+                URLQueryItem(name: "ptOptionsActive", value: "1"),
+                URLQueryItem(name: "useRealtime", value: useRealtime ? "1" : "0"),
+                URLQueryItem(name: "calcNumberOfTrips", value: String(calcNumberOfTrips)),
+                URLQueryItem(name: "calcOneDirection", value: calcOneDirection ? "1" : "0"),
+                URLQueryItem(name: "maxChanges", value: String(maxChanges)),
+                URLQueryItem(name: "routeType", value: routeType.rawValue),
+                URLQueryItem(name: "changeSpeed", value: changeSpeed.rawValue)
+            ]
+            if imparedOptionsActive || lowPlatformVhcl || noElevators || noSolidStairs || wheelchair {
+                items.append(URLQueryItem(name: "imparedOptionsActive", value: "1"))
+                if lowPlatformVhcl { items.append(URLQueryItem(name: "lowPlatformVhcl", value: "1")) }
+                if noElevators { items.append(URLQueryItem(name: "noElevators", value: "1")) }
+                if noSolidStairs { items.append(URLQueryItem(name: "noSolidStairs", value: "1")) }
+                if wheelchair { items.append(URLQueryItem(name: "wheelchair", value: "1")) }
+            }
+            if !includedMeans.isEmpty {
+                items.append(URLQueryItem(name: "includedMeans", value: "checkbox"))
+                for type in TransportType.allCases where includedMeans.contains(type) {
+                    items.append(URLQueryItem(name: "inclMOT_\(type.rawValue)", value: "1"))
+                }
+            }
+            return items
+        }
         
     }
     

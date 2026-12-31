@@ -248,7 +248,7 @@ class ApplicationCoordinator: NSObject {
     private func openTransportationSearch(data: TripSearchActivityData? = nil, animated: Bool = false) {
         
         openOther(animated: animated)
-        currentOther.showTransporationSearch(data: data)
+        currentOther.showTransportationSearch(data: data)
         
     }
     

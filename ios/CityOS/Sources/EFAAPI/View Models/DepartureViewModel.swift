@@ -5,13 +5,17 @@
 //  Created by Lennart Fischer on 08.12.21.
 //
 
-import SwiftUI
+import Foundation
+import Observation
 
 @Observable
-public class DepartureViewModel: Identifiable{
+public class DepartureViewModel: Identifiable {
     
     public let id: UUID = UUID()
-    private let model: ITDDeparture
+    public let isCancelled: Bool
+    public let plannedPlatform: String?
+    public let lineIdentifier: String
+    public let tripCode: Int?
     
     public var description: String
     public var time: Date?
@@ -22,31 +26,24 @@ public class DepartureViewModel: Identifiable{
     public var symbol: String
     
     public init(departure: ITDDeparture) {
-        self.model = departure
+        self.isCancelled = departure.isCancelled
+        self.plannedPlatform = departure.plannedPlatformName
+        self.lineIdentifier = departure.servingLine.stateless
+        self.tripCode = departure.servingLine.tripCode
         self.time = departure.regularDateTime.parsedDate
         self.actual = departure.actualDateTime?.parsedDate
-        self.description = departure.servingLine.descriptionText
+        self.description = departure.servingLine.descriptionText ?? ""
         self.transportType = departure.servingLine.transportType
         self.direction = departure.servingLine.direction
-        self.symbol = departure.servingLine.symbol
-        let platform = departure.platformName ?? departure.platform
+        self.symbol = departure.servingLine.displaySymbol
+        let platform = [departure.platformName, departure.platform].compactMap { $0 }.first { !$0.isEmpty }
         
-        if !platform.isEmpty {
-            self.platform = platform
-        }
+        self.platform = platform
     }
     
     public var sanitizedPlatform: String {
         
-        if let platform = platform {
-            if platform.count == 1 {
-                return "0\(platform)"
-            } else {
-                return String(platform.prefix(2))
-            }
-        } else {
-            return "  "
-        }
+        platform ?? ""
         
     }
 

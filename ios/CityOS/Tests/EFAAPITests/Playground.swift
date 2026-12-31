@@ -3,9 +3,9 @@ import XCTest
 
 @MainActor
 final class Playground: IntegrationTestCase {
-    func testPlayground() async throws {
-        let service = DefaultTransitService(loader: defaultLoader())
-        let locations = try await service.findTransitLocation(for: "Moers Bahnhof", filtering: [.noFilter])
-        XCTAssertFalse(locations.isEmpty)
+    func testExactMatchWithEmbeddedStationMap() async throws {
+        let locations = try await service.findTransitLocation(for: "Moers Königlicher Hof", filtering: .stops)
+        let station = try XCTUnwrap(locations.first { $0.stationID == 20036298 })
+        XCTAssertTrue(station.name.contains("Königlicher Hof"))
     }
 }

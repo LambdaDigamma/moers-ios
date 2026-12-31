@@ -1,0 +1,21 @@
+<itdRequest>
+  <itdTripStopTimesRequest requestID="0">
+    <itdPoint stopID="20036308" area="0" name="Moers Bahnhof" nameWO="Moers Bahnhof" place="Moers" platformName="2" usage=""
+              x="6.64181" y="51.45003" mapName="WGS84[DD.DDDDD]" omc="5170024" placeID="21" arrDelay="18" depDelay="18">
+      <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="27"/></itdDateTime>
+      <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="28"/></itdDateTime>
+    </itdPoint>
+    <itdPoint stopID="20016537" area="90" name="Duisburg Trompet Bf" nameWO="Trompet Bf" place="Duisburg" platformName="1" usage=""
+              x="6.66875" y="51.41319" mapName="WGS84[DD.DDDDD]" omc="5112000" placeID="20" arrDelay="18" depDelay="18">
+      <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="32"/></itdDateTime>
+    </itdPoint>
+    <itdPoint stopID="20016032" area="93" name="Duisburg Hbf" nameWO="Duisburg Hbf" place="Duisburg" platformName="8" usage=""
+              x="6.77656" y="51.43040" mapName="WGS84[DD.DDDDD]" omc="5112000" placeID="20" arrDelay="17" depDelay="17">
+      <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="46"/></itdDateTime>
+    </itdPoint>
+    <itdPoint stopID="20016078" area="21" name="Duisburg Hbf Osteingang" nameWO="Hbf Osteingang" place="Duisburg" platformName="3" usage=""
+              x="6.77727" y="51.42989" mapName="WGS84[DD.DDDDD]" omc="5112000" placeID="20">
+      <itdDateTime><itdDate year="2026" month="12" day="31" weekday="5"/><itdTime hour="10" minute="49"/></itdDateTime>
+    </itdPoint>
+  </itdTripStopTimesRequest>
+</itdRequest>

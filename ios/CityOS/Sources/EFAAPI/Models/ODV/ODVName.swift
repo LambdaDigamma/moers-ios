@@ -43,3 +43,18 @@ nonisolated public struct ODVName: Codable, Sendable, DynamicNodeDecoding, BaseS
     }
     
 }
+
+nonisolated extension ODVName {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        state = try container.decode(String.self, forKey: .state)
+        method = try container.decodeIfPresent(String.self, forKey: .method)
+        input = try container.decodeIfPresent(ODVNameInput.self, forKey: .input)
+        // A failed search echoes the input in an odvNameElem with no location attributes.
+        if state == "notidentified" || state == "empty" {
+            elements = []
+        } else {
+            elements = try container.decodeIfPresent([ODVNameElement].self, forKey: .elements)
+        }
+    }
+}

@@ -5,10 +5,8 @@
 //  Created by Lennart Fischer on 27.12.22.
 //
 
-import Foundation
 import MapKit
-import Core
-import SwiftUI
+import UIKit
 
 public class RouteStationAnnotationView: MKAnnotationView {
     
@@ -18,9 +16,9 @@ public class RouteStationAnnotationView: MKAnnotationView {
         self.frame = CGRect(x: self.frame.origin.x, y: self.frame.origin.y, width: 10, height: 10)
         self.layer.cornerRadius = 5
         self.layer.borderWidth = 2.0
-        self.layer.borderColor = UIColor(Color.routeLine).cgColor
+        self.layer.borderColor = UIColor.systemBlue.cgColor
         self.layer.backgroundColor = UIColor.white.cgColor
-        self.canShowCallout = false
+        self.canShowCallout = true
     }
     
     required init?(coder aDecoder: NSCoder) {

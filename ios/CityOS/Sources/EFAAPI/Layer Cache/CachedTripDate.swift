@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated public enum CachedTripDate: Codable {
+nonisolated public enum CachedTripDate: Codable, Sendable {
     
     case departure(Date)
     case arrival(Date)
